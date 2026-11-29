@@ -1214,6 +1214,8 @@ export function CombatScreen({
           catalog,
           field.tiles,
           combatHeroesRef.current,
+          Math.random,
+          { isFinalMoveStep: waypointIndex >= walkSteps.length },
         )
         latest = boom.battle
         trapLines.push(...boom.lines)
@@ -2839,6 +2841,9 @@ export function CombatScreen({
           allTargetIds.add(id)
         }
       }
+      for (const shot of resolved.extraShotAnim ?? []) {
+        allTargetIds.add(shot.targetStackId)
+      }
       strikeReactionTargetsRef.current = allTargetIds
       try {
         await runAttackBeatPresentation({
@@ -2869,6 +2874,7 @@ export function CombatScreen({
           onWipeAnimated: (stackId) => {
             knownTombsRef.current.add(stackId)
           },
+          extraShots: resolved.extraShotAnim,
         })
       } finally {
         presentationOpen = false
@@ -4341,6 +4347,8 @@ export function CombatScreen({
               catalog,
               field.tiles,
               combatHeroesRef.current,
+              Math.random,
+              { isFinalMoveStep: waypointIndex >= steps.length },
             )
             latest = boom.battle
             trapLines.push(...boom.lines)
@@ -4655,6 +4663,8 @@ export function CombatScreen({
               catalog,
               field.tiles,
               combatHeroesRef.current,
+              Math.random,
+              { isFinalMoveStep: waypointIndex >= steps.length },
             )
             latest = boom.battle
             trapLines.push(...boom.lines)

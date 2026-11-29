@@ -14,6 +14,7 @@ import type { UnitRow } from '../town/catalog'
 
 const BATTLE_IDLE_FPS_KEY = 'battle_idle_fps'
 const BATTLE_MOVE_FPS_KEY = 'battle_move_fps'
+export const EXTRA_SHOT_GAP_SEC_KEY = 'extra_shot_gap_sec'
 const DEFAULT_BATTLE_IDLE_FPS = 18
 const DEFAULT_BATTLE_MOVE_FPS = 18
 
@@ -31,6 +32,8 @@ export type BattleAnimSettings = {
   hitSec: number
   dieSec: number
   projectileHexPerSec: number
+  /** Seconds between extra_shots projectiles after main strike; null = no gap (warn once). */
+  extraShotGapSec: number | null
 }
 
 /** battle_idle_fps: Idle only; battle_move_fps: Move, Attack, Hit, Die, Appear, and effects. */
@@ -58,6 +61,19 @@ function configuredBattleIdleFps(
     )
   }
   return v ?? DEFAULT_BATTLE_IDLE_FPS
+}
+
+function configuredExtraShotGapSec(
+  catalog: ReferenceCatalog | null | undefined,
+): number | null {
+  const v = positiveAnimConfig(catalog, EXTRA_SHOT_GAP_SEC_KEY)
+  if (v == null && !warnedKeys.has(EXTRA_SHOT_GAP_SEC_KEY)) {
+    warnedKeys.add(EXTRA_SHOT_GAP_SEC_KEY)
+    appendBattleAnimCombatLog(
+      `[Dev] [anim_config] ${EXTRA_SHOT_GAP_SEC_KEY} missing or invalid — extra shots launch with no gap.`,
+    )
+  }
+  return v
 }
 
 function configuredBattleMoveFps(
@@ -142,6 +158,7 @@ export function battleAnimSettings(
       positiveAnimConfig(catalog, 'ground_effect_width_pct') ?? 100,
     projectileHexPerSec:
       positiveAnimConfig(catalog, 'battle_projectile_hex_per_sec') ?? 12,
+    extraShotGapSec: configuredExtraShotGapSec(catalog),
   }
 }
 

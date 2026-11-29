@@ -1,0 +1,947 @@
+{
+  "frames": {
+    "Elf_1_Attack_000": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_001": {
+      "frame": {
+        "x": 224,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_002": {
+      "frame": {
+        "x": 448,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_003": {
+      "frame": {
+        "x": 672,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_004": {
+      "frame": {
+        "x": 896,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_005": {
+      "frame": {
+        "x": 1120,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_006": {
+      "frame": {
+        "x": 1344,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_007": {
+      "frame": {
+        "x": 0,
+        "y": 232,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_008": {
+      "frame": {
+        "x": 224,
+        "y": 232,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_009": {
+      "frame": {
+        "x": 448,
+        "y": 232,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_010": {
+      "frame": {
+        "x": 672,
+        "y": 232,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_011": {
+      "frame": {
+        "x": 896,
+        "y": 232,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_012": {
+      "frame": {
+        "x": 1120,
+        "y": 232,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_013": {
+      "frame": {
+        "x": 1344,
+        "y": 232,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_014": {
+      "frame": {
+        "x": 0,
+        "y": 464,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_015": {
+      "frame": {
+        "x": 224,
+        "y": 464,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_016": {
+      "frame": {
+        "x": 448,
+        "y": 464,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_017": {
+      "frame": {
+        "x": 672,
+        "y": 464,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_018": {
+      "frame": {
+        "x": 896,
+        "y": 464,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_019": {
+      "frame": {
+        "x": 1120,
+        "y": 464,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_020": {
+      "frame": {
+        "x": 1344,
+        "y": 464,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_021": {
+      "frame": {
+        "x": 0,
+        "y": 696,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_022": {
+      "frame": {
+        "x": 224,
+        "y": 696,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_023": {
+      "frame": {
+        "x": 448,
+        "y": 696,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_024": {
+      "frame": {
+        "x": 672,
+        "y": 696,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_025": {
+      "frame": {
+        "x": 896,
+        "y": 696,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_026": {
+      "frame": {
+        "x": 1120,
+        "y": 696,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_027": {
+      "frame": {
+        "x": 1344,
+        "y": 696,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_028": {
+      "frame": {
+        "x": 0,
+        "y": 928,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_029": {
+      "frame": {
+        "x": 224,
+        "y": 928,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_030": {
+      "frame": {
+        "x": 448,
+        "y": 928,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_031": {
+      "frame": {
+        "x": 672,
+        "y": 928,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_032": {
+      "frame": {
+        "x": 896,
+        "y": 928,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_033": {
+      "frame": {
+        "x": 1120,
+        "y": 928,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_034": {
+      "frame": {
+        "x": 1344,
+        "y": 928,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_035": {
+      "frame": {
+        "x": 0,
+        "y": 1160,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 81
+    },
+    "Elf_1_Attack_Stand": {
+      "frame": {
+        "x": 224,
+        "y": 1160,
+        "w": 224,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 232
+      },
+      "anchor": {
+        "x": 0.3529,
+        "y": 0.9911
+      },
+      "duration": 0
+    }
+  },
+  "meta": {
+    "app": "https://ludo.ai",
+    "image": "Elf_1_Attack.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1568,
+      "h": 1392
+    },
+    "scale": "1",
+    "anim": "Attack",
+    "loop": false,
+    "foot": {
+      "x": 0.3529,
+      "y": 0.9911
+    },
+    "rest_height": 200,
+    "sound_start_pct": 0.35
+  }
+}

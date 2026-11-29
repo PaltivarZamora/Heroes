@@ -2306,6 +2306,11 @@ function fireExtraShotsFromAttack(
   lines: string[],
   hitKeys: string[],
   noteKill: (unitId: number, killed: number) => void,
+  animOut: AttackExtraShotAnim[],
+  snapshotDisplay: () => {
+    strikeStacks: CombatStack[]
+    strikeTombstones: CombatTombstone[]
+  },
 ): CombatStack[] {
   const live = (id: string) => stacks.find((row) => row.id === id) ?? null
   for (let shot = 0; shot < config.count; shot += 1) {
@@ -2406,6 +2411,17 @@ function fireExtraShotsFromAttack(
         }
       }
     }
+    const snap = snapshotDisplay()
+    const shotHitKeys: string[] = []
+    if (!struck.missed && !struck.parried && struck.damage > 0) {
+      shotHitKeys.push(occupancyKey(def.q, def.r))
+    }
+    animOut.push({
+      targetStackId: def.id,
+      hitKeys: shotHitKeys,
+      strikeStacks: snap.strikeStacks.map((row) => ({ ...row })),
+      strikeTombstones: (snap.strikeTombstones ?? []).map((row) => ({ ...row })),
+    })
   }
   return stacks
 }
@@ -2508,6 +2524,14 @@ export function describeAttackResolveFailure(
     }
   }
   return `${name}: cannot attack after move.`
+}
+
+/** One extra_shots arrow after the main beat (display-only). */
+export type AttackExtraShotAnim = {
+  targetStackId: string
+  hitKeys: string[]
+  strikeStacks: CombatStack[]
+  strikeTombstones: CombatTombstone[]
 }
 
 /** One attack/retaliation beat for battle anim (display-only — never setBattle). */
@@ -2620,6 +2644,7 @@ export function resolveAttack(
   /** Inquisitor Grand: extra turn after a kill (when triggered). */
   grantExtraTurn?: boolean
   animPhases?: AttackAnimPhase[]
+  extraShotAnim?: AttackExtraShotAnim[]
   midBattleAppears?: MidBattleAppearSlot[]
 } | null {
   const before = battle.stacks.find((row) => row.id === attackerId)
@@ -2900,6 +2925,8 @@ export function resolveAttack(
       snap.damage,
       snap.kind,
       trapCfg.blastRadius,
+      battle.round,
+      spec.trapFuseRounds,
     )
     if (!placed) {
       return null
@@ -4474,6 +4501,7 @@ export function resolveAttack(
     })
   }
 
+  const extraShotAnim: AttackExtraShotAnim[] = []
   if (extraShotsEligible && spec.extraShots) {
     stacks = fireExtraShotsFromAttack(
       attackerId,
@@ -4490,6 +4518,8 @@ export function resolveAttack(
       lines,
       hitKeys,
       noteKill,
+      extraShotAnim,
+      snapshotStrikeDisplay,
     )
   }
 
@@ -4715,6 +4745,7 @@ export function resolveAttack(
     ...(heroesChanged ? { heroes: heroState } : {}),
     ...(grantExtraTurn ? { grantExtraTurn: true } : {}),
     ...(animPhases.length > 0 ? { animPhases } : {}),
+    ...(extraShotAnim.length > 0 ? { extraShotAnim } : {}),
     ...(midBattleAppears.length > 0 ? { midBattleAppears } : {}),
   }
 }

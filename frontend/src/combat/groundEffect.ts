@@ -444,6 +444,13 @@ function diskKeys(
   return keys
 }
 
+function trapFuseRoundsFromStats(
+  stats: Record<string, unknown>,
+): number | null {
+  const n = Number(stats.trap_fuse_rounds)
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : null
+}
+
 export function buildGroundEffectFromAbility(
   catalog: ReferenceCatalog,
   ability: AbilityRow,
@@ -452,6 +459,7 @@ export function buildGroundEffectFromAbility(
   casterSide: CombatSide,
   aim: Axial,
   tiles: CombatTile[],
+  placedRound?: number,
 ): CombatGroundEffect | null {
   const templateId = Math.floor(asFinite(stats.ground_effect_id) ?? 0)
   if (templateId <= 0) {
@@ -519,6 +527,8 @@ export function buildGroundEffectFromAbility(
         ? Math.max(0, Math.floor(strength * chanceMult))
         : 0
 
+  const fuseRounds =
+    mechanicType === 'trigger_zone' ? trapFuseRoundsFromStats(stats) : null
   return {
     id: nextGroundId(),
     templateId,
@@ -551,6 +561,9 @@ export function buildGroundEffectFromAbility(
     blocksMovement:
       mechanic.blocks_movement === true || mechanic.is_blocked === true,
     blocksLos: mechanic.blocks_los === true,
+    ...(placedRound != null && fuseRounds != null
+      ? { trapPlacedRound: placedRound, trapFuseRounds: fuseRounds }
+      : {}),
   }
 }
 
@@ -1640,6 +1653,24 @@ export function fireHazardSummaryLine(
  * traps always arm regardless of who is watching.
  * Friendly (caster-side) units never trigger — no damage, stun, or consume.
  */
+export type GroundEnterTriggerOpts = {
+  /** Flying: only trip traps on the last step of this move when landing. */
+  isFinalMoveStep?: boolean
+}
+
+function shouldStackTripTriggerZone(
+  kind: import('./movement').MoveKind,
+  isFinalMoveStep: boolean,
+): boolean {
+  if (kind === 'hover') {
+    return false
+  }
+  if (kind === 'flying') {
+    return isFinalMoveStep
+  }
+  return true
+}
+
 export function tryTriggerGroundEffectsOnEnter(
   battle: CombatBattle,
   stackId: string,
@@ -1647,6 +1678,7 @@ export function tryTriggerGroundEffectsOnEnter(
   tiles: CombatTile[],
   heroes: CombatHeroes | undefined,
   random: () => number = Math.random,
+  enterOpts?: GroundEnterTriggerOpts,
 ): GroundTriggerResult {
   const stack = battle.stacks.find((row) => row.id === stackId)
   if (!stack || stack.qty <= 0 || isHeroStack(stack)) {
@@ -1654,6 +1686,10 @@ export function tryTriggerGroundEffectsOnEnter(
   }
   const unit = unitById(catalog, stack.unitId)
   const kind = moveKindForUnit(unit, catalog)
+  const isFinalMoveStep = enterOpts?.isFinalMoveStep === true
+  if (!shouldStackTripTriggerZone(kind, isFinalMoveStep)) {
+    return { battle, lines: [], hitKeys: [] }
+  }
   const enterKeys = new Set(
     stackFootprint(stack, catalog).map((hex) => occupancyKey(hex.q, hex.r)),
   )
@@ -1672,12 +1708,6 @@ export function tryTriggerGroundEffectsOnEnter(
     }
     // Caster's side never arms the trap — walk/stop/stand are fully inert.
     if (stack.side === zone.casterSide) {
-      continue
-    }
-    if (
-      zone.triggerMoveTypes.length > 0 &&
-      !zone.triggerMoveTypes.includes(kind)
-    ) {
       continue
     }
     const stepped = zone.hexKeys.some((key) => enterKeys.has(key))
@@ -1733,6 +1763,8 @@ export function placeUnitTrapOnHex(
   snapshotDamage: number,
   damageKind: DmgKind,
   blastRadius: number,
+  placedRound: number,
+  fuseRounds: number | null,
 ): CombatBattle | null {
   const template = resolveGroundEffectTemplate(catalog, templateId)
   const mechanic = asRecord(template.mechanic)
@@ -1763,11 +1795,84 @@ export function placeUnitTrapOnHex(
     consumeOnTrigger: true,
     friendlyTakesDmg: false,
     trapDamageKind: damageKind,
+    trapPlacedRound: placedRound,
+    trapFuseRounds: fuseRounds,
   }
   return {
     ...battle,
     groundEffects: [...(battle.groundEffects ?? []), zone],
   }
+}
+
+/** Start of combat round R: fused traps (unit + ability) with trap_fuse_rounds. */
+export function detonateFusedUnitTrapsAtRound(
+  battle: CombatBattle,
+  catalog: ReferenceCatalog,
+  tiles: CombatTile[],
+  heroes: CombatHeroes | undefined,
+  round: number,
+  random: () => number = Math.random,
+): GroundTriggerResult {
+  const zones = [...(battle.groundEffects ?? [])]
+  const toRemove = new Set<string>()
+  let nextBattle = battle
+  const lines: string[] = []
+  const hitKeys: string[] = []
+
+  for (const zone of zones) {
+    if (
+      zone.effect !== UNIT_TRAP_BLAST_EFFECT &&
+      zone.effect !== 'aoe_dmg_and_stun'
+    ) {
+      continue
+    }
+    const fuse = zone.trapFuseRounds
+    const placed = zone.trapPlacedRound
+    if (fuse == null || fuse <= 0 || placed == null) {
+      continue
+    }
+    if (placed + fuse !== round) {
+      continue
+    }
+    if (toRemove.has(zone.id)) {
+      continue
+    }
+    const boom =
+      zone.effect === UNIT_TRAP_BLAST_EFFECT
+        ? detonateUnitTrap(
+            nextBattle,
+            zone,
+            catalog,
+            tiles,
+            heroes,
+            'fuse',
+          )
+        : detonateTrap(
+            nextBattle,
+            zone,
+            catalog,
+            tiles,
+            heroes,
+            random,
+            'fuse',
+          )
+    nextBattle = boom.battle
+    lines.push(...boom.lines)
+    hitKeys.push(...boom.hitKeys)
+    if (zone.consumeOnTrigger) {
+      toRemove.add(zone.id)
+    }
+  }
+
+  if (toRemove.size > 0) {
+    nextBattle = {
+      ...nextBattle,
+      groundEffects: (nextBattle.groundEffects ?? []).filter(
+        (row) => !toRemove.has(row.id),
+      ),
+    }
+  }
+  return { battle: nextBattle, lines, hitKeys: [...new Set(hitKeys)] }
 }
 
 function detonateUnitTrap(
@@ -1776,6 +1881,7 @@ function detonateUnitTrap(
   catalog: ReferenceCatalog,
   tiles: CombatTile[],
   heroes: CombatHeroes | undefined,
+  logKind: 'trip' | 'fuse' = 'trip',
 ): GroundTriggerResult {
   const centers = zone.hexKeys.map((key) => {
     const [qs, rs] = key.split(',')
@@ -1833,10 +1939,11 @@ function detonateUnitTrap(
     parts.push(`${mit.damage} to ${live.qty} ${name}`)
   }
 
+  const verb = logKind === 'fuse' ? 'Trap goes off' : 'Trap exploded'
   if (parts.length > 0) {
-    lines.push(`Trap exploded: ${parts.join('; ')}.`)
+    lines.push(`${verb}: ${parts.join('; ')}.`)
   } else {
-    lines.push('Trap exploded.')
+    lines.push(`${verb}.`)
   }
 
   nextBattle = syncTombstonesFromWipes(
@@ -1854,6 +1961,7 @@ function detonateTrap(
   tiles: CombatTile[],
   heroes: CombatHeroes | undefined,
   random: () => number,
+  logKind: 'trip' | 'fuse' = 'trip',
 ): GroundTriggerResult {
   const centers = zone.hexKeys.map((key) => {
     const [qs, rs] = key.split(',')
@@ -1868,8 +1976,12 @@ function detonateTrap(
   }
   let stacks = battle.stacks
   let nextBattle = battle
-  const lines: string[] = [`${zone.name} detonates!`]
+  const lines: string[] = []
   const hitKeys: string[] = []
+  const fuseParts: string[] = []
+  if (logKind !== 'fuse') {
+    lines.push(`${zone.name} detonates!`)
+  }
 
   for (const target of [...stacks]) {
     if (target.qty <= 0 || isHeroStack(target) || target.indestructible) {
@@ -1912,13 +2024,18 @@ function detonateTrap(
       stacks = nextBattle.stacks
     }
     hitKeys.push(occupancyKey(live.q, live.r))
+    const name = stackName(catalog, live)
     const died =
       applied.killed > 0
-        ? ` and ${applied.killed} ${stackName(catalog, live)} died`
+        ? ` and ${applied.killed} ${name} died`
         : ''
-    lines.push(
-      `${zone.name} hit ${live.qty} ${stackName(catalog, live)} for ${mit.damage} dmg${died}.`,
-    )
+    if (logKind === 'fuse') {
+      fuseParts.push(`${mit.damage} to ${live.qty} ${name}`)
+    } else {
+      lines.push(
+        `${zone.name} hit ${live.qty} ${name} for ${mit.damage} dmg${died}.`,
+      )
+    }
 
     const afterDmg = stacks.find((row) => row.id === live.id)
     if (
@@ -1950,6 +2067,14 @@ function detonateTrap(
         )
         lines.push(...stunned.lines)
       }
+    }
+  }
+
+  if (logKind === 'fuse') {
+    if (fuseParts.length > 0) {
+      lines.push(`Trap goes off: ${fuseParts.join('; ')}.`)
+    } else {
+      lines.push('Trap goes off.')
     }
   }
 

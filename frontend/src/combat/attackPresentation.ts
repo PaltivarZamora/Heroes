@@ -12,7 +12,11 @@ import {
   beginBattleTimeline,
   endBattleTimeline,
 } from './battleHangWatchdog'
-import type { AttackAnimPhase, HitFlashColor } from './attack'
+import type {
+  AttackAnimPhase,
+  AttackExtraShotAnim,
+  HitFlashColor,
+} from './attack'
 
 type AttackResolved = NonNullable<
   ReturnType<typeof import('./attack').resolveAttack>
@@ -392,6 +396,17 @@ export async function spawnBattleImpactVisual(opts: {
   opts.setImpacts((prev) => prev.filter((row) => row.id !== opts.id))
 }
 
+function mergeExtraShotDisplay(
+  display: CombatBattle,
+  shot: AttackExtraShotAnim,
+): CombatBattle {
+  return {
+    ...display,
+    stacks: shot.strikeStacks.map((row) => ({ ...row })),
+    tombstones: shot.strikeTombstones.map((row) => ({ ...row })),
+  }
+}
+
 export async function runAttackBeatPresentation(opts: {
   exchanges: AttackExchange[]
   display: CombatBattle
@@ -412,6 +427,7 @@ export async function runAttackBeatPresentation(opts: {
   isCancelled?: () => boolean
   /** Tomb wiped in-beat (orphan fallback) — mark known so field effect does not re-run. */
   onWipeAnimated?: (stackId: string) => void
+  extraShots?: AttackExtraShotAnim[]
 }): Promise<void> {
   let display = opts.display
   const beatListStartedMs = performance.now()
@@ -934,7 +950,7 @@ export async function runAttackBeatPresentation(opts: {
     }
     const launchMs = performance.now()
 
-    const pushProjectile = (plan: TargetFlightPlan) => {
+    const pushProjectileAt = (plan: TargetFlightPlan, startedMs: number) => {
       opts.setProjectiles((prev) => [
         ...prev,
         {
@@ -943,7 +959,7 @@ export async function runAttackBeatPresentation(opts: {
           fromY: plan.fromY,
           toX: plan.toX,
           toY: plan.toY,
-          startedMs: launchMs,
+          startedMs,
           durationMs: plan.travelMs,
           displayHeightPx: plan.displayHeightPx,
           flipY: plan.toX < plan.fromX,
@@ -956,6 +972,9 @@ export async function runAttackBeatPresentation(opts: {
           animFps: opts.settings.moveFps,
         },
       ])
+    }
+    const pushProjectile = (plan: TargetFlightPlan) => {
+      pushProjectileAt(plan, launchMs)
     }
 
     if (shapeMode && strikerUnit && effectiveRow && projectileArt?.frames) {
@@ -1104,17 +1123,33 @@ export async function runAttackBeatPresentation(opts: {
       playImpact: boolean
       /** Chain hop: strike display + flash for this target only. */
       chainHop?: boolean
+      /** extra_shots: launch at absolute beat time (main strike + n × gap). */
+      launchScheduleMs?: number
+      extraShot?: AttackExtraShotAnim
+      beforeStacks?: CombatStack[]
     }) => {
+      if (args.launchScheduleMs != null && args.plan) {
+        await waitClip(Math.max(0, args.launchScheduleMs - performance.now()))
+        if (opts.isCancelled?.()) {
+          return
+        }
+        pushProjectileAt(args.plan, performance.now())
+      }
       await waitClip(args.delayMs)
       if (opts.isCancelled?.()) {
         return
       }
-      const before = stackRow(exchange.beforeStacks, args.targetId)
+      const stacksBeforeHit = args.beforeStacks ?? exchange.beforeStacks
+      const before = stackRow(stacksBeforeHit, args.targetId)
+      const strikeStacksForHit =
+        args.extraShot?.strikeStacks ?? exchange.strikeStacks
+      const strikeTombsForHit =
+        args.extraShot?.strikeTombstones ?? exchange.strikeTombstones
       const wiped = isWipedTarget(
         args.targetId,
         before,
-        exchange.strikeStacks,
-        exchange.strikeTombstones,
+        strikeStacksForHit,
+        strikeTombsForHit,
       )
       const tFoot = before
         ? targetFootPx(
@@ -1142,7 +1177,12 @@ export async function runAttackBeatPresentation(opts: {
           })
         }
       }
-      if (args.chainHop) {
+      if (args.extraShot) {
+        pushDisplay(mergeExtraShotDisplay(display, args.extraShot))
+        if (args.extraShot.hitKeys.length > 0) {
+          opts.onHitFlash(args.extraShot.hitKeys)
+        }
+      } else if (args.chainHop) {
         pushChainHopStrikeDisplay(args.targetId)
       } else {
         pushStrikeDisplayOnce()
@@ -1151,7 +1191,7 @@ export async function runAttackBeatPresentation(opts: {
         stackId: args.targetId,
         wiped,
         before,
-        strikeTombs: exchange.strikeTombstones,
+        strikeTombs: strikeTombsForHit,
         catalog: opts.catalog,
         settings: opts.settings,
         sheets: opts.sheets,
@@ -1168,6 +1208,9 @@ export async function runAttackBeatPresentation(opts: {
         targetFoot: tFoot,
         hitOrigin: { x: attackerFoot.x, y: attackerFoot.y },
       })
+      if (args.extraShot && wiped) {
+        opts.onWipeAnimated?.(args.targetId)
+      }
     }
 
     if (beamVisual && beamPathHexes && beamEndHex) {
@@ -1619,6 +1662,45 @@ export async function runAttackBeatPresentation(opts: {
           defenderHitWaits.push(reaction)
         }
       }
+      if (
+        !exchange.isRetaliation &&
+        opts.extraShots != null &&
+        opts.extraShots.length > 0 &&
+        (legacyPerTargetRanged || catalogPerTargetFlight) &&
+        flightRow != null
+      ) {
+        const gapMs = (opts.settings.extraShotGapSec ?? 0) * 1000
+        for (let ei = 0; ei < opts.extraShots.length; ei += 1) {
+          const shot = opts.extraShots[ei]!
+          const stacksBeforeShot =
+            ei === 0
+              ? exchange.strikeStacks
+              : opts.extraShots[ei - 1]!.strikeStacks
+          const beforeExtra = stackRow(stacksBeforeShot, shot.targetStackId)
+          if (!beforeExtra || beforeExtra.qty <= 0) {
+            continue
+          }
+          const plan = makeFlightPlan(
+            shot.targetStackId,
+            striker,
+            beforeExtra,
+            `extra:${ei}`,
+          )
+          const extraReaction = runTargetReaction({
+            targetId: shot.targetStackId,
+            delayMs: plan.travelMs,
+            plan,
+            playImpact: true,
+            launchScheduleMs: strikeAtMs + (ei + 1) * gapMs,
+            extraShot: shot,
+            beforeStacks: stacksBeforeShot,
+          })
+          reactionWaits.push(extraReaction)
+          if (beforeExtra.side !== striker.side) {
+            defenderHitWaits.push(extraReaction)
+          }
+        }
+      }
       if (reachMode && effectiveRow?.impact_effect && reachDurationMs > 0) {
         const impactWait = (async () => {
           await waitClip(reachHitDelay)
@@ -1658,8 +1740,14 @@ export async function runAttackBeatPresentation(opts: {
       await waitClip(Math.max(0, strikerBeatMs - elapsed))
     })()
 
+    const extraOnOffenseBeat =
+      !exchange.isRetaliation &&
+      (opts.extraShots?.length ?? 0) > 0 &&
+      (legacyPerTargetRanged || catalogPerTargetFlight)
     if (ex + 1 < opts.exchanges.length) {
-      if (defenderHitWaits.length > 0) {
+      if (extraOnOffenseBeat) {
+        await Promise.all(reactionWaits)
+      } else if (defenderHitWaits.length > 0) {
         await Promise.all(defenderHitWaits)
       } else {
         await Promise.all(reactionWaits)

@@ -395,6 +395,8 @@ export type UnitCombatAbilities = {
   trapGroundEffectId: number | null
   /** Blast radius when the trap triggers. */
   trapRadius: number
+  /** Auto-detonate at start of round placed + N if untripped (null = never). */
+  trapFuseRounds: number | null
   /** Start of own turn: heal front creature by this % of missing HP (100 = full). */
   regenPct: number | null
   /** After moving without attacking this turn: gain Vanish for 1 round. */
@@ -548,6 +550,7 @@ export const DEFAULT_UNIT_ABILITIES: UnitCombatAbilities = {
   placesTrap: false,
   trapGroundEffectId: null,
   trapRadius: 0,
+  trapFuseRounds: null,
   regenPct: null,
   vanishOnMoveNoAttack: false,
   retreatAfterAttack: false,
@@ -4748,6 +4751,10 @@ function asUnitCombatAbilities(value: unknown): UnitCombatAbilities {
     trapRadius: (() => {
       const n = Number(rec?.trap_radius)
       return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0
+    })(),
+    trapFuseRounds: (() => {
+      const n = Number(rec?.trap_fuse_rounds)
+      return Number.isFinite(n) && n > 0 ? Math.floor(n) : null
     })(),
     regenPct: (() => {
       const n = Number(rec?.regen_pct)

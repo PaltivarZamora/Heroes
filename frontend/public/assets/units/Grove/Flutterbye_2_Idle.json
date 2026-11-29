@@ -1,0 +1,946 @@
+{
+  "frames": {
+    "Flutterbye_2_Idle_000": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_001": {
+      "frame": {
+        "x": 122,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_002": {
+      "frame": {
+        "x": 244,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_003": {
+      "frame": {
+        "x": 366,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_004": {
+      "frame": {
+        "x": 488,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_005": {
+      "frame": {
+        "x": 610,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_006": {
+      "frame": {
+        "x": 732,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_007": {
+      "frame": {
+        "x": 0,
+        "y": 220,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_008": {
+      "frame": {
+        "x": 122,
+        "y": 220,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_009": {
+      "frame": {
+        "x": 244,
+        "y": 220,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_010": {
+      "frame": {
+        "x": 366,
+        "y": 220,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_011": {
+      "frame": {
+        "x": 488,
+        "y": 220,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_012": {
+      "frame": {
+        "x": 610,
+        "y": 220,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_013": {
+      "frame": {
+        "x": 732,
+        "y": 220,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_014": {
+      "frame": {
+        "x": 0,
+        "y": 440,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_015": {
+      "frame": {
+        "x": 122,
+        "y": 440,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_016": {
+      "frame": {
+        "x": 244,
+        "y": 440,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_017": {
+      "frame": {
+        "x": 366,
+        "y": 440,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_018": {
+      "frame": {
+        "x": 488,
+        "y": 440,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_019": {
+      "frame": {
+        "x": 610,
+        "y": 440,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_020": {
+      "frame": {
+        "x": 732,
+        "y": 440,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_021": {
+      "frame": {
+        "x": 0,
+        "y": 660,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_022": {
+      "frame": {
+        "x": 122,
+        "y": 660,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_023": {
+      "frame": {
+        "x": 244,
+        "y": 660,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_024": {
+      "frame": {
+        "x": 366,
+        "y": 660,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_025": {
+      "frame": {
+        "x": 488,
+        "y": 660,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_026": {
+      "frame": {
+        "x": 610,
+        "y": 660,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_027": {
+      "frame": {
+        "x": 732,
+        "y": 660,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_028": {
+      "frame": {
+        "x": 0,
+        "y": 880,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_029": {
+      "frame": {
+        "x": 122,
+        "y": 880,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_030": {
+      "frame": {
+        "x": 244,
+        "y": 880,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_031": {
+      "frame": {
+        "x": 366,
+        "y": 880,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_032": {
+      "frame": {
+        "x": 488,
+        "y": 880,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_033": {
+      "frame": {
+        "x": 610,
+        "y": 880,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_034": {
+      "frame": {
+        "x": 732,
+        "y": 880,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_035": {
+      "frame": {
+        "x": 0,
+        "y": 1100,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 81
+    },
+    "Flutterbye_2_Idle_Stand": {
+      "frame": {
+        "x": 122,
+        "y": 1100,
+        "w": 122,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.4262,
+        "y": 0.9898
+      },
+      "duration": 0
+    }
+  },
+  "meta": {
+    "app": "https://ludo.ai",
+    "image": "Flutterbye_2_Idle.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 854,
+      "h": 1320
+    },
+    "scale": "1",
+    "anim": "Idle",
+    "loop": true,
+    "foot": {
+      "x": 0.4262,
+      "y": 0.9898
+    },
+    "rest_height": 200
+  }
+}

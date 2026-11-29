@@ -2367,6 +2367,7 @@ function applyOneEffect(
       casterSide,
       aimHex,
       tiles,
+      battle.round,
     )
     if (effect) {
       const placed = placeGroundEffectOnBattle(
@@ -2614,6 +2615,7 @@ const hitOne = (target: CombatStack, raw: number) => {
         workingTiles,
         heroes,
         random,
+        { isFinalMoveStep: true },
       )
       nextBattle = boom.battle
       lines.push(...boom.lines)
@@ -4077,6 +4079,7 @@ export function resolveAbility(
       casterSide,
       aim.hex,
       tiles,
+      battle.round,
     )
     if (!effect) {
       return {
@@ -4163,6 +4166,7 @@ export function resolveAbility(
       tiles,
       heroes,
       random,
+      { isFinalMoveStep: true },
     )
     const delay = Math.max(
       0,

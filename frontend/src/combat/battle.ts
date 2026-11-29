@@ -33,6 +33,7 @@ import {
   applyShamanBattleStartTotems,
   applyShamanEndOfRoundNatureHeals,
 } from './summon'
+import { detonateFusedUnitTrapsAtRound } from './groundEffect'
 
 export type CombatSide = 'atk' | 'def'
 
@@ -636,6 +637,10 @@ export type CombatGroundEffect = {
   friendlyTakesDmg: boolean
   /** Unit trap (S9-56): mitigation uses this instead of physical when set. */
   trapDamageKind?: 'physical' | 'magic'
+  /** Combat round when a unit trap was placed (BR S13-73 fuse). */
+  trapPlacedRound?: number
+  /** Fuse length in rounds; omit = no auto-detonation. */
+  trapFuseRounds?: number | null
   /** Barricade-style: hexes block standing / pathing. */
   blocksMovement?: boolean
   /** Barricade-style: hexes block line of sight. */
@@ -1613,26 +1618,39 @@ export function forceEndRound(
   const started = startRound(grown.battle, catalog, random, {
     skipDurationTicks: opts?.skipDurationTicks,
   })
+  const fuse =
+    opts?.tiles && opts.tiles.length > 0
+      ? detonateFusedUnitTrapsAtRound(
+          started,
+          catalog,
+          opts.tiles,
+          opts?.heroes,
+          started.round,
+          random,
+        )
+      : { battle: started, lines: [] as string[], hitKeys: [] as string[] }
+  const roundStarted = fuse.battle
   // Shaman: +totem_spawn_per_round at the start of each new round (battle-start
   // fill is handled separately with fillToCap in CombatScreen).
   const totems =
     opts?.tiles && opts.tiles.length > 0
       ? applyShamanBattleStartTotems(
-          started,
+          roundStarted,
           catalog,
           opts.tiles,
           { atk: opts.heroes?.atk, def: opts.heroes?.def },
           random,
         )
-      : { battle: started, lines: [] as string[] }
+      : { battle: roundStarted, lines: [] as string[] }
   const prefix = [
     ...healed.lines,
     ...temple.lines,
     ...nature.lines,
     ...grown.lines,
+    ...fuse.lines,
     ...totems.lines,
   ]
-  const hitKeys = [...(temple.hitKeys ?? [])]
+  const hitKeys = [...(temple.hitKeys ?? []), ...fuse.hitKeys]
   const healKeys = [
     ...(temple.healKeys ?? []),
     ...(nature.healKeys ?? []),

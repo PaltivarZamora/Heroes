@@ -548,6 +548,7 @@ export function applyChargeLineMovement(
       tiles,
       heroes,
       random,
+      { isFinalMoveStep: i === plan.waypoints.length - 1 },
     )
     latest = boom.battle
     lines.push(...boom.lines)
