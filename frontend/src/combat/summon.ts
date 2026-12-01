@@ -1,9 +1,12 @@
 import type { Axial } from '../hex/hero'
 import { hexDistance, neighborHexes } from '../hex/pathfinding'
+import { logConfigOnce } from '../session/configLog'
+import { getSession } from '../session/store'
 import { ARMY_STACK_SLOTS, type Hero } from '../session/types'
 import type { AbilityRow, ReferenceCatalog, UnitRow } from '../town/catalog'
 import {
   heroEffectiveStatsForHero,
+  isAdvancedUnit,
   retaliationCharges,
   unitById,
   unitFootprint,
@@ -42,6 +45,8 @@ import {
   shamanTotemCount,
   shamanTotemSpawnPerRound,
   totemSpawnExtras,
+  defaultShamanTotemUnits,
+  earthTotemLogPrefix,
   totemTypeToUnitName,
   totemUnitByName,
   type TotemUnitName,
@@ -265,6 +270,143 @@ function livingTaggedStacks(
         unitHasTag(unitById(catalog, row.unitId), tagId),
     )
     .sort((a, b) => a.slot - b.slot || a.id.localeCompare(b.id))
+}
+
+/** Faction / fallback pools: level 1 only (never Advanced). */
+function levelOneTaggedSummonable(
+  catalog: ReferenceCatalog,
+  unit: UnitRow | null | undefined,
+  summonTag: number,
+): unit is UnitRow {
+  if (!unit || isAdvancedUnit(catalog, unit)) {
+    return false
+  }
+  if (!unitHasTag(unit, summonTag)) {
+    return false
+  }
+  return unitTakesTurns(unit)
+}
+
+/** Army-first (1a): exact army unit types, Advanced included. */
+function armyTaggedSummonable(
+  unit: UnitRow | null | undefined,
+  summonTag: number,
+): unit is UnitRow {
+  if (!unit) {
+    return false
+  }
+  if (!unitHasTag(unit, summonTag)) {
+    return false
+  }
+  return unitTakesTurns(unit)
+}
+
+function heroTypeTownId(
+  catalog: ReferenceCatalog,
+  hero: Hero,
+): number | null {
+  const row = catalog.hero_type.find((entry) => entry.id === hero.class_id)
+  const townId = row?.town_id
+  return townId != null && townId > 0 ? townId : null
+}
+
+/** Army unit types (session + field): living stacks or wiped this battle (tombstones). */
+function armyTaggedUnitIds(
+  session: { units: Array<{ id: string; unit_id: number }> },
+  hero: Hero,
+  battle: CombatBattle,
+  catalog: ReferenceCatalog,
+  casterSide: CombatSide,
+  summonTag: number,
+): number[] {
+  const ids = new Set<number>()
+  const consider = (unitId: number) => {
+    if (armyTaggedSummonable(unitById(catalog, unitId), summonTag)) {
+      ids.add(unitId)
+    }
+  }
+  for (const stackId of hero.army.slots_1_to_6) {
+    if (!stackId) {
+      continue
+    }
+    const row = session.units.find((unit) => unit.id === stackId)
+    if (row) {
+      consider(row.unit_id)
+    }
+  }
+  for (const stack of battle.stacks) {
+    if (stack.side === casterSide && !isHeroStack(stack)) {
+      consider(stack.unitId)
+    }
+  }
+  for (const tomb of battle.tombstones ?? []) {
+    if (tomb.side === casterSide) {
+      consider(tomb.unitId)
+    }
+  }
+  return [...ids]
+}
+
+/**
+ * Raise-on-kill unit pick (army → faction town → summon_fallback_unit_id).
+ * Army (1a): exact unit ids from army, Advanced allowed. 1b/1c: level 1 only.
+ */
+export function pickRaiseOnKillUnit(
+  catalog: ReferenceCatalog,
+  hero: Hero,
+  battle: CombatBattle,
+  casterSide: CombatSide,
+  stats: Record<string, unknown>,
+  random: () => number,
+  abilityId: number,
+): UnitRow | null {
+  const summonTag = Math.floor(asFinite(stats.summon_tag) ?? 0)
+  if (summonTag <= 0) {
+    return null
+  }
+  const session = getSession()
+  const armyIds = armyTaggedUnitIds(
+    session,
+    hero,
+    battle,
+    catalog,
+    casterSide,
+    summonTag,
+  )
+  if (armyIds.length > 0) {
+    const pickedId = armyIds[Math.floor(random() * armyIds.length)]
+    return unitById(catalog, pickedId ?? 0)
+  }
+  const townId = heroTypeTownId(catalog, hero)
+  if (townId != null) {
+    const factionPool = unitsWithTag(catalog, summonTag).filter(
+      (row) =>
+        levelOneTaggedSummonable(catalog, row, summonTag) &&
+        row.class_id != null &&
+        row.town_id === townId,
+    )
+    const picked = pickRandom(factionPool, random)
+    if (picked) {
+      return picked
+    }
+  }
+  const fallbackId = Math.floor(asFinite(stats.summon_fallback_unit_id) ?? 0)
+  if (fallbackId <= 0) {
+    logConfigOnce(
+      `raise_fallback:${abilityId}`,
+      `[abilities] id=${abilityId} missing summon_fallback_unit_id — raise-on-kill disabled.`,
+    )
+    return null
+  }
+  const fallback = unitById(catalog, fallbackId)
+  if (!levelOneTaggedSummonable(catalog, fallback, summonTag)) {
+    logConfigOnce(
+      `raise_fallback_invalid:${abilityId}`,
+      `[abilities] id=${abilityId} summon_fallback_unit_id=${fallbackId} is not a level-1 summon_tag unit.`,
+    )
+    return null
+  }
+  return fallback
 }
 
 /** Selection gate: `requires_existing_summon_tag` needs a living tagged stack. */
@@ -657,7 +799,7 @@ export function spawnSummonedStack(
     spawnedRound: battle.round,
     startHex: { q: at.q, r: at.r },
     ...extras,
-    autoSplitBornRound: battle.round,
+    appearedRound: battle.round,
   }
   let order = battle.order
   // Null-speed units (Wall, Arcane Shield, …) never enter initiative.
@@ -741,8 +883,7 @@ function spawnRandomStacks(
 }
 
 /**
- * Tag-based summons (e.g. Recruit the Dead) reinforce a living stack with
- * that tag when one exists; otherwise spawn a new stack near the Hero.
+ * Tag-based raise-on-kill (kill_tag / summon_tag) always spawns a new stack.
  * Unit-id summons always spawn fresh.
  */
 export function applySummonFromStats(
@@ -972,39 +1113,24 @@ export function applySummonFromStats(
     }
   }
 
-  // Reinforce any living stack with summon_tag (first by army slot, then id).
-  const tagged = livingTaggedStacks(battle, catalog, casterSide, summonTag)
-  if (tagged.length > 0) {
-    const target = tagged[0]!
-    const name = unitById(catalog, target.unitId)?.name ?? 'stack'
-    return {
-      battle: {
-        ...battle,
-        stacks: battle.stacks.map((row) =>
-          row.id === target.id
-            ? {
-                ...row,
-                qty: row.qty + qty,
-                startingQty: row.startingQty + qty,
-              }
-            : row,
-        ),
-      },
-      lines: [`${ability.name}: ${qty} reinforce ${name}.`],
-      flashes: [
-        { keys: [occupancyKey(target.q, target.r)], color: 'green' },
-      ],
-    }
-  }
-
-  const pool = unitsWithTag(catalog, summonTag).filter(
-    (row) => (row.speed ?? 0) > 0,
+  const chosenUnit = pickRaiseOnKillUnit(
+    catalog,
+    caster,
+    battle,
+    casterSide,
+    stats,
+    random,
+    ability.id,
   )
-  const chosenUnit = pickRandom(pool, random)
   if (!chosenUnit) {
+    const fb = Math.floor(asFinite(stats.summon_fallback_unit_id) ?? 0)
     return {
       battle,
-      lines: [`${ability.name} raised 0.`],
+      lines: [
+        fb <= 0
+          ? `${ability.name}: summon_fallback_unit_id missing — raised 0.`
+          : `${ability.name} raised 0.`,
+      ],
       flashes: [],
     }
   }
@@ -1018,6 +1144,9 @@ export function applySummonFromStats(
     qty,
     persists,
     casterSide,
+    null,
+    {},
+    insertQueue,
   )
 }
 
@@ -1390,12 +1519,12 @@ function shamanTotemUnitPool(
 ): UnitRow[] {
   const stats = requirePassiveStats(catalog, hero, 'Shaman totems')
   const rawTypes = passiveStatStringList(stats, 'totem_types')
-  const names: TotemUnitName[] =
-    rawTypes.length > 0
-      ? rawTypes
-          .map(totemTypeToUnitName)
-          .filter((name): name is TotemUnitName => name != null)
-      : ['Fire Totem', 'Air Totem', 'Earth Totem']
+  if (rawTypes.length === 0) {
+    return defaultShamanTotemUnits(catalog)
+  }
+  const names = rawTypes
+    .map(totemTypeToUnitName)
+    .filter((name): name is TotemUnitName => name != null)
   const unique = [...new Set(names)]
   const pool: UnitRow[] = []
   for (const name of unique) {
@@ -1452,6 +1581,7 @@ export function applyShamanEndOfRoundNatureHeals(
     const earthTotems = next.stacks.filter(
       (row) => row.side === side && isEarthTotemStack(catalog, row),
     )
+    const earthLabel = earthTotemLogPrefix(catalog)
     for (const totem of earthTotems) {
       // Must still be alive at end-of-round resolution.
       const liveTotem = next.stacks.find((row) => row.id === totem.id)
@@ -1464,14 +1594,14 @@ export function applyShamanEndOfRoundNatureHeals(
         side,
       )
       if (!target) {
-        lines.push('Earth Totem: No one in range needs heal')
+        lines.push(`${earthLabel}: No one in range needs heal`)
         break
       }
       const full = stackMaxHealth(target, catalog)
       const need = frontDeficit(target, catalog)
       const spend = Math.min(amount, need)
       if (spend <= 0) {
-        lines.push('Earth Totem: No one in range needs heal')
+        lines.push(`${earthLabel}: No one in range needs heal`)
         break
       }
       const live = next.stacks.find((row) => row.id === target.id) ?? target
@@ -1488,7 +1618,7 @@ export function applyShamanEndOfRoundNatureHeals(
       healKeys.push(occupancyKey(live.q, live.r))
       const name = unitById(catalog, healed.stack.unitId)?.name ?? 'unit'
       lines.push(
-        `Earth Totem: healed ${healed.stack.qty} ${name} for ${healed.healed}.`,
+        `${earthLabel}: healed ${healed.stack.qty} ${name} for ${healed.healed}.`,
       )
     }
   }

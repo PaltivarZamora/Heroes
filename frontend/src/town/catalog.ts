@@ -215,8 +215,6 @@ export type UnitCombatAbilities = {
   conditionDuration: number
   /** Mud Golem: split qty before acting (after first turn). */
   autoSplitOnTurn: boolean
-  /** Legacy catalog flag; auto-split deferral uses stack autoSplitBornRound (G14-25). */
-  skipFirstTurn: boolean
   /** Finger of Death / Assassin: overflow kills an extra creature. */
   killOnOverflow: boolean
   /** Assassin: % chance of a free second attack on own turns. */
@@ -473,7 +471,6 @@ export const DEFAULT_UNIT_ABILITIES: UnitCombatAbilities = {
   resistStat: null,
   conditionDuration: 1,
   autoSplitOnTurn: false,
-  skipFirstTurn: false,
   killOnOverflow: false,
   chancePct: null,
   extraAttackOnAttackOnly: false,
@@ -4327,13 +4324,6 @@ function asAttackShape(raw: string): AttackShapeKind {
   if (raw === 'screen') {
     return 'rain'
   }
-  if (raw === 'line') {
-    logConfigOnce(
-      'abilities:shape:line',
-      '[abilities] shape "line" was removed; using "beam". Update unit abilities JSON.',
-    )
-    return 'beam'
-  }
   if (ATTACK_SHAPES.has(raw)) {
     return raw as AttackShapeKind
   }
@@ -4564,7 +4554,6 @@ function asUnitCombatAbilities(value: unknown): UnitCombatAbilities {
       DEFAULT_UNIT_ABILITIES.conditionDuration,
     ),
     autoSplitOnTurn: rec?.auto_split_on_turn === true,
-    skipFirstTurn: rec?.skip_first_turn === true,
     killOnOverflow: rec?.kill_on_overflow === true,
     chancePct:
       Number.isFinite(chanceRaw) && chanceRaw > 0

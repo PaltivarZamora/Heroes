@@ -116,8 +116,6 @@ import {
 import {
   preloadUnitRainStills,
   resetUnitRainStillSessionCache,
-  unitHasRainStill,
-  unitRainStaticFilename,
 } from './battleUnitRainStill'
 import {
   beatAppearStackIds,
@@ -149,7 +147,6 @@ import {
   endBattleMovePathVisual,
   runWipeDieAnimsForTombs,
   stackHidesFootprintBoxChrome,
-  stackShowsBattleSprites,
   stackUsesBattleAnim,
 } from './combatUnitAnimPlayback'
 import {
@@ -173,7 +170,6 @@ import {
   unitAttackShape,
   unitArtTownFolder,
   unitById,
-  unitSpriteScalePct,
   unitIsStationary,
   unitTakesTurns,
   unitAutoTarget,
@@ -187,7 +183,7 @@ import {
   effectiveCombatLogTimerSec,
 } from '../settings/playerSettings'
 import { setCombatKeyBridge } from '../input/combatKeyBridge'
-import { heroPortraitUrl, unitPortraitUrl } from '../town/slotArt'
+import { unitPortraitUrl } from '../town/slotArt'
 import {
   tombFootprintCode,
   tombstoneAt,
@@ -196,7 +192,6 @@ import {
 } from './tombstone'
 import { formatAmount } from '../hex/resources'
 import type { UnitStackView } from '../town/unitStack'
-import { UnitStaticArtImg } from '../town/unitStack'
 import {
   activeStack,
   advanceTurn,
@@ -299,7 +294,6 @@ import {
   loadPolymorphBattleArt,
   polymorphStandImagePath,
   resetPolymorphBattleArtWarnings,
-  stackUsesPolymorphStaticStill,
 } from './polymorphBattleArt'
 import {
   devLogPolymorphPaintOnce,
@@ -573,43 +567,18 @@ function CombatHoverTip({
   )
 }
 
-function HeroHexArt({
-  hero,
-  acted,
-}: {
-  hero: Hero | undefined
-  acted: boolean
-}) {
-  const [missing, setMissing] = useState(false)
-  const filename = hero?.image_path ?? null
-  useEffect(() => {
-    setMissing(false)
-  }, [filename])
+function HeroStackStatus({ acted }: { acted: boolean }) {
   return (
-    <>
-      <div className="combat-stack-static-art">
-        {!filename || missing ? (
-          <span className="town-building-slot-filename unit-art-placeholder">
-            {filename || 'Hero'}
-          </span>
-        ) : (
-          <img
-            className="unit-art-flippable"
-            src={heroPortraitUrl(filename)}
-            alt=""
-            onError={() => setMissing(true)}
-          />
-        )}
-      </div>
-      <span
-        className={
-          acted ? 'combat-hero-status combat-hero-status-acted' : 'combat-hero-status combat-hero-status-ready'
-        }
-        aria-label={acted ? 'Has acted' : 'Has not acted'}
-      >
-        {acted ? '✕' : '✓'}
-      </span>
-    </>
+    <span
+      className={
+        acted
+          ? 'combat-hero-status combat-hero-status-acted'
+          : 'combat-hero-status combat-hero-status-ready'
+      }
+      aria-label={acted ? 'Has acted' : 'Has not acted'}
+    >
+      {acted ? '✕' : '✓'}
+    </span>
   )
 }
 
@@ -653,43 +622,6 @@ function targetStackIdsFromResolved(
   }
   return [...ids]
 }
-
-function CombatStackArt({
-  view,
-  catalog,
-}: {
-  view: UnitStackView
-  catalog: ReturnType<typeof getCachedCatalog>
-}) {
-  const unit =
-    view.unitId != null ? unitById(catalog, view.unitId) : null
-  const drawScale =
-    view.preferFilename || !unit
-      ? 1
-      : unitSpriteScalePct(unit) / 100
-  return (
-    <div
-      className="combat-stack-static-art"
-      style={
-        drawScale === 1
-          ? undefined
-          : {
-              transform: `scale(${drawScale})`,
-              transformOrigin: '50% 100%',
-            }
-      }
-    >
-      <UnitStaticArtImg
-        filename={view.filename}
-        townName={view.townName}
-        catalog={catalog}
-        unitId={view.unitId}
-        preferFilename={view.preferFilename}
-      />
-    </div>
-  )
-}
-
 
 function hexByOffset(
   grid: { forEach: (fn: (hex: Hex) => void) => void },
@@ -1065,7 +997,14 @@ export function CombatScreen({
       walkSteps = reachable.get(hexKey(attackStand.q, attackStand.r)) ?? []
     }
     if (needsMoveFirst && walkSteps.length === 0) {
+      const unitName = unitById(catalog, live.unitId)?.name ?? 'Unit'
       setHoverTarget(null)
+      queueBattleLogRef.current({
+        lines: [
+          `${unitName} cannot reach the hex needed to attack.`,
+        ],
+        holdTurn: true,
+      })
       return false
     }
     if (!needsMoveFirst && fire) {
@@ -3650,6 +3589,10 @@ export function CombatScreen({
       field.tiles,
       (heroId) =>
         session.heroes.find((hero) => hero.id === heroId)?.name ?? null,
+      {
+        attackerCol: field.deployCols.attackerCol,
+        defenderCol: field.deployCols.defenderCol,
+      },
     )
     created = deployFix.battle
     const tilesWithProps = seedBattlePropsFromWorld(
@@ -6660,16 +6603,6 @@ export function CombatScreen({
                   const speed = catalog
                     ? (stackCombatSpeed(stack, catalog) ?? 0)
                     : 0
-                  const useBattleAnim =
-                    catalog != null &&
-                    stackShowsBattleSprites(
-                      stack,
-                      catalog,
-                      unitBattleSheets,
-                      stackVisual,
-                      paintNow,
-                      polymorphBattleSheet,
-                    )
                   const hideFootprintBox =
                     catalog != null &&
                     (heroShowsMount ||
@@ -6681,13 +6614,6 @@ export function CombatScreen({
                         stackVisual,
                         polymorphBattleSheet,
                       ))
-                  const polymorphStaticStill =
-                    catalog != null &&
-                    stackUsesPolymorphStaticStill(
-                      stack,
-                      catalog,
-                      polymorphBattleSheet,
-                    )
                   const appearScheduled = midBattleAppearPaint?.scheduled ?? []
                   const hiddenForAppear =
                     appearScheduled.length > 0 &&
@@ -6696,11 +6622,6 @@ export function CombatScreen({
                       paintNow,
                       appearScheduled,
                     )
-                  const showStackStatic =
-                    !hiddenForAppear &&
-                    !useBattleAnim &&
-                    !hideFootprintBox &&
-                    (!polymorphStaticStill || view?.preferFilename)
                   const appearMotion =
                     appearScheduled.length > 0 &&
                     catalog &&
@@ -6793,55 +6714,12 @@ export function CombatScreen({
                         ...appearStyle,
                       }}
                     >
-                      {heroShowsMount ? (
-                        <span
-                          className={
-                            stack.hasActedThisRound
-                              ? 'combat-hero-status combat-hero-status-acted'
-                              : 'combat-hero-status combat-hero-status-ready'
-                          }
-                          aria-label={
-                            stack.hasActedThisRound ? 'Has acted' : 'Has not acted'
-                          }
-                        >
-                          {stack.hasActedThisRound ? '✕' : '✓'}
-                        </span>
-                      ) : hero || isHeroStack(stack) ? (
-                        <HeroHexArt
-                          hero={hero}
-                          acted={stack.hasActedThisRound}
-                        />
+                      {hero || isHeroStack(stack) ? (
+                        <HeroStackStatus acted={stack.hasActedThisRound} />
                       ) : (
-                        <>
-                          {showStackStatic ? (
-                            <CombatStackArt
-                              view={(() => {
-                                const row = appearScheduled.find(
-                                  (entry) => entry.stackId === stack.id,
-                                )
-                                const unitRow = unitById(catalog, stack.unitId)
-                                const rainName = unitRainStaticFilename(
-                                  unitRow
-                                    ? unitBattleSpriteStem(unitRow)
-                                    : null,
-                                )
-                                if (
-                                  row?.kind === 'rain' &&
-                                  appearMotion &&
-                                  rainName &&
-                                  unitHasRainStill(stack.unitId)
-                                ) {
-                                  return { ...view!, filename: rainName }
-                                }
-                                return view!
-                              })()}
-                              catalog={catalog}
-                            />
-                          ) : null}
-                          <span className="combat-stack-qty">
-                            {formatAmount(view!.qty)}
-                          </span>
-                        </>
+                        <span className="combat-stack-qty">
+                          {formatAmount(view!.qty)}
+                        </span>
                       )}
                     </div>
                   )
@@ -6871,6 +6749,9 @@ export function CombatScreen({
                           shapes={battleShapes}
                           paintNowMs={paintNow}
                           appearPaint={midBattleAppearPaint}
+                          stackViews={combatUnitStackViews}
+                          sessionHeroes={session.heroes}
+                          sheetsPreloadActive={battleSheetPreloadKey > 0}
                         />
                       ) : null}
                       {catalog ? (

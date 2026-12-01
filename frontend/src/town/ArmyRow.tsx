@@ -169,8 +169,9 @@ export function ArmyRow({
         const actions = slotActions?.(slot, stack)
         const face = <UnitStackFace {...stack} catalog={catalog} />
         const box = (
-          <button
-            type="button"
+          <div
+            role="button"
+            tabIndex={stack.empty ? -1 : 0}
             className={`town-army-box town-army-slot${evenlyPickHighlight && stack.empty ? ' army-evenly-pick' : ''}`}
             data-row={row}
             data-slot={slot}
@@ -181,6 +182,19 @@ export function ArmyRow({
                 return
               }
               onSlotPointerDown?.(slot, event)
+            }}
+            onKeyDown={(event) => {
+              if (stack.empty) {
+                return
+              }
+              if (event.key !== 'Enter' && event.key !== ' ') {
+                return
+              }
+              event.preventDefault()
+              onSlotPointerDown?.(
+                slot,
+                event as unknown as ReactPointerEvent,
+              )
             }}
             onContextMenu={(event) => event.preventDefault()}
           >
@@ -215,7 +229,7 @@ export function ArmyRow({
                 ⇆
               </button>
             ) : null}
-          </button>
+          </div>
         )
         return (
           <span key={index} className="town-army-slot-tip-wrap">

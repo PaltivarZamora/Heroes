@@ -32,9 +32,13 @@ import {
 } from './occupancy'
 import { tombstoneOccupancyBodies } from './tombstone'
 import {
+  backDeployCol,
+  heroDeployCol,
+  isBattleStartThreeWideStack,
   battleStartStackStandFailReason,
   battleStartStackStandsAt,
   logBattleStartFitFailure,
+  type BattleStartFitContext,
 } from './battleStartFit'
 
 export type PlacementLayoutMode = 'column' | 'column-squeezed' | 'per-slot'
@@ -472,12 +476,6 @@ function stacksToPlaceOnSide(
     .sort((a, b) => a.slot - b.slot || a.id.localeCompare(b.id))
 }
 
-function backDeployCol(side: CombatSide, opts: BattleStartPlacementOpts): number {
-  return side === 'atk'
-    ? (opts.attackerCol ?? ATTACKER_COL)
-    : (opts.defenderCol ?? DEFENDER_COL)
-}
-
 function columnLayoutZoneAnchor(
   origin: Axial,
   stack: CombatStack,
@@ -516,6 +514,7 @@ function stackFitsAtColumnTrial(
   tileMap: Map<string, CombatTile>,
   opts: BattleStartPlacementOpts,
   anchorByStackId?: ReadonlyMap<string, Axial>,
+  fitCtx: BattleStartFitContext = {},
 ): boolean {
   if (!columnLayoutZoneAnchor(at, stack, catalog, tileMap, tiles, opts)) {
     return false
@@ -524,6 +523,7 @@ function stackFitsAtColumnTrial(
     occupiedKeys: blockedKeys,
     armyIdsForOccupancy: new Set(),
     anchorByStackId,
+    ...fitCtx,
   })
 }
 
@@ -754,31 +754,49 @@ function tryPlaceColumnAtFootRows(
   stacks: CombatStack[],
   footRowsIn: number[],
 ): ColumnPlaceResult {
-  const colStart = backDeployCol(side, opts)
+  const backCol = backDeployCol(side, opts)
   const maxRow = maxPlayableBodyRow(tiles)
   const anchors = new Map<string, Axial>()
 
   for (let i = 0; i < stacks.length; i += 1) {
     const stack = stacks[i]!
     const footRow = footRowsIn[i]!
-    const origin = anchorAtColRow(tiles, colStart, footRow)
     const blocked = trialBlockKeysFromAnchors(battle, catalog, anchors, stack.id)
-    const fits =
-      stackFootRowsInBounds(stack, catalog, footRow, maxRow) &&
-      origin != null &&
-      footAnchorAlignedToBackCol(origin, stack, catalog, tileMap, colStart) &&
-      stackFitsAtColumnTrial(
-        stack,
-        catalog,
-        battle,
-        tiles,
-        origin,
-        blocked,
-        tileMap,
-        opts,
-        anchors,
-      )
-    if (!fits) {
+
+    const tryColumn = (
+      colStart: number,
+      fitCtx: BattleStartFitContext,
+    ): Axial | null => {
+      const origin = anchorAtColRow(tiles, colStart, footRow)
+      const ok =
+        stackFootRowsInBounds(stack, catalog, footRow, maxRow) &&
+        origin != null &&
+        footAnchorAlignedToBackCol(origin, stack, catalog, tileMap, colStart) &&
+        stackFitsAtColumnTrial(
+          stack,
+          catalog,
+          battle,
+          tiles,
+          origin,
+          blocked,
+          tileMap,
+          opts,
+          anchors,
+          fitCtx,
+        )
+      return ok ? origin : null
+    }
+
+    let origin: Axial | null = null
+    if (isBattleStartThreeWideStack(stack, catalog)) {
+      origin = tryColumn(heroDeployCol(side, opts), { heroBlocksPlacement: true })
+    }
+    if (!origin) {
+      origin = tryColumn(backCol, {})
+    }
+
+    if (!origin) {
+      const fallbackOrigin = anchorAtColRow(tiles, backCol, footRow)
       const reason = diagnoseColumnStackFailure(
         battle,
         catalog,
@@ -788,14 +806,14 @@ function tryPlaceColumnAtFootRows(
         stack,
         footRow,
         maxRow,
-        colStart,
-        origin,
+        backCol,
+        fallbackOrigin,
         blocked,
         anchors,
       )
       return { anchors, failedFrom: i, failReason: reason }
     }
-    anchors.set(stack.id, origin!)
+    anchors.set(stack.id, origin)
   }
   return { anchors, failedFrom: stacks.length }
 }

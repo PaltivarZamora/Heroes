@@ -56,8 +56,8 @@ export function tryAutoSplitOnTurn(
     return null
   }
   if (
-    stack.autoSplitBornRound != null &&
-    stack.autoSplitBornRound === battle.round
+    stack.appearedRound != null &&
+    stack.appearedRound === battle.round
   ) {
     return null
   }
@@ -101,7 +101,7 @@ export function tryAutoSplitOnTurn(
     hasActedThisRound: false,
     retaliationsLeft: retaliationCharges(unit),
     spawnedRound: battle.round,
-    autoSplitBornRound: battle.round,
+    appearedRound: battle.round,
     startHex: { q: at.q, r: at.r },
     summonSeq: (stack.summonSeq ?? 0) + 1000,
   }

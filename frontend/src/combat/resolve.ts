@@ -341,8 +341,7 @@ function matchingArmyStackId(
 
 /**
  * Post-battle summon reconciliation. Creation order. persists_on_summon
- * false is always discarded. True: new slot if room, else merge same
- * unit type, else discard.
+ * false is always discarded. True: merge same unit, else new slot, else log loss.
  */
 function persistSummonedStacks(
   session: GameSession,
@@ -350,7 +349,7 @@ function persistSummonedStacks(
   winnerSide: CombatSide,
   battle: CombatBattle,
   catalog: ReferenceCatalog,
-): { session: GameSession; gains: CombatLossLine[] } {
+): { session: GameSession; gains: CombatLossLine[]; lines: string[] } {
   const summons = battle.stacks
     .filter(
       (stack) =>
@@ -361,6 +360,7 @@ function persistSummonedStacks(
     .sort((a, b) => (a.summonSeq ?? 0) - (b.summonSeq ?? 0))
   let next = session
   const gains: CombatLossLine[] = []
+  const lines: string[] = []
   for (const stack of summons) {
     if (stack.persistOnSummon !== true) {
       continue
@@ -373,26 +373,27 @@ function persistSummonedStacks(
       break
     }
     const name = unitById(catalog, stack.unitId)?.name ?? 'Unknown'
-    if (occupiedArmySlots(liveHero) < ARMY_STACK_SLOTS) {
-      const slot = firstOpenArmySlot(liveHero)
-      if (slot == null) {
-        continue
-      }
-      next = insertHeroArmyStack(next, hero.id, slot, {
-        id: nextUnitStackId(next),
-        unitId: stack.unitId,
-        qty: stack.qty,
-      })
-      gains.push({ qty: stack.qty, unitName: name })
-      continue
-    }
     const sameId = matchingArmyStackId(next, liveHero, stack.unitId)
     if (sameId) {
       next = addHeroStackQty(next, sameId, stack.qty)
       gains.push({ qty: stack.qty, unitName: name })
+      continue
     }
+    if (occupiedArmySlots(liveHero) < ARMY_STACK_SLOTS) {
+      const slot = firstOpenArmySlot(liveHero)
+      if (slot != null) {
+        next = insertHeroArmyStack(next, hero.id, slot, {
+          id: nextUnitStackId(next),
+          unitId: stack.unitId,
+          qty: stack.qty,
+        })
+        gains.push({ qty: stack.qty, unitName: name })
+        continue
+      }
+    }
+    lines.push(`No room for ${stack.qty} ${name}.`)
   }
-  return { session: next, gains }
+  return { session: next, gains, lines }
 }
 
 function demonReinforcementRandom(
@@ -527,6 +528,9 @@ export function applyCombatOutcome(
     )
     next = persisted.session
     summary.winnerGains = [...summary.winnerGains, ...persisted.gains]
+    if (persisted.lines.length > 0) {
+      summary.xpLines = [...summary.xpLines, ...persisted.lines]
+    }
     // XP (and any level-ups) before demon tier — INT bumps from this battle
     // must count toward floor(INT/6) Warlock / floor(INT/4) Heretic. Demons
     // previously ran first, so a hero who crossed the tier threshold on this
@@ -766,6 +770,9 @@ export function applyCombatEscape(
     )
     next = persisted.session
     summary.winnerGains = [...summary.winnerGains, ...persisted.gains]
+    if (persisted.lines.length > 0) {
+      summary.xpLines = [...summary.xpLines, ...persisted.lines]
+    }
     const ownValue = partsArmyValue(
       catalog,
       openingValueParts(opening, catalog, winnerSide),

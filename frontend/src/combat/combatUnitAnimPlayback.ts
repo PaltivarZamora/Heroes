@@ -62,7 +62,9 @@ import {
 import {
   battleAnimSheetForStack,
   stackUsesPolymorphBattleArt,
+  stackUsesPolymorphStaticStill,
 } from './polymorphBattleArt'
+import type { UnitStackView } from '../town/unitStack'
 
 type MoveAnchor = { q: number; r: number; x: number; y: number }
 
@@ -251,6 +253,56 @@ export function stackShowsBattleSprites(
     visual.kind === 'Attack' ||
     visual.kind === 'Move'
   )
+}
+
+/** Footboxed static still in the battle sprite layer (not sheet sprites). */
+export function stackPaintsLivingFootboxedArt(
+  stack: CombatStack,
+  catalog: ReferenceCatalog,
+  sheets: Map<number, BattleUnitSheetSet | null>,
+  sheetsPreloadActive: boolean,
+  visual: StackBattleVisual | undefined,
+  polymorphSheet: BattleUnitSheetSet | null | undefined,
+  view: UnitStackView | null | undefined,
+  paintNowMs?: number,
+): boolean {
+  if (isHeroStack(stack) || stack.qty <= 0) {
+    return false
+  }
+  if (!view || view.empty) {
+    return false
+  }
+  if (
+    stackShowsBattleSprites(
+      stack,
+      catalog,
+      sheets,
+      visual,
+      paintNowMs,
+      polymorphSheet,
+    )
+  ) {
+    return false
+  }
+  if (
+    stackHidesFootprintBoxChrome(
+      stack,
+      catalog,
+      sheets,
+      sheetsPreloadActive,
+      visual,
+      polymorphSheet,
+    )
+  ) {
+    return false
+  }
+  if (
+    stackUsesPolymorphStaticStill(stack, catalog, polymorphSheet) &&
+    !view.preferFilename
+  ) {
+    return false
+  }
+  return true
 }
 
 /** Hide the static footprint box chrome while battle sheets load or when sprites draw. */

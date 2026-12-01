@@ -209,7 +209,7 @@ function spawnSummonOnKillStack(
     retaliationsLeft: retaliationCharges(unit),
     fromSummonOnKill: true,
     spawnedRound: battle.round,
-    autoSplitBornRound: battle.round,
+    appearedRound: battle.round,
     startHex: { q: hex.q, r: hex.r },
   }
   let order = battle.order

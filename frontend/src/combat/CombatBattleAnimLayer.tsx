@@ -41,7 +41,10 @@ import {
   type CorpsePaintEntry,
 } from './battleStackPaintOrder'
 import { tombCorpseDrawFoot } from './combatCorpsePaint'
-import { stackShowsBattleSprites } from './combatUnitAnimPlayback'
+import {
+  stackPaintsLivingFootboxedArt,
+  stackShowsBattleSprites,
+} from './combatUnitAnimPlayback'
 import {
   clampPolymorphBattleVisual,
   stackUsesPolymorphBattleArt,
@@ -80,6 +83,18 @@ import {
   appearRiseFootClipStyle,
   resolveAppearPaintTransform,
 } from './combatAppearPaint'
+import type { Hero } from '../session/types'
+import type { UnitStackView } from '../town/unitStack'
+import { unitBattleSpriteStem } from './battleUnitSheet'
+import {
+  unitHasRainStill,
+  unitRainStaticFilename,
+} from './battleUnitRainStill'
+import {
+  CombatBattleFootboxedLivingArt,
+  CombatBattleHeroPortraitArt,
+  livingStaticArtBoxAtFoot,
+} from './CombatBattleLivingArt'
 type HexAnchor = { q: number; r: number; x: number; y: number }
 
 type LayerProps = {
@@ -97,6 +112,9 @@ type LayerProps = {
   settings?: BattleAnimSettings
   paintNowMs: number
   appearPaint?: MidBattleAppearPaint | null
+  stackViews?: Record<string, UnitStackView>
+  sessionHeroes?: Hero[]
+  sheetsPreloadActive?: boolean
 }
 
 function resolveBattleUnitFlipX(
@@ -383,6 +401,9 @@ export function CombatBattleAnimLayer({
   settings: settingsProp,
   paintNowMs,
   appearPaint = null,
+  stackViews = {},
+  sessionHeroes = [],
+  sheetsPreloadActive = false,
 }: LayerProps & {
   projectiles: CombatProjectileVisual[]
   impacts?: CombatImpactVisual[]
@@ -416,6 +437,45 @@ export function CombatBattleAnimLayer({
       }
       const mountArt = heroMountArt?.get(stack.id)
       if (!mountArt) {
+        const hero = sessionHeroes.find((row) => row.id === stack.heroId)
+        const anchor = anchorAt(field.anchors, stack.q, stack.r)
+        if (!anchor) {
+          continue
+        }
+        const appearRow = scheduled.find((row) => row.stackId === stack.id)
+        const appearMotion =
+          appearRow && stackInAppearMotion(stack.id, now, scheduled)
+            ? resolveAppearPaintTransform(
+                appearRow,
+                scheduled,
+                now,
+                field.hexPx,
+                field.height,
+                appearRiseBodyHeightPx(
+                  field.hexPx,
+                  '1x1',
+                  stack.side,
+                  null,
+                  settings,
+                  undefined,
+                ),
+                null,
+                settings,
+              )
+            : null
+        const motionStyle = appearMotion
+          ? { transform: `translateY(${appearMotion.offsetY}px)` }
+          : undefined
+        nodes.push(
+          <CombatBattleHeroPortraitArt
+            key={`hero-portrait:${stack.id}`}
+            hero={hero}
+            anchor={anchor}
+            hexPx={field.hexPx}
+            side={stack.side}
+            motionStyle={motionStyle}
+          />,
+        )
         continue
       }
       const anchor = anchorAt(field.anchors, stack.q, stack.r)
@@ -464,16 +524,127 @@ export function CombatBattleAnimLayer({
       )
       continue
     }
-    if (
-      !stackShowsBattleSprites(
-        stack,
-        catalog,
-        unitSheets,
-        stackVisualEarly,
-        now,
-        polymorphBattleSheet,
-      )
-    ) {
+    const useBattleSprites = stackShowsBattleSprites(
+      stack,
+      catalog,
+      unitSheets,
+      stackVisualEarly,
+      now,
+      polymorphBattleSheet,
+    )
+    if (!useBattleSprites) {
+      const view = stackViews[stack.id]
+      if (
+        stackPaintsLivingFootboxedArt(
+          stack,
+          catalog,
+          unitSheets,
+          sheetsPreloadActive,
+          stackVisualEarly,
+          polymorphBattleSheet,
+          view,
+          now,
+        )
+      ) {
+        const unitFootprint = combatStackFootprint(stack, catalog)
+        const anchor = anchorAt(field.anchors, stack.q, stack.r)
+        if (anchor && view) {
+          const visual = stackVisuals[stack.id]
+          const baseFoot = combatUnitDrawFootPosition(
+            anchor,
+            field.hexPx,
+            settings.footOffsetPct,
+            unitFootprint,
+            stack.side,
+            undefined,
+            now,
+          )
+          const foot = combatUnitDrawFootPosition(
+            anchor,
+            field.hexPx,
+            settings.footOffsetPct,
+            unitFootprint,
+            stack.side,
+            visual,
+            now,
+          )
+          const boxAt = livingStaticArtBoxAtFoot(
+            anchor,
+            field.hexPx,
+            unitFootprint,
+            stack.side,
+            foot.footX,
+            foot.footY,
+            baseFoot.footX,
+            baseFoot.footY,
+          )
+          const appearRow = scheduled.find((row) => row.stackId === stack.id)
+          const unitRow = unitById(catalog, stack.unitId)
+          const set = unitSheets.get(stack.unitId)
+          const appearMotion =
+            appearRow && stackInAppearMotion(stack.id, now, scheduled)
+              ? resolveAppearPaintTransform(
+                  appearRow,
+                  scheduled,
+                  now,
+                  field.hexPx,
+                  field.height,
+                  appearRiseBodyHeightPx(
+                    field.hexPx,
+                    unitFootprint,
+                    stack.side,
+                    set,
+                    settings,
+                    unitRow,
+                  ),
+                  set,
+                  settings,
+                )
+              : null
+          const rainName = unitRainStaticFilename(
+            unitRow ? unitBattleSpriteStem(unitRow) : null,
+          )
+          const paintView =
+            appearRow?.kind === 'rain' &&
+            appearMotion &&
+            rainName &&
+            unitHasRainStill(stack.unitId)
+              ? { ...view, filename: rainName }
+              : view
+          const motionStyle = appearMotion
+            ? { transform: `translateY(${appearMotion.offsetY}px)` }
+            : undefined
+          const riseRestFootY =
+            appearRow?.kind === 'rise' && appearMotion != null
+              ? foot.footY
+              : null
+          const staticArt = (
+            <CombatBattleFootboxedLivingArt
+              key={`static:${stack.id}`}
+              left={boxAt.left}
+              top={boxAt.top}
+              width={boxAt.width}
+              height={boxAt.height}
+              view={paintView}
+              catalog={catalog}
+              motionStyle={motionStyle}
+            />
+          )
+          nodes.push(
+            riseRestFootY != null ? (
+              <div
+                key={`static-wrap:${stack.id}`}
+                className="combat-appear-rise-foot-clip"
+                style={appearRiseFootClipStyle(riseRestFootY)}
+              >
+                {staticArt}
+              </div>
+            ) : (
+              staticArt
+            ),
+          )
+        }
+      }
       continue
     }
     const unitFootprint = combatStackFootprint(stack, catalog)

@@ -451,6 +451,22 @@ const TOTEM_TAG_BY_KIND: Record<TotemUnitName, string> = {
   'Earth Totem': TAG_EARTH_TOTEM,
 }
 
+/** Catalog unit names for default Fire/Air/Earth totem pool (tag lookup). */
+export function defaultShamanTotemUnits(catalog: ReferenceCatalog): UnitRow[] {
+  const pool: UnitRow[] = []
+  for (const tag of [TAG_FIRE_TOTEM, TAG_AIR_TOTEM, TAG_EARTH_TOTEM]) {
+    const unit = firstUnitWithNamedTag(catalog, tag)
+    if (unit) {
+      pool.push(unit)
+    }
+  }
+  return pool
+}
+
+export function earthTotemLogPrefix(catalog: ReferenceCatalog): string {
+  return totemUnitByName(catalog, 'Earth Totem')?.name ?? 'Earth totem'
+}
+
 export function totemUnitByName(
   catalog: ReferenceCatalog,
   name: TotemUnitName,

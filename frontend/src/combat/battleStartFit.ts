@@ -1,11 +1,18 @@
 /**
  * Single battle-start stand rule for column/fallback placement and deploy safety.
- * Hero stacks and hero mount art never block army stacks (S13-54 / S13-70).
+ * Hero stacks and hero mount art never block army stacks (S13-54 / S13-70),
+ * except 3-wide stacks trialing the hero column (S13-76).
  */
 import type { Axial } from '../hex/hero'
 import type { ReferenceCatalog } from '../town/catalog'
 import { unitById } from '../town/catalog'
-import { isHeroStack, type CombatBattle, type CombatStack, type CombatTile } from './battle'
+import {
+  ATTACKER_COL,
+  ATTACKER_HERO_COL,
+  DEFENDER_COL,
+  DEFENDER_HERO_COL,
+} from './battlefield'
+import { isHeroStack, type CombatBattle, type CombatSide, type CombatStack, type CombatTile } from './battle'
 import {
   combatCanLandOn,
   combatEnterCost,
@@ -14,7 +21,9 @@ import {
   type MoveKind,
 } from './movement'
 import {
+  footprintBlockingCode,
   footprintBlockingHexes,
+  footprintExtent,
   footprintHexes,
 } from './footprint'
 import {
@@ -37,6 +46,94 @@ export type BattleStartFitContext = {
   anchorByStackId?: ReadonlyMap<string, Axial>
   /** Deploy check: this stack's own body is not an overlap. */
   exceptStackId?: string
+  /** 3-wide hero-column trial: hero hex + mount box block this stack. */
+  heroBlocksPlacement?: boolean
+}
+
+export type BattleStartColOpts = {
+  attackerCol?: number
+  defenderCol?: number
+}
+
+export function backDeployCol(
+  side: CombatSide,
+  opts: BattleStartColOpts = {},
+): number {
+  return side === 'atk'
+    ? (opts.attackerCol ?? ATTACKER_COL)
+    : (opts.defenderCol ?? DEFENDER_COL)
+}
+
+/** Column behind the army back line (hero portrait column on that side). */
+export function heroDeployCol(
+  side: CombatSide,
+  opts: BattleStartColOpts = {},
+): number {
+  if (side === 'atk') {
+    const back = opts.attackerCol ?? ATTACKER_COL
+    return back > ATTACKER_HERO_COL ? back - 1 : ATTACKER_HERO_COL
+  }
+  const back = opts.defenderCol ?? DEFENDER_COL
+  return back < DEFENDER_HERO_COL ? back + 1 : DEFENDER_HERO_COL
+}
+
+export function isBattleStartThreeWideStack(
+  stack: CombatStack,
+  catalog: ReferenceCatalog,
+): boolean {
+  if (isHeroStack(stack)) {
+    return false
+  }
+  const code = footprintBlockingCode(combatBodyFootprint(stack, catalog))
+  return footprintExtent(code).cols >= 3
+}
+
+/** Hero anchor + mount art hexes — used when hero column blocks 3-wide placement. */
+export function battleStartHeroBlockKeys(
+  battle: CombatBattle,
+  catalog: ReferenceCatalog,
+): Set<string> {
+  const keys = new Set<string>()
+  for (const stack of battle.stacks) {
+    if (!isHeroStack(stack) || stack.qty <= 0) {
+      continue
+    }
+    for (const hex of heroMountFootprintHexes(stack, catalog)) {
+      keys.add(occupancyKey(hex.q, hex.r))
+    }
+    keys.add(occupancyKey(stack.q, stack.r))
+  }
+  return keys
+}
+
+export function stackBackAlignedToDeployCol(
+  at: Axial,
+  stack: CombatStack,
+  catalog: ReferenceCatalog,
+  tiles: CombatTile[],
+  deployCol: number,
+): boolean {
+  let minCol = Infinity
+  let maxCol = -Infinity
+  for (const hex of footprintBlockingHexes(
+    at,
+    combatBodyFootprint(stack, catalog),
+    footprintAlong(stack.side),
+  )) {
+    const tile = tiles.find((row) => row.q === hex.q && row.r === hex.r)
+    if (!tile || tile.col == null) {
+      return false
+    }
+    minCol = Math.min(minCol, tile.col)
+    maxCol = Math.max(maxCol, tile.col)
+  }
+  if (!Number.isFinite(minCol)) {
+    return false
+  }
+  if (stack.side === 'atk') {
+    return minCol === deployCol
+  }
+  return maxCol === deployCol
 }
 
 function isFixedSiegeStack(stack: CombatStack): boolean {
@@ -166,12 +263,19 @@ export function battleStartStackStandsAt(
   ctx: BattleStartFitContext = {},
 ): boolean {
   const kind = battleStartMoveKind(stack, catalog)
-  const occupied = battleStartOccupiedKeys(battle, catalog, {
+  let occupied = battleStartOccupiedKeys(battle, catalog, {
     ...ctx,
     armyIdsForOccupancy: ctx.armyIdsForOccupancy,
   })
+  if (ctx.heroBlocksPlacement === true && !isHeroStack(stack)) {
+    for (const key of battleStartHeroBlockKeys(battle, catalog)) {
+      occupied.add(key)
+    }
+  }
   const ignore =
-    isHeroStack(stack) ? new Set<string>() : battleStartHeroIgnoreKeys(battle, catalog)
+    isHeroStack(stack) || ctx.heroBlocksPlacement === true
+      ? new Set<string>()
+      : battleStartHeroIgnoreKeys(battle, catalog)
   const enterCost = (q: number, r: number) =>
     enterCostForKind(tiles, battle, kind, q, r)
   return footprintFits(
@@ -184,7 +288,39 @@ export function battleStartStackStandsAt(
   )
 }
 
-/** Heroes: terrain/landing only — army stacks never block the fixed hero hex. */
+/** Army deploy valid if aligned to back or (3-wide) hero column with matching fit rules. */
+export function battleStartArmyDeployValid(
+  stack: CombatStack,
+  at: Axial,
+  battle: CombatBattle,
+  tiles: CombatTile[],
+  catalog: ReferenceCatalog,
+  colOpts: BattleStartColOpts = {},
+  ctx: BattleStartFitContext = {},
+): boolean {
+  if (isHeroStack(stack)) {
+    return battleStartHeroStandsAt(stack, at, battle, tiles, catalog)
+  }
+  const backCol = backDeployCol(stack.side, colOpts)
+  if (
+    stackBackAlignedToDeployCol(at, stack, catalog, tiles, backCol) &&
+    battleStartStackStandsAt(stack, at, battle, tiles, catalog, ctx)
+  ) {
+    return true
+  }
+  if (!isBattleStartThreeWideStack(stack, catalog)) {
+    return false
+  }
+  const heroCol = heroDeployCol(stack.side, colOpts)
+  return (
+    stackBackAlignedToDeployCol(at, stack, catalog, tiles, heroCol) &&
+    battleStartStackStandsAt(stack, at, battle, tiles, catalog, {
+      ...ctx,
+      heroBlocksPlacement: true,
+    })
+  )
+}
+
 export function battleStartHeroStandsAt(
   hero: CombatStack,
   at: Axial,
@@ -296,10 +432,17 @@ export function battleStartStackStandFailReason(
     return null
   }
   const kind = battleStartMoveKind(stack, catalog)
-  const occupied = battleStartOccupiedKeys(battle, catalog, ctx)
+  let occupied = battleStartOccupiedKeys(battle, catalog, ctx)
+  if (ctx.heroBlocksPlacement === true && !isHeroStack(stack)) {
+    for (const key of battleStartHeroBlockKeys(battle, catalog)) {
+      occupied.add(key)
+    }
+  }
   const ignore = isHeroStack(stack)
     ? battleStartHeroIgnoreKeys(battle, catalog)
-    : battleStartHeroIgnoreKeys(battle, catalog)
+    : ctx.heroBlocksPlacement === true
+      ? new Set<string>()
+      : battleStartHeroIgnoreKeys(battle, catalog)
   const along = footprintAlong(stack.side)
   const code = combatBodyFootprint(stack, catalog)
   for (const hex of footprintBlockingHexes(at, code, along)) {

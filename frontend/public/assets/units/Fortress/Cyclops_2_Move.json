@@ -1,0 +1,946 @@
+{
+  "frames": {
+    "Cyclops_2_Move_000": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_001": {
+      "frame": {
+        "x": 161,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_002": {
+      "frame": {
+        "x": 322,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_003": {
+      "frame": {
+        "x": 483,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_004": {
+      "frame": {
+        "x": 644,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_005": {
+      "frame": {
+        "x": 805,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_006": {
+      "frame": {
+        "x": 966,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_007": {
+      "frame": {
+        "x": 0,
+        "y": 216,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_008": {
+      "frame": {
+        "x": 161,
+        "y": 216,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_009": {
+      "frame": {
+        "x": 322,
+        "y": 216,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_010": {
+      "frame": {
+        "x": 483,
+        "y": 216,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_011": {
+      "frame": {
+        "x": 644,
+        "y": 216,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_012": {
+      "frame": {
+        "x": 805,
+        "y": 216,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_013": {
+      "frame": {
+        "x": 966,
+        "y": 216,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_014": {
+      "frame": {
+        "x": 0,
+        "y": 432,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_015": {
+      "frame": {
+        "x": 161,
+        "y": 432,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_016": {
+      "frame": {
+        "x": 322,
+        "y": 432,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_017": {
+      "frame": {
+        "x": 483,
+        "y": 432,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_018": {
+      "frame": {
+        "x": 644,
+        "y": 432,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_019": {
+      "frame": {
+        "x": 805,
+        "y": 432,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_020": {
+      "frame": {
+        "x": 966,
+        "y": 432,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_021": {
+      "frame": {
+        "x": 0,
+        "y": 648,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_022": {
+      "frame": {
+        "x": 161,
+        "y": 648,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_023": {
+      "frame": {
+        "x": 322,
+        "y": 648,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_024": {
+      "frame": {
+        "x": 483,
+        "y": 648,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_025": {
+      "frame": {
+        "x": 644,
+        "y": 648,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_026": {
+      "frame": {
+        "x": 805,
+        "y": 648,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_027": {
+      "frame": {
+        "x": 966,
+        "y": 648,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_028": {
+      "frame": {
+        "x": 0,
+        "y": 864,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_029": {
+      "frame": {
+        "x": 161,
+        "y": 864,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_030": {
+      "frame": {
+        "x": 322,
+        "y": 864,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_031": {
+      "frame": {
+        "x": 483,
+        "y": 864,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_032": {
+      "frame": {
+        "x": 644,
+        "y": 864,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_033": {
+      "frame": {
+        "x": 805,
+        "y": 864,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_034": {
+      "frame": {
+        "x": 966,
+        "y": 864,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_035": {
+      "frame": {
+        "x": 0,
+        "y": 1080,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 68
+    },
+    "Cyclops_2_Move_Stand": {
+      "frame": {
+        "x": 161,
+        "y": 1080,
+        "w": 161,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 161,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 161,
+        "h": 216
+      },
+      "anchor": {
+        "x": 0.5644,
+        "y": 0.9733
+      },
+      "duration": 0
+    }
+  },
+  "meta": {
+    "app": "https://ludo.ai",
+    "image": "Cyclops_2_Move.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1127,
+      "h": 1296
+    },
+    "scale": "1",
+    "anim": "Move",
+    "loop": true,
+    "foot": {
+      "x": 0.5644,
+      "y": 0.9733
+    },
+    "rest_height": 200
+  }
+}

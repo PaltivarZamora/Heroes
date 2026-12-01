@@ -16,10 +16,11 @@ import {
 } from './battle'
 import { COMBAT_COLUMNS } from './battlefield'
 import {
+  battleStartArmyDeployValid,
   battleStartHeroStandsAt,
   battleStartStackStandFailReason,
-  battleStartStackStandsAt,
   logBattleStartFitFailure,
+  type BattleStartColOpts,
 } from './battleStartFit'
 
 function stackLabel(
@@ -74,13 +75,20 @@ function stackStandsHere(
   tiles: CombatTile[],
   battle: CombatBattle,
   at: Axial,
+  colOpts: BattleStartColOpts = {},
 ): boolean {
   if (isHeroStack(stack)) {
     return battleStartHeroStandsAt(stack, at, battle, tiles, catalog)
   }
-  return battleStartStackStandsAt(stack, at, battle, tiles, catalog, {
-    exceptStackId: stack.id,
-  })
+  return battleStartArmyDeployValid(
+    stack,
+    at,
+    battle,
+    tiles,
+    catalog,
+    colOpts,
+    { exceptStackId: stack.id },
+  )
 }
 
 function nearestValidOnOwnSide(
@@ -88,6 +96,7 @@ function nearestValidOnOwnSide(
   catalog: ReferenceCatalog,
   tiles: CombatTile[],
   battle: CombatBattle,
+  colOpts: BattleStartColOpts = {},
 ): Axial | null {
   const origin = { q: stack.q, r: stack.r }
   const ranked = tiles
@@ -105,7 +114,7 @@ function nearestValidOnOwnSide(
     })
   for (const tile of ranked) {
     const at = { q: tile.q, r: tile.r }
-    if (stackStandsHere(stack, catalog, tiles, battle, at)) {
+    if (stackStandsHere(stack, catalog, tiles, battle, at, colOpts)) {
       return at
     }
   }
@@ -116,7 +125,7 @@ function nearestValidOnOwnSide(
   })
   for (const tile of any) {
     const at = { q: tile.q, r: tile.r }
-    if (stackStandsHere(stack, catalog, tiles, battle, at)) {
+    if (stackStandsHere(stack, catalog, tiles, battle, at, colOpts)) {
       return at
     }
   }
@@ -132,6 +141,7 @@ export function ensureValidDeployments(
   catalog: ReferenceCatalog,
   tiles: CombatTile[],
   sessionHeroName?: (heroId: string) => string | null,
+  colOpts: BattleStartColOpts = {},
 ): { battle: CombatBattle; lines: string[] } {
   const lines: string[] = []
   let next = battle
@@ -155,7 +165,7 @@ export function ensureValidDeployments(
       continue
     }
     const here = { q: live.q, r: live.r }
-    if (stackStandsHere(live, catalog, tiles, next, here)) {
+    if (stackStandsHere(live, catalog, tiles, next, here, colOpts)) {
       continue
     }
     const reason =
@@ -167,7 +177,7 @@ export function ensureValidDeployments(
         catalog,
         isHeroStack(live) ? {} : { exceptStackId: live.id },
       ) ?? 'unknown'
-    const dest = nearestValidOnOwnSide(live, catalog, tiles, next)
+    const dest = nearestValidOnOwnSide(live, catalog, tiles, next, colOpts)
     if (!dest || (dest.q === live.q && dest.r === live.r)) {
       continue
     }

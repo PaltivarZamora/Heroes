@@ -35,7 +35,11 @@ import {
   heroStatForAbilityResource,
   isEnergyAbilityResource,
 } from '../combat/abilityResourcePool'
-import { abilityMeetsCastGate, isSummonStats } from '../combat/summon'
+import {
+  abilityMeetsCastGate,
+  isSummonStats,
+  pickRaiseOnKillUnit,
+} from '../combat/summon'
 import {
   heroEffectiveStatsForHero,
   minRangePenaltyMult,
@@ -43,7 +47,6 @@ import {
   unitAttackShape,
   unitById,
   unitHasTag,
-  unitsWithTag,
   type AbilityRow,
   type ReferenceCatalog,
 } from '../town/catalog'
@@ -694,11 +697,20 @@ function impactSummon(
     return catalogUnitValue(catalog, unitId, qty)
   }
   const killTag = Math.floor(asFinite(stats.kill_tag) ?? 0)
-  const summonTag = Math.floor(asFinite(stats.summon_tag) ?? 0)
   const pct = asFinite(stats.kill_pct_stat) ?? 0
   const deaths = killTag > 0 ? deathsForTag(battle, catalog, killTag) : 0
   const qty = Math.max(0, Math.floor(scale * (pct / 100) * deaths))
-  const unit = unitsWithTag(catalog, summonTag).find((row) => (row.speed ?? 0) > 0)
+  const casterSide =
+    battle.stacks.find((row) => row.heroId === caster.id)?.side ?? 'atk'
+  const unit = pickRaiseOnKillUnit(
+    catalog,
+    caster,
+    battle,
+    casterSide,
+    stats,
+    Math.random,
+    ability.id,
+  )
   if (!unit || qty <= 0) {
     return 0
   }

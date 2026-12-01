@@ -57,12 +57,12 @@ function comparePaintOrder(
   idB: string,
 ): number {
   if (yb !== ya) {
-    return yb - ya
+    return ya - yb
   }
   return idA.localeCompare(idB)
 }
 
-/** Living stacks: lower foot Y paints later (on top). Heroes included. */
+/** Living stacks: larger footY (lower on screen) paints later (in front). Heroes included. */
 export function stacksSortedForBattlePaint(
   stacks: CombatStack[],
   anchors: HexAnchor[],

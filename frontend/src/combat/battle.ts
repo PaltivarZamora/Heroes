@@ -265,7 +265,7 @@ export type CombatStack = {
   /** Battle round when this stack was summoned. */
   spawnedRound?: number
   /** Battle round this stack appeared (summon, split, etc.); no auto_split that round (G14-25). */
-  autoSplitBornRound?: number
+  appearedRound?: number
   /** Remaining attacks before this Rift goes silent. Independent per stack. */
   silenceShotsLeft?: number
   /** Curse: outgoing attacks cannot crit for N rounds. */
@@ -733,6 +733,22 @@ export function isHeroStack(
   stack: CombatStack | null | undefined,
 ): boolean {
   return stack != null && Boolean(stack.heroId)
+}
+
+type CombatStackPersisted = CombatStack & { autoSplitBornRound?: number }
+
+/** Load/save: read legacy autoSplitBornRound once, then use appearedRound only. */
+export function normalizeCombatStackFromSave(
+  stack: CombatStackPersisted,
+): CombatStack {
+  const { autoSplitBornRound, ...rest } = stack
+  if (rest.appearedRound != null) {
+    return rest
+  }
+  if (autoSplitBornRound != null) {
+    return { ...rest, appearedRound: autoSplitBornRound }
+  }
+  return rest
 }
 
 export function noteUnitDeaths(
@@ -1465,9 +1481,12 @@ export function startRound(
   opts?: { skipDurationTicks?: boolean },
 ): CombatBattle {
   const skipTicks = opts?.skipDurationTicks === true
+  const stacksIn = battle.stacks.map((row) =>
+    normalizeCombatStackFromSave(row),
+  )
   const ticked = skipTicks
-    ? { stacks: battle.stacks, lines: [] as string[] }
-    : tickRoundConditions(battle.stacks, catalog, random)
+    ? { stacks: stacksIn, lines: [] as string[] }
+    : tickRoundConditions(stacksIn, catalog, random)
   const newRound = battle.round + 1
   const stacks: CombatStack[] = ticked.stacks.map((stack) => {
     const reset: CombatStack = {
