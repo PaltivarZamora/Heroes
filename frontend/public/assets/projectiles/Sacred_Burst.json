@@ -4,345 +4,409 @@
       "frame": {
         "x": 0,
         "y": 0,
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
       "sourceSize": {
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
-      "duration": 55
+      "duration": 55,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      }
     },
     "Sacred_Burst_001": {
       "frame": {
-        "x": 462,
+        "x": 533,
         "y": 0,
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
       "sourceSize": {
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
-      "duration": 55
+      "duration": 55,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      }
     },
     "Sacred_Burst_002": {
       "frame": {
-        "x": 924,
+        "x": 1066,
         "y": 0,
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
       "sourceSize": {
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
-      "duration": 55
+      "duration": 55,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      }
     },
     "Sacred_Burst_003": {
       "frame": {
-        "x": 1386,
+        "x": 1599,
         "y": 0,
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
       "sourceSize": {
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
-      "duration": 55
+      "duration": 55,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      }
     },
     "Sacred_Burst_004": {
       "frame": {
         "x": 0,
-        "y": 462,
-        "w": 462,
-        "h": 462
+        "y": 169,
+        "w": 533,
+        "h": 169
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
       "sourceSize": {
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
-      "duration": 55
+      "duration": 55,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      }
     },
     "Sacred_Burst_005": {
       "frame": {
-        "x": 462,
-        "y": 462,
-        "w": 462,
-        "h": 462
+        "x": 533,
+        "y": 169,
+        "w": 533,
+        "h": 169
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
       "sourceSize": {
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
-      "duration": 55
+      "duration": 55,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      }
     },
     "Sacred_Burst_006": {
       "frame": {
-        "x": 924,
-        "y": 462,
-        "w": 462,
-        "h": 462
+        "x": 1066,
+        "y": 169,
+        "w": 533,
+        "h": 169
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
       "sourceSize": {
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
-      "duration": 55
+      "duration": 55,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      }
     },
     "Sacred_Burst_007": {
       "frame": {
-        "x": 1386,
-        "y": 462,
-        "w": 462,
-        "h": 462
+        "x": 1599,
+        "y": 169,
+        "w": 533,
+        "h": 169
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
       "sourceSize": {
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
-      "duration": 55
+      "duration": 55,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      }
     },
     "Sacred_Burst_008": {
       "frame": {
         "x": 0,
-        "y": 924,
-        "w": 462,
-        "h": 462
+        "y": 338,
+        "w": 533,
+        "h": 169
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
       "sourceSize": {
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
-      "duration": 55
+      "duration": 55,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      }
     },
     "Sacred_Burst_009": {
       "frame": {
-        "x": 462,
-        "y": 924,
-        "w": 462,
-        "h": 462
+        "x": 533,
+        "y": 338,
+        "w": 533,
+        "h": 169
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
       "sourceSize": {
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
-      "duration": 55
+      "duration": 55,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      }
     },
     "Sacred_Burst_010": {
       "frame": {
-        "x": 924,
-        "y": 924,
-        "w": 462,
-        "h": 462
+        "x": 1066,
+        "y": 338,
+        "w": 533,
+        "h": 169
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
       "sourceSize": {
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
-      "duration": 55
+      "duration": 55,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      }
     },
     "Sacred_Burst_011": {
       "frame": {
-        "x": 1386,
-        "y": 924,
-        "w": 462,
-        "h": 462
+        "x": 1599,
+        "y": 338,
+        "w": 533,
+        "h": 169
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
       "sourceSize": {
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
-      "duration": 55
+      "duration": 55,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      }
     },
     "Sacred_Burst_012": {
       "frame": {
         "x": 0,
-        "y": 1386,
-        "w": 462,
-        "h": 462
+        "y": 507,
+        "w": 533,
+        "h": 169
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
       "sourceSize": {
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
-      "duration": 55
+      "duration": 55,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      }
     },
     "Sacred_Burst_013": {
       "frame": {
-        "x": 462,
-        "y": 1386,
-        "w": 462,
-        "h": 462
+        "x": 533,
+        "y": 507,
+        "w": 533,
+        "h": 169
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
       "sourceSize": {
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
-      "duration": 55
+      "duration": 55,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      }
     },
     "Sacred_Burst_014": {
       "frame": {
-        "x": 924,
-        "y": 1386,
-        "w": 462,
-        "h": 462
+        "x": 1066,
+        "y": 507,
+        "w": 533,
+        "h": 169
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
       "sourceSize": {
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
-      "duration": 55
+      "duration": 55,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      }
     },
     "Sacred_Burst_015": {
       "frame": {
-        "x": 1386,
-        "y": 1386,
-        "w": 462,
-        "h": 462
+        "x": 1599,
+        "y": 507,
+        "w": 533,
+        "h": 169
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
       "sourceSize": {
-        "w": 462,
-        "h": 462
+        "w": 533,
+        "h": 169
       },
-      "duration": 55
+      "duration": 55,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      }
     }
   },
   "meta": {
     "image": "Sacred_Burst.png",
     "format": "RGBA8888",
     "size": {
-      "w": 1848,
-      "h": 1848
+      "w": 2132,
+      "h": 676
     },
     "scale": "1",
     "loop": false

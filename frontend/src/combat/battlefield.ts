@@ -30,6 +30,17 @@ export const DEFENDER_HERO_COL =
 /** First playable row (top) — both Heroes share this row. */
 export const HERO_ROW = COMBAT_FRAME_BORDER_TOP
 
+/** Rod row 1 — heads only (grid row 0). */
+export const COMBAT_GRID_HEAD_ONLY_ROW = 0
+/** Rod row 2 — heads or blocking body, never feet (grid row 1). */
+export const COMBAT_GRID_BODY_MIN_ROW = COMBAT_FRAME_BORDER_TOP - 1
+
+/** 1-based army slot → grid row for that slot's feet (slot 6 = bottom). */
+export function armySlotFeetGridRow(slotOneBased: number): number {
+  const slot = Math.max(1, Math.min(6, Math.floor(slotOneBased)))
+  return HERO_ROW + 2 * (slot - 1)
+}
+
 /** Map legacy 15×11 playable coordinates onto the 17×13 combat grid. */
 export function combatGridCol(playCol: number): number {
   return playCol + COMBAT_FRAME_BORDER_LEFT
@@ -69,14 +80,12 @@ function playableRowIndex(row: number): number {
   return row - COMBAT_FRAME_BORDER_TOP
 }
 
-export function isCombatFrameBorder(col: number, row: number): boolean {
+/** Side portrait columns only; top grid rows 0–1 are playable terrain (S13-80 head/body bands). */
+export function isCombatFrameBorder(col: number, _row: number): boolean {
   if (col < COMBAT_FRAME_BORDER_LEFT) {
     return true
   }
   if (col >= COMBAT_COLUMNS - COMBAT_FRAME_BORDER_RIGHT) {
-    return true
-  }
-  if (row < COMBAT_FRAME_BORDER_TOP) {
     return true
   }
   return false
@@ -90,7 +99,7 @@ export function combatTileAt(
   return tiles.find((tile) => tile.q === q && tile.r === r)
 }
 
-/** Display frame: non-playable border cols/rows (still valid for hero mount hit). */
+/** Side display columns; top rows use normal tiles (row limits in footprintFits). */
 export function combatTileIsDisplayFrame(
   tile: CombatTile | undefined,
 ): boolean {
@@ -122,6 +131,9 @@ export function siegeTileTerrain(
   row: number,
   sampled: string,
 ): string {
+  if (row < HERO_ROW) {
+    return sampled
+  }
   if (col === siegeMoatColForRow(row)) {
     return SIEGE_MOAT_TERRAIN
   }
@@ -140,8 +152,26 @@ export function isSiegeExteriorCol(col: number, row: number): boolean {
 
 const COMBAT_GRID_PADDING = 28
 
+/** 0-based army slot index → feet grid row (matches armySlotFeetGridRow(index + 1)). */
 export function armySlotRow(slotIndex: number): number {
-  return combatGridRow(slotIndex * 2)
+  return HERO_ROW + 2 * slotIndex
+}
+
+export function combatBlockingHexPart(
+  originR: number,
+  hexR: number,
+): 'foot' | 'body' {
+  return hexR === originR ? 'foot' : 'body'
+}
+
+export function combatGridRowAllowsBlocking(
+  gridRow: number,
+  part: 'foot' | 'body',
+): boolean {
+  if (part === 'foot') {
+    return gridRow >= HERO_ROW
+  }
+  return gridRow >= COMBAT_GRID_BODY_MIN_ROW
 }
 
 function measureCombatGrid(grid: Grid<Hex>) {
@@ -316,6 +346,75 @@ export function generateCombatHexTerrainField(
   return cells
 }
 
+type CombatFieldCell = ReturnType<typeof generateCombatHexTerrainField>[number]
+
+function combatTerrainIsLandable(
+  catalog: ReferenceCatalog,
+  terrainName: string,
+): boolean {
+  const hexRow = hexTerrainByName(catalog, terrainName)
+  if (!hexRow) {
+    return false
+  }
+  return !hexRow.is_blocker && hexRow.move_cost != null
+}
+
+function defaultOpenCombatTerrain(catalog: ReferenceCatalog): string {
+  const seedable = catalog.terrain.find(
+    (row) => row.is_seedable && combatTerrainIsLandable(catalog, row.name),
+  )
+  if (seedable) {
+    return seedable.name
+  }
+  const any = catalog.terrain.find((row) =>
+    combatTerrainIsLandable(catalog, row.name),
+  )
+  return any?.name ?? 'Grass'
+}
+
+/** Rod rows 1–2 (grid 0–1): never blocked terrain; borrow nearest open type from the field. */
+function nearestOpenFieldTerrain(
+  catalog: ReferenceCatalog,
+  field: readonly CombatFieldCell[],
+  col: number,
+  row: number,
+): string {
+  let bestTerrain: string | null = null
+  let bestDist = Infinity
+  for (const cell of field) {
+    if (isCombatFrameBorder(cell.col, cell.row)) {
+      continue
+    }
+    if (!combatTerrainIsLandable(catalog, cell.terrain)) {
+      continue
+    }
+    const dist = (cell.col - col) ** 2 + (cell.row - row) ** 2
+    if (dist < bestDist) {
+      bestDist = dist
+      bestTerrain = cell.terrain
+    }
+  }
+  return bestTerrain ?? defaultOpenCombatTerrain(catalog)
+}
+
+function resolveInteriorCombatTerrain(
+  catalog: ReferenceCatalog,
+  field: readonly CombatFieldCell[],
+  cell: CombatFieldCell,
+  siege: boolean,
+): string {
+  const base = siege
+    ? siegeTileTerrain(cell.col, cell.row, cell.terrain)
+    : cell.terrain
+  if (cell.row >= HERO_ROW) {
+    return base
+  }
+  if (combatTerrainIsLandable(catalog, base)) {
+    return base
+  }
+  return nearestOpenFieldTerrain(catalog, field, cell.col, cell.row)
+}
+
 /** Same family as world TerrainChunks absorb (tips / thin corridors). */
 function absorbCombatField(
   byKey: Map<string, { terrain: string; chunkId: number; q: number; r: number }>,
@@ -387,10 +486,7 @@ export function combatTilesFromHexField(
         displayOnly: true,
       }
     }
-    const sampled = cell.terrain
-    const terrain = siege
-      ? siegeTileTerrain(cell.col, cell.row, sampled)
-      : sampled
+    const terrain = resolveInteriorCombatTerrain(catalog, field, cell, siege)
     const hexRow = hexTerrainByName(catalog, terrain)
     if (hexRow) {
       const blocked = hexRow.is_blocker || hexRow.move_cost == null

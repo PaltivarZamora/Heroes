@@ -1057,13 +1057,45 @@ export function grantOpenChest(session: GameSession): GameSession {
 }
 
 /**
+ * Town targeted by Dev → Towns actions: preferred id when the player owns it,
+ * else first owned town in `player.town_ids` order, else any owned town.
+ */
+export function devToolsPlayerTown(
+  session: GameSession,
+  preferredTownId?: string | null,
+): Town | null {
+  const player = activePlayer(session)
+  if (!player) {
+    return null
+  }
+  const owned = session.towns.filter((row) => row.player_id === player.id)
+  if (owned.length === 0) {
+    return null
+  }
+  if (preferredTownId) {
+    const preferred = owned.find((row) => row.id === preferredTownId)
+    if (preferred) {
+      return preferred
+    }
+  }
+  for (const id of player.town_ids) {
+    const row = owned.find((town) => town.id === id)
+    if (row) {
+      return row
+    }
+  }
+  return owned[0] ?? null
+}
+
+/**
  * Debug/options: place level-1 army dwellings for slots 11–16 on the
- * player's first controlled town. Army N = dwellings whose class matches
- * the town's Nth hero class (hero_type sort_order, then id).
+ * player's controlled town (see devToolsPlayerTown). Army N = dwellings whose
+ * class matches the town's Nth hero class (hero_type sort_order, then id).
  */
 export function grantBuildArmy(
   session: GameSession,
   armyChoice: 1 | 2,
+  preferredTownId?: string | null,
 ): { session: GameSession; notice: string } {
   const player = activePlayer(session)
   if (!player) {
@@ -1073,7 +1105,7 @@ export function grantBuildArmy(
   if (!catalog) {
     return { session, notice: 'Catalog not loaded.' }
   }
-  const town = session.towns.find((row) => row.player_id === player.id)
+  const town = devToolsPlayerTown(session, preferredTownId)
   if (!town) {
     return { session, notice: 'You do not control a town.' }
   }
@@ -1121,8 +1153,8 @@ export function grantBuildArmy(
   }
 }
 
-/** Basic (slots 1–5, 11–16) + non-upgradeable (6–9) roots for every town. */
-const BASIC_BUILD_SLOTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16] as const
+/** Basic (slots 1–5) + non-upgradeable (6–9). Army slots 11–16: use Build Army 1/2. */
+const BASIC_BUILD_SLOTS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const
 
 /** Upgradeable slots that can gain +1 level (skip when capped). */
 const UPGRADE_BUILD_SLOTS = [1, 2, 3, 4, 5, 11, 12, 13, 14, 15, 16] as const

@@ -342,7 +342,7 @@ export function nearestReviveAnchorForTombstone(
   }
   const prefer = { q: tomb.q, r: tomb.r }
   const fits = (anchor: Axial) =>
-    footprintFits(anchor, code, along, occupied, enterCost)
+    footprintFits(anchor, code, along, occupied, enterCost, undefined, tiles)
   if (fits(prefer)) {
     return prefer
   }

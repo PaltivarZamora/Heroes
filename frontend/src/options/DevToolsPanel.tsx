@@ -9,6 +9,7 @@ import type { WorldRenderStats } from '../hex/worldRenderChunks'
 import { getSession, setSession, updateSession } from '../session/store'
 import {
   activePlayer,
+  devToolsPlayerTown,
   grantBuildArmy,
   grantBuildBasicBuildings,
   grantClassAbilitiesAtTier,
@@ -35,12 +36,10 @@ import { archName } from '../ai/weights'
 import type { FixedFightKind } from '../session/fixedFight'
 import { DevItemsPanel } from './DevItemsPanel'
 
-function buildArmyDevLabel(choice: 1 | 2): string {
+function buildArmyDevLabel(choice: 1 | 2, devTownId?: string | null): string {
   const catalog = getCachedCatalog()
-  const player = activePlayer(getSession())
-  const town = player
-    ? getSession().towns.find((row) => row.player_id === player.id)
-    : undefined
+  const session = getSession()
+  const town = devToolsPlayerTown(session, devTownId)
   if (!catalog || !town) {
     return `Build Army ${choice}`
   }
@@ -103,6 +102,8 @@ export type DevToolsPanelProps = {
   /** Title screen: only reload / new seed / game settings. */
   gameRunning?: boolean
   onGameSettings?: () => void
+  /** Town screen / panel town — Dev army build applies here when you own it. */
+  devTownId?: string | null
 }
 
 type DevSectionId =
@@ -182,6 +183,7 @@ export function DevToolsPanel({
   inCombat = false,
   gameRunning = true,
   onGameSettings,
+  devTownId = null,
 }: DevToolsPanelProps) {
   const [reloading, setReloading] = useState(false)
   const [stepsUnlimited, setStepsUnlimited] = useState(false)
@@ -421,27 +423,31 @@ export function DevToolsPanel({
           >
             Build Basic Buildings
           </button>
+          <p className="dev-popup-notice">
+            Army slots 11–16: use Army 1 or 2 (not Basic Buildings). On
+            Necropolis, Army 2 = Death Knight dwellings.
+          </p>
           <button
             type="button"
             className="dev-popup-btn"
             onClick={() => {
-              const result = grantBuildArmy(getSession(), 1)
+              const result = grantBuildArmy(getSession(), 1, devTownId)
               setSession(result.session)
               flash(result.notice)
             }}
           >
-            {buildArmyDevLabel(1)}
+            {buildArmyDevLabel(1, devTownId)}
           </button>
           <button
             type="button"
             className="dev-popup-btn"
             onClick={() => {
-              const result = grantBuildArmy(getSession(), 2)
+              const result = grantBuildArmy(getSession(), 2, devTownId)
               setSession(result.session)
               flash(result.notice)
             }}
           >
-            {buildArmyDevLabel(2)}
+            {buildArmyDevLabel(2, devTownId)}
           </button>
           <button
             type="button"

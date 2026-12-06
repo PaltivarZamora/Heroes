@@ -84,7 +84,7 @@ export type UnitRow = {
   tier: number | null
   cost: CostMap | null
   image_path: string | null
-  /** Alternate-state portrait (e.g. silenced Rift). Null = no swap. */
+  /** Optional alternate portrait filename. Null = unused. */
   image_path_alt: string | null
   /**
    * Battlefield footprint shape code (`1x1` | `1x2` | `2x1` | `2x2` | `3x2` | `3x3`).
@@ -2675,12 +2675,22 @@ function fillDesignedAbilities(
       const summonType =
         types.find((entry) => entry.value.trim().toLowerCase() === 'summon')?.id ?? 4
       const rest = { ...(row.stats ?? {}) }
-      // S7-11: silence_schedule was a misnamed bolt-count schedule.
-      const schedule =
-        (Array.isArray(rest.bolt_schedule) ? rest.bolt_schedule : null) ??
-        (Array.isArray(rest.silence_schedule) ? rest.silence_schedule : null) ??
-        [3, 2, 1]
       delete rest.silence_schedule
+      const raw = rest.bolt_schedule
+      const scheduleOk =
+        Array.isArray(raw) &&
+        raw.length > 0 &&
+        raw.every(
+          (n) =>
+            (typeof n === 'number' || typeof n === 'string') &&
+            Number.isFinite(Number(n)),
+        )
+      if (!scheduleOk) {
+        logConfigOnce(
+          'ability:unstable-rift:bolt_schedule',
+          '[Unstable Rift] ability stats.bolt_schedule missing or invalid — rifts spawn with no shots',
+        )
+      }
       return {
         ...row,
         ability_type_id: row.ability_type_id ?? summonType,
@@ -2688,7 +2698,6 @@ function fillDesignedAbilities(
           ...rest,
           summon_count: 3,
           persists_on_summon: false,
-          bolt_schedule: schedule,
         },
       }
     }

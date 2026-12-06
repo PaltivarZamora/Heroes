@@ -1,5 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react'
 import type { BattleAnimSettings } from './battleAnimConfig'
+import { blinkFadeSec } from './battleAnimConfig'
 import { battleHitSettings } from './battleAnimConfig'
 import { logBattleReactionTest } from './battleAnimConfig'
 import { appendBattleAnimCombatLog } from './battleAnimLogBridge'
@@ -28,7 +29,6 @@ import {
 } from './combatUnitAnimVisual'
 import { unitHasNoCorpseOnWipe } from '../town/unitTags'
 import { updateSession } from '../session/store'
-import type { ReferenceCatalog } from '../town/catalog'
 import { combatStackFootprint } from './movement'
 import {
   stackArtBox,
@@ -42,7 +42,7 @@ import {
   flipBattleUnitForSide,
   reportBattleUnitDieNotDrawable,
 } from './battleUnitSheet'
-import { unitById } from '../town/catalog'
+import { unitAttackShape, unitById, type ReferenceCatalog } from '../town/catalog'
 import {
   battleUnitHasHitSheet,
   formatProceduralHitDevLog,
@@ -107,6 +107,238 @@ async function sleepUntilMs(
     }
     await sleepMs(Math.min(32, targetMs - performance.now()), isCancelled)
   }
+}
+
+export type BattleMovePathVisualSession = {
+  mode: 'slide' | 'blink'
+  stackId: string
+  pathStartedMs: number
+  secPerHex: number
+  useMoveSheet: boolean
+  idleFrameCount: number
+  setStackVisuals: Dispatch<SetStateAction<Record<string, StackBattleVisual>>>
+}
+
+function stackUsesBlinkMovement(
+  stack: CombatStack,
+  catalog: ReferenceCatalog,
+): boolean {
+  const unit = unitById(catalog, stack.unitId)
+  return unitAttackShape(unit).blinkMovement === true
+}
+
+function travelFlipXForPathFeet(
+  pathFeet: Array<{ x: number; y: number }>,
+): boolean {
+  const first = pathFeet[0]
+  const last = pathFeet[pathFeet.length - 1]
+  if (!first || !last) {
+    return false
+  }
+  return last.x < first.x
+}
+
+async function runBlinkMoveFadeOut(
+  stackId: string,
+  pathFeet: Array<{ x: number; y: number }>,
+  fadeSec: number,
+  idleFrameCount: number,
+  setStackVisuals: Dispatch<SetStateAction<Record<string, StackBattleVisual>>>,
+  isCancelled?: () => boolean,
+): Promise<void> {
+  const flipX = travelFlipXForPathFeet(pathFeet)
+  const startedMs = performance.now()
+  setStackVisuals((prev) => {
+    const base = restoreIdleStackVisual(stackId, idleFrameCount, prev)
+    return {
+      ...prev,
+      [stackId]: {
+        ...base,
+        flipX,
+        blinkFade: {
+          phase: 'out',
+          phaseStartedMs: startedMs,
+          fadeSec,
+          flipX,
+        },
+      },
+    }
+  })
+  if (fadeSec > 0) {
+    await sleepMs(fadeSec * 1000, isCancelled)
+  }
+  if (isCancelled?.()) {
+    return
+  }
+  setStackVisuals((prev) => {
+    const row = prev[stackId]
+    if (!row?.blinkFade) {
+      return prev
+    }
+    return {
+      ...prev,
+      [stackId]: {
+        ...row,
+        blinkFade: {
+          ...row.blinkFade,
+          phase: 'hidden',
+          phaseStartedMs: performance.now(),
+        },
+      },
+    }
+  })
+}
+
+async function runBlinkMoveFadeIn(
+  stackId: string,
+  pathFeet: Array<{ x: number; y: number }>,
+  fadeSec: number,
+  idleFrameCount: number,
+  setStackVisuals: Dispatch<SetStateAction<Record<string, StackBattleVisual>>>,
+  isCancelled?: () => boolean,
+): Promise<void> {
+  const flipX = travelFlipXForPathFeet(pathFeet)
+  const startedMs = performance.now()
+  setStackVisuals((prev) => {
+    const base = restoreIdleStackVisual(stackId, idleFrameCount, prev)
+    return {
+      ...prev,
+      [stackId]: {
+        ...base,
+        flipX,
+        blinkFade: {
+          phase: 'in',
+          phaseStartedMs: startedMs,
+          fadeSec,
+          flipX,
+        },
+      },
+    }
+  })
+  if (fadeSec > 0) {
+    await sleepMs(fadeSec * 1000, isCancelled)
+  }
+  if (isCancelled?.()) {
+    return
+  }
+  setStackVisuals((prev) => ({
+    ...prev,
+    [stackId]: {
+      ...restoreIdleStackVisual(stackId, idleFrameCount, prev),
+      flipX,
+    },
+  }))
+}
+
+export async function beginBattleMovePathPresentation(opts: {
+  stack: CombatStack
+  catalog: ReferenceCatalog
+  pathFeet: Array<{ x: number; y: number }>
+  settings: BattleAnimSettings
+  moveSecPerHex?: number
+  moveStem: string | null
+  movePartnerStem?: string | null
+  useMoveSheet: boolean
+  moveFrameCount: number
+  idleFrameCount: number
+  setStackVisuals: Dispatch<SetStateAction<Record<string, StackBattleVisual>>>
+  isCancelled?: () => boolean
+}): Promise<BattleMovePathVisualSession> {
+  if (stackUsesBlinkMovement(opts.stack, opts.catalog)) {
+    const configured = blinkFadeSec(opts.catalog)
+    const fadeSec = configured ?? 0
+    await runBlinkMoveFadeOut(
+      opts.stack.id,
+      opts.pathFeet,
+      fadeSec,
+      opts.idleFrameCount,
+      opts.setStackVisuals,
+      opts.isCancelled,
+    )
+    return {
+      mode: 'blink',
+      stackId: opts.stack.id,
+      pathStartedMs: performance.now(),
+      secPerHex: 0,
+      useMoveSheet: false,
+      idleFrameCount: opts.idleFrameCount,
+      setStackVisuals: opts.setStackVisuals,
+    }
+  }
+  const pathStartedMs = await beginBattleMovePathVisual({
+    stackId: opts.stack.id,
+    pathFeet: opts.pathFeet,
+    settings: opts.settings,
+    moveSecPerHex: opts.moveSecPerHex,
+    moveStem: opts.moveStem,
+    movePartnerStem: opts.movePartnerStem,
+    useMoveSheet: opts.useMoveSheet,
+    moveFrameCount: opts.moveFrameCount,
+    setStackVisuals: opts.setStackVisuals,
+  })
+  const secPerHex = opts.moveSecPerHex ?? opts.settings.moveSecPerHex
+  return {
+    mode: 'slide',
+    stackId: opts.stack.id,
+    pathStartedMs,
+    secPerHex,
+    useMoveSheet: opts.useMoveSheet,
+    idleFrameCount: opts.idleFrameCount,
+    setStackVisuals: opts.setStackVisuals,
+  }
+}
+
+export async function awaitBattleMovePathPresentationWaypoint(
+  session: BattleMovePathVisualSession,
+  waypointIndex: number,
+  isCancelled?: () => boolean,
+): Promise<void> {
+  if (session.mode === 'blink') {
+    return
+  }
+  await awaitBattleMovePathWaypoint(
+    session.pathStartedMs,
+    session.secPerHex,
+    waypointIndex,
+    isCancelled,
+  )
+}
+
+export async function endBattleMovePathPresentation(
+  session: BattleMovePathVisualSession,
+  pathFeet: Array<{ x: number; y: number }>,
+  catalog: ReferenceCatalog,
+  isCancelled?: () => boolean,
+): Promise<void> {
+  if (session.mode === 'blink') {
+    if (isCancelled?.()) {
+      session.setStackVisuals((prev) => ({
+        ...prev,
+        [session.stackId]: restoreIdleStackVisual(
+          session.stackId,
+          session.idleFrameCount,
+          prev,
+        ),
+      }))
+      return
+    }
+    const fadeSec = blinkFadeSec(catalog) ?? 0
+    await runBlinkMoveFadeIn(
+      session.stackId,
+      pathFeet,
+      fadeSec,
+      session.idleFrameCount,
+      session.setStackVisuals,
+      isCancelled,
+    )
+    return
+  }
+  await endBattleMovePathVisual({
+    stackId: session.stackId,
+    idleFrameCount: session.idleFrameCount,
+    useMoveSheet: session.useMoveSheet,
+    setStackVisuals: session.setStackVisuals,
+  })
 }
 
 export async function beginBattleMovePathVisual(opts: {

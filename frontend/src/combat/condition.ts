@@ -144,8 +144,8 @@ export function silenceConditionId(catalog: ReferenceCatalog): number {
 }
 
 /**
- * Silence condition or Rift self-silence. Blocks Magic-type unit attacks
- * (and magic retaliation); Physical attacks and movement still work.
+ * Silence condition (and legacy stack.silenced flag). Blocks Magic-type unit
+ * attacks (and magic retaliation); Physical attacks and movement still work.
  */
 export function isSilenced(
   stack: CombatStack,

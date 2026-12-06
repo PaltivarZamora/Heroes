@@ -214,7 +214,15 @@ function openHexesForUnit(
   const code = unitFootprint(unit)
   const along = footprintAlong(side)
   return tiles.filter((tile) =>
-    footprintFits({ q: tile.q, r: tile.r }, code, along, occupied, enterCost),
+    footprintFits(
+      { q: tile.q, r: tile.r },
+      code,
+      along,
+      occupied,
+      enterCost,
+      undefined,
+      tiles,
+    ),
   )
 }
 
@@ -505,7 +513,17 @@ export function nearestOpenHexTo(
       return a.r - b.r
     })
   for (const tile of ranked) {
-    if (footprintFits({ q: tile.q, r: tile.r }, code, along, occupied, enterCost)) {
+    if (
+      footprintFits(
+        { q: tile.q, r: tile.r },
+        code,
+        along,
+        occupied,
+        enterCost,
+        undefined,
+        tiles,
+      )
+    ) {
       return { q: tile.q, r: tile.r }
     }
   }
@@ -571,7 +589,7 @@ function frontOfTargetOpenHexes(
     if (out.length >= want) {
       break
     }
-    if (!footprintFits(hex, code, along, occupied, enterCost)) {
+    if (!footprintFits(hex, code, along, occupied, enterCost, undefined, tiles)) {
       continue
     }
     out.push(hex)
@@ -1328,6 +1346,8 @@ export function applyIceShardPlacement(
     lines.push(
       `${ability.name}: placed ${placed} ${blockerLabel(unit.name, placed)}.`,
     )
+  } else if (want > 0) {
+    lines.push(`${ability.name} found no space on the field.`)
   }
   return { battle: next, lines, flashes, appears }
 }
@@ -1421,6 +1441,8 @@ export function applyRadiusBlockerPlacement(
     lines.push(
       `${ability.name}: raised ${placed} ${blockerLabel(unit.name, placed)}.`,
     )
+  } else if (want > 0) {
+    lines.push(`${ability.name} found no space on the field.`)
   }
   return { battle: next, lines, flashes, appears }
 }
@@ -1508,6 +1530,8 @@ export function applyShamanBattleStartTotems(
       lines.push(
         `Shaman: ${spawned} totem${spawned === 1 ? '' : 's'} rise${spawned === 1 ? 's' : ''} (${live + spawned}/${want}).`,
       )
+    } else if (toSpawn > 0) {
+      lines.push(`${stubAbility.name} found no space on the field.`)
     }
   }
   return { battle: next, lines }

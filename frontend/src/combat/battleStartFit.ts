@@ -1,7 +1,7 @@
 /**
- * Single battle-start stand rule for column/fallback placement and deploy safety.
- * Hero stacks and hero mount art never block army stacks (S13-54 / S13-70),
- * except 3-wide stacks trialing the hero column (S13-76).
+ * Single stand rule for column/fallback placement and deploy safety (S13-80 row
+ * bands via footprintFits + tiles). Heroes and mount art never block army stacks
+ * (S13-54 / S13-70), except 3-wide stacks trialing the hero column (S13-76).
  */
 import type { Axial } from '../hex/hero'
 import type { ReferenceCatalog } from '../town/catalog'
@@ -26,6 +26,10 @@ import {
   footprintExtent,
   footprintHexes,
 } from './footprint'
+import {
+  combatBlockingHexPart,
+  combatGridRowAllowsBlocking,
+} from './battlefield'
 import {
   combatBodyFootprint,
   footprintAlong,
@@ -285,6 +289,7 @@ export function battleStartStackStandsAt(
     occupied,
     enterCost,
     ignore,
+    tiles,
   )
 }
 
@@ -341,6 +346,7 @@ export function battleStartHeroStandsAt(
     new Set<string>(),
     enterCost,
     battleStartHeroIgnoreKeys(battle, catalog),
+    tiles,
   )
 }
 
@@ -447,6 +453,13 @@ export function battleStartStackStandFailReason(
   const code = combatBodyFootprint(stack, catalog)
   for (const hex of footprintBlockingHexes(at, code, along)) {
     const tile = tileAt(tiles, hex.q, hex.r)
+    const gridRow = tile?.row
+    if (gridRow != null) {
+      const part = combatBlockingHexPart(at.r, hex.r)
+      if (!combatGridRowAllowsBlocking(gridRow, part)) {
+        return `row band (${part} on grid row ${gridRow})`
+      }
+    }
     const blockKeys = groundEffectMovementBlockKeys(battle)
     if (!combatCanLandOn(tile, kind, undefined, blockKeys)) {
       return `${describeHexBlock(

@@ -1,6 +1,6 @@
 /**
- * Battle-start army placement: single back-column layout → per-slot fallback.
- * Never drops stacks.
+ * Battle-start army placement: fixed slot feet rows on the back column; per-slot
+ * fallback only for stacks that cannot stand there. Never drops stacks.
  */
 import type { Axial } from '../hex/hero'
 import type { ReferenceCatalog } from '../town/catalog'
@@ -18,12 +18,15 @@ import {
   COMBAT_COLUMNS,
   DEFENDER_COL,
   DEFENDER_HERO_COL,
+  armySlotRow,
+  combatBlockingHexPart,
+  combatGridRowAllowsBlocking,
   HERO_ROW,
   isCombatFrameBorder,
   isSiegeExteriorCol,
   siegeWallColForRow,
 } from './battlefield'
-import { footprintBlockingCode, footprintBlockingHexes, footprintExtent } from './footprint'
+import { footprintBlockingHexes } from './footprint'
 import { appendBattleAnimCombatLog } from './battleAnimLogBridge'
 import {
   combatBodyFootprint,
@@ -41,22 +44,16 @@ import {
   type BattleStartFitContext,
 } from './battleStartFit'
 
-export type PlacementLayoutMode = 'column' | 'column-squeezed' | 'per-slot'
+export type PlacementLayoutMode = 'column' | 'per-slot'
 
 type SideColumnResult = {
   mode: PlacementLayoutMode
   anchors: Map<string, Axial>
   fallbackCount: number
-  squeezeSteps: number
 }
 
 function sidePlacementLogLabel(result: SideColumnResult): string {
-  const columnPart =
-    result.anchors.size > 0
-      ? result.squeezeSteps > 0
-        ? `column squeezed (${result.squeezeSteps})`
-        : 'column'
-      : ''
+  const columnPart = result.anchors.size > 0 ? 'column' : ''
   if (result.fallbackCount === 0) {
     return columnPart || 'column'
   }
@@ -74,6 +71,10 @@ function formatPlacementLogLine(atk: SideColumnResult, def: SideColumnResult): s
     return `Placement: ${atkLabel}`
   }
   return `Placement: attackers ${atkLabel}, defenders ${defLabel}`
+}
+
+function logPlacementNote(message: string): void {
+  appendBattleAnimCombatLog(`[Placement] ${message}`)
 }
 
 export type BattleStartPlacementOpts = {
@@ -189,14 +190,11 @@ function everyBlockingFootprintTile(
   stack: CombatStack,
   catalog: ReferenceCatalog,
   tiles: Map<string, CombatTile>,
-  pred: (tile: CombatTile) => boolean,
+  pred: (tile: CombatTile, hex: Axial) => boolean,
 ): boolean {
   for (const hex of blockingFootprintAt(origin, stack, catalog)) {
     const tile = tiles.get(`${hex.q},${hex.r}`)
-    if (!tile || !pred(tile)) {
-      return false
-    }
-    if (!isPlayableTile(tile)) {
+    if (!tile || !pred(tile, hex)) {
       return false
     }
   }
@@ -214,6 +212,28 @@ function inDeploymentBand(
   return tile.col >= min && tile.col <= max
 }
 
+function blockingHexDeployOk(
+  origin: Axial,
+  hex: Axial,
+  tile: CombatTile | undefined,
+): boolean {
+  if (!tile) {
+    return false
+  }
+  const row = tile.row ?? 0
+  const part = combatBlockingHexPart(origin.r, hex.r)
+  if (!combatGridRowAllowsBlocking(row, part)) {
+    return false
+  }
+  if (part === 'foot' && !isPlayableTile(tile)) {
+    return false
+  }
+  if (part === 'body' && row >= HERO_ROW && !isPlayableTile(tile)) {
+    return false
+  }
+  return true
+}
+
 function startingAreaAnchor(
   origin: Axial,
   stack: CombatStack,
@@ -222,9 +242,8 @@ function startingAreaAnchor(
   opts: BattleStartPlacementOpts,
 ): boolean {
   const side = stack.side
-  const minRow = HERO_ROW
-  return everyBlockingFootprintTile(origin, stack, catalog, tileMap, (tile) => {
-    if ((tile.row ?? 0) < minRow) {
+  return everyBlockingFootprintTile(origin, stack, catalog, tileMap, (tile, hex) => {
+    if (!blockingHexDeployOk(origin, hex, tile)) {
       return false
     }
     if (opts.siege && side === 'def') {
@@ -248,7 +267,7 @@ function outsideWallAnchor(
   catalog: ReferenceCatalog,
   tileMap: Map<string, CombatTile>,
 ): boolean {
-  return everyBlockingFootprintTile(origin, stack, catalog, tileMap, (tile) =>
+  return everyBlockingFootprintTile(origin, stack, catalog, tileMap, (tile, _hex) =>
     isSiegeExteriorCol(tile.col ?? 0, tile.row ?? 0),
   )
 }
@@ -261,8 +280,8 @@ function fieldFallbackAnchor(
   tileMap: Map<string, CombatTile>,
   opts: BattleStartPlacementOpts,
 ): boolean {
-  return everyBlockingFootprintTile(origin, stack, catalog, tileMap, (tile) => {
-    if ((tile.row ?? 0) < HERO_ROW) {
+  return everyBlockingFootprintTile(origin, stack, catalog, tileMap, (tile, hex) => {
+    if (!blockingHexDeployOk(origin, hex, tile)) {
       return false
     }
     if (opts.siege && stack.side === 'atk') {
@@ -485,8 +504,8 @@ function columnLayoutZoneAnchor(
   opts: BattleStartPlacementOpts,
 ): boolean {
   const side = stack.side
-  return everyBlockingFootprintTile(origin, stack, catalog, tileMap, (tile) => {
-    if ((tile.row ?? 0) < HERO_ROW) {
+  return everyBlockingFootprintTile(origin, stack, catalog, tileMap, (tile, hex) => {
+    if (!blockingHexDeployOk(origin, hex, tile)) {
       return false
     }
     if (!tileOnOwnSide(tile, side, tiles)) {
@@ -524,189 +543,8 @@ function stackFitsAtColumnTrial(
     armyIdsForOccupancy: new Set(),
     anchorByStackId,
     ...fitCtx,
+    exceptStackId: stack.id,
   })
-}
-
-function maxPlayableBodyRow(tiles: CombatTile[]): number {
-  let max = HERO_ROW
-  for (const tile of tiles) {
-    if (isPlayableTile(tile) && (tile.row ?? 0) >= HERO_ROW) {
-      max = Math.max(max, tile.row ?? 0)
-    }
-  }
-  return max
-}
-
-/** Blocking body rows (the head row of a tall shape is not part of the body). */
-function stackBodyRowSpan(
-  stack: CombatStack,
-  catalog: ReferenceCatalog,
-): number {
-  return footprintExtent(
-    footprintBlockingCode(combatBodyFootprint(stack, catalog)),
-  ).rows
-}
-
-function stackFullRowSpan(
-  stack: CombatStack,
-  catalog: ReferenceCatalog,
-): number {
-  return footprintExtent(combatBodyFootprint(stack, catalog)).rows
-}
-
-/** Tall: a non-blocking head row sits above the body. */
-function stackIsTall(stack: CombatStack, catalog: ReferenceCatalog): boolean {
-  return stackFullRowSpan(stack, catalog) > stackBodyRowSpan(stack, catalog)
-}
-
-/**
- * One blank row between consecutive bodies.
- * foot[i+1] = foot[i] + blank + body rows of i+1.
- * The top stack's body starts on the first playable row; its head may sit in the frame.
- */
-function buildFootRowsForStacks(
-  stacks: CombatStack[],
-  catalog: ReferenceCatalog,
-  blankGaps: number[],
-  footAdjust: number[],
-): number[] {
-  const footRows: number[] = []
-  const body0 = stacks.length > 0 ? stackBodyRowSpan(stacks[0]!, catalog) : 1
-  let foot = HERO_ROW + (body0 - 1) + (footAdjust[0] ?? 0)
-  for (let i = 0; i < stacks.length; i += 1) {
-    if (i > 0) {
-      const blank = blankGaps[i - 1] ?? 1
-      const span = stackBodyRowSpan(stacks[i]!, catalog)
-      foot = footRows[i - 1]! + blank + span + (footAdjust[i] ?? 0)
-    }
-    footRows.push(foot)
-  }
-  return footRows
-}
-
-function columnFootRowsFit(
-  stacks: CombatStack[],
-  catalog: ReferenceCatalog,
-  footRows: number[],
-  maxRow: number,
-): boolean {
-  for (let i = 0; i < stacks.length; i += 1) {
-    const span = stackBodyRowSpan(stacks[i]!, catalog)
-    const foot = footRows[i]!
-    const bodyTop = foot - (span - 1)
-    if (foot > maxRow || foot < HERO_ROW || bodyTop < HERO_ROW) {
-      return false
-    }
-  }
-  return true
-}
-
-type ColumnPlaceFailReason = string
-
-type ColumnPlaceResult = {
-  anchors: Map<string, Axial>
-  /** Index of first stack not placed; stacks.length when all placed. */
-  failedFrom: number
-  failReason?: ColumnPlaceFailReason
-}
-
-function diagnoseColumnStackFailure(
-  battle: CombatBattle,
-  catalog: ReferenceCatalog,
-  tiles: CombatTile[],
-  tileMap: Map<string, CombatTile>,
-  opts: BattleStartPlacementOpts,
-  stack: CombatStack,
-  footRow: number,
-  maxRow: number,
-  colStart: number,
-  origin: Axial | null,
-  blocked: ReadonlySet<string>,
-  anchors: ReadonlyMap<string, Axial>,
-): ColumnPlaceFailReason {
-  if (!stackFootRowsInBounds(stack, catalog, footRow, maxRow)) {
-    const span = stackBodyRowSpan(stack, catalog)
-    const bodyTop = footRow - (span - 1)
-    const head = footRow - (stackFullRowSpan(stack, catalog) - 1)
-    return `row bounds (foot row ${footRow}, body top ${bodyTop}, head ${head}, max ${maxRow})`
-  }
-  if (!origin) {
-    return `no playable tile at col ${colStart} row ${footRow}`
-  }
-  if (!footAnchorAlignedToBackCol(origin, stack, catalog, tileMap, colStart)) {
-    return `not aligned to deploy col ${colStart} (origin q=${origin.q} r=${origin.r})`
-  }
-  if (
-    !columnLayoutZoneAnchor(origin, stack, catalog, tileMap, tiles, opts)
-  ) {
-    for (const hex of blockingFootprintAt(origin, stack, catalog)) {
-      const tile = tileMap.get(`${hex.q},${hex.r}`)
-      if (!tile || !isPlayableTile(tile)) {
-        return `zone: non-playable (q=${hex.q} r=${hex.r})`
-      }
-      if ((tile.row ?? 0) < HERO_ROW) {
-        return `zone: above army row (row ${tile.row})`
-      }
-      if (!tileOnOwnSide(tile, stack.side, tiles)) {
-        return `zone: wrong side (col ${tile.col} row ${tile.row})`
-      }
-      if (opts.siege && stack.side === 'def') {
-        const col = tile.col ?? 0
-        const row = tile.row ?? 0
-        if (col < siegeWallColForRow(row)) {
-          return `zone: inside siege wall (col ${col} row ${row})`
-        }
-      }
-      if (opts.siege && stack.side === 'atk') {
-        if (!isSiegeExteriorCol(tile.col ?? 0, tile.row ?? 0)) {
-          return `zone: siege interior (col ${tile.col} row ${tile.row})`
-        }
-      }
-    }
-    return 'zone: unknown'
-  }
-  return (
-    battleStartStackStandFailReason(stack, origin, battle, tiles, catalog, {
-      occupiedKeys: blocked,
-      armyIdsForOccupancy: new Set(),
-      anchorByStackId: anchors,
-    }) ?? 'unknown'
-  )
-}
-
-function logPlacementNote(message: string): void {
-  appendBattleAnimCombatLog(`[Placement] ${message}`)
-}
-
-function logPlacementColumnFailure(
-  stack: CombatStack,
-  catalog: ReferenceCatalog,
-  origin: Axial | null,
-  reason: ColumnPlaceFailReason,
-  opts: BattleStartPlacementOpts,
-): void {
-  if (!origin) {
-    logPlacementNote(`"${stackLabel(stack, catalog, opts.sessionHeroName)}" — ${reason}`)
-    return
-  }
-  logBattleStartFitFailure(
-    'Placement',
-    stack,
-    catalog,
-    origin,
-    reason,
-    opts.sessionHeroName,
-  )
-}
-
-function shiftColumnDownFrom(
-  fromIndex: number,
-  footAdjust: number[],
-  delta = 1,
-): void {
-  for (let j = fromIndex; j < footAdjust.length; j += 1) {
-    footAdjust[j]! += delta
-  }
 }
 
 function footAnchorAlignedToBackCol(
@@ -729,93 +567,52 @@ function footAnchorAlignedToBackCol(
   return true
 }
 
-function stackFootRowsInBounds(
-  stack: CombatStack,
-  catalog: ReferenceCatalog,
-  footRow: number,
-  maxRow: number,
-): boolean {
-  const span = stackBodyRowSpan(stack, catalog)
-  const bodyTop = footRow - (span - 1)
-  if (footRow > maxRow || footRow < HERO_ROW || bodyTop < HERO_ROW) {
-    return false
-  }
-  const head = footRow - (stackFullRowSpan(stack, catalog) - 1)
-  return head >= 0
-}
-
-function tryPlaceColumnAtFootRows(
+function columnOriginForStack(
   battle: CombatBattle,
   catalog: ReferenceCatalog,
   tiles: CombatTile[],
   tileMap: Map<string, CombatTile>,
   opts: BattleStartPlacementOpts,
   side: CombatSide,
-  stacks: CombatStack[],
-  footRowsIn: number[],
-): ColumnPlaceResult {
-  const backCol = backDeployCol(side, opts)
-  const maxRow = maxPlayableBodyRow(tiles)
-  const anchors = new Map<string, Axial>()
-
-  for (let i = 0; i < stacks.length; i += 1) {
-    const stack = stacks[i]!
-    const footRow = footRowsIn[i]!
-    const blocked = trialBlockKeysFromAnchors(battle, catalog, anchors, stack.id)
-
-    const tryColumn = (
-      colStart: number,
-      fitCtx: BattleStartFitContext,
-    ): Axial | null => {
-      const origin = anchorAtColRow(tiles, colStart, footRow)
-      const ok =
-        stackFootRowsInBounds(stack, catalog, footRow, maxRow) &&
-        origin != null &&
-        footAnchorAlignedToBackCol(origin, stack, catalog, tileMap, colStart) &&
-        stackFitsAtColumnTrial(
-          stack,
-          catalog,
-          battle,
-          tiles,
-          origin,
-          blocked,
-          tileMap,
-          opts,
-          anchors,
-          fitCtx,
-        )
-      return ok ? origin : null
-    }
-
-    let origin: Axial | null = null
-    if (isBattleStartThreeWideStack(stack, catalog)) {
-      origin = tryColumn(heroDeployCol(side, opts), { heroBlocksPlacement: true })
-    }
-    if (!origin) {
-      origin = tryColumn(backCol, {})
-    }
-
-    if (!origin) {
-      const fallbackOrigin = anchorAtColRow(tiles, backCol, footRow)
-      const reason = diagnoseColumnStackFailure(
-        battle,
+  stack: CombatStack,
+  footRow: number,
+  blocked: ReadonlySet<string>,
+  anchors: ReadonlyMap<string, Axial>,
+): Axial | null {
+  const tryColumn = (
+    colStart: number,
+    fitCtx: BattleStartFitContext,
+  ): Axial | null => {
+    const origin = anchorAtColRow(tiles, colStart, footRow)
+    if (
+      origin == null ||
+      !footAnchorAlignedToBackCol(origin, stack, catalog, tileMap, colStart) ||
+      !stackFitsAtColumnTrial(
+        stack,
         catalog,
+        battle,
         tiles,
+        origin,
+        blocked,
         tileMap,
         opts,
-        stack,
-        footRow,
-        maxRow,
-        backCol,
-        fallbackOrigin,
-        blocked,
         anchors,
+        fitCtx,
       )
-      return { anchors, failedFrom: i, failReason: reason }
+    ) {
+      return null
     }
-    anchors.set(stack.id, origin)
+    return origin
   }
-  return { anchors, failedFrom: stacks.length }
+  if (isBattleStartThreeWideStack(stack, catalog)) {
+    const heroCol = tryColumn(heroDeployCol(side, opts), {
+      heroBlocksPlacement: true,
+    })
+    if (heroCol) {
+      return heroCol
+    }
+  }
+  return tryColumn(backDeployCol(side, opts), {})
 }
 
 function tryColumnLayout(
@@ -825,188 +622,56 @@ function tryColumnLayout(
   tileMap: Map<string, CombatTile>,
   opts: BattleStartPlacementOpts,
   side: CombatSide,
-): { anchors: Map<string, Axial>; squeezeSteps: number } | null {
+): Map<string, Axial> {
   const stacks = stacksToPlaceOnSide(battle, side)
-  if (stacks.length === 0) {
-    return { anchors: new Map(), squeezeSteps: 0 }
-  }
-  const maxRow = maxPlayableBodyRow(tiles)
-  const gapCount = Math.max(0, stacks.length - 1)
-  const blankGaps = Array(gapCount).fill(1)
-  const footAdjust = Array(stacks.length).fill(0)
-  let squeezeSteps = 0
-
-  const tryPlaceAtLayout = (): ColumnPlaceResult | 'no-rows' => {
-    const footRows = buildFootRowsForStacks(
-      stacks,
-      catalog,
-      blankGaps,
-      footAdjust,
-    )
-    if (!columnFootRowsFit(stacks, catalog, footRows, maxRow)) {
-      return 'no-rows'
-    }
-    return tryPlaceColumnAtFootRows(
+  const anchors = new Map<string, Axial>()
+  for (const stack of stacks) {
+    const footRow = armySlotRow(stack.slot)
+    const blocked = trialBlockKeysFromAnchors(battle, catalog, anchors, stack.id)
+    const origin = columnOriginForStack(
       battle,
       catalog,
       tiles,
       tileMap,
       opts,
       side,
-      stacks,
-      footRows,
+      stack,
+      footRow,
+      blocked,
+      anchors,
     )
-  }
-
-  let loggedFail = false
-  let loggedRows = false
-  let shiftDownAttempts = 0
-  const maxShiftDownAttempts = stacks.length * (maxRow - HERO_ROW + 2)
-  const headPulled = Array(stacks.length).fill(false)
-
-  const rowsNow = (): boolean =>
-    columnFootRowsFit(
-      stacks,
-      catalog,
-      buildFootRowsForStacks(stacks, catalog, blankGaps, footAdjust),
-      maxRow,
-    )
-
-  const logRowsShortfall = (): void => {
-    if (loggedRows) {
-      return
-    }
-    loggedRows = true
-    const footRows = buildFootRowsForStacks(
-      stacks,
-      catalog,
-      blankGaps,
-      footAdjust,
-    )
-    const lastFoot = footRows[footRows.length - 1] ?? HERO_ROW
-    const needed = Math.max(0, lastFoot - HERO_ROW + 1)
-    const available = Math.max(0, maxRow - HERO_ROW + 1)
-    const who = side === 'atk' ? 'attackers' : 'defenders'
-    logPlacementNote(
-      `${who} column does not fit: rows needed ${needed}, available ${available}`,
-    )
-  }
-
-  // Squeeze 1: one tall stack, top down. Head covers the stack above; keep the step.
-  const squeezeHeadOnce = (): boolean => {
-    for (let i = 1; i < stacks.length; i += 1) {
-      if (headPulled[i] || !stackIsTall(stacks[i]!, catalog)) {
-        continue
-      }
-      const gapIdx = i - 1
-      if ((blankGaps[gapIdx] ?? 0) <= 0) {
-        headPulled[i] = true
-        continue
-      }
-      blankGaps[gapIdx]! -= 1
-      headPulled[i] = true
-      squeezeSteps += 1
-      return true
-    }
-    return false
-  }
-
-  // Squeeze 2: drop one blank between bodies, top down. Keep the step.
-  const squeezeBlankOnce = (): boolean => {
-    for (let i = 0; i < gapCount; i += 1) {
-      if ((blankGaps[i] ?? 0) <= 0) {
-        continue
-      }
-      blankGaps[i]! -= 1
-      squeezeSteps += 1
-      return true
-    }
-    return false
-  }
-
-  const squeezeOneKeptStep = (): boolean =>
-    squeezeHeadOnce() || squeezeBlankOnce()
-
-  if (!rowsNow()) {
-    while (squeezeHeadOnce()) {
-      if (rowsNow()) {
-        break
-      }
-    }
-  }
-  if (!rowsNow()) {
-    while (squeezeBlankOnce()) {
-      if (rowsNow()) {
-        break
-      }
-    }
-  }
-  if (!rowsNow()) {
-    logRowsShortfall()
-    return null
-  }
-
-  while (true) {
-    const placed = tryPlaceAtLayout()
-    if (placed === 'no-rows') {
-      if (!squeezeOneKeptStep()) {
-        logRowsShortfall()
-        return null
-      }
-      continue
-    }
-    if (placed.failedFrom === stacks.length) {
-      return { anchors: placed.anchors, squeezeSteps }
-    }
-
-    const failStack = stacks[placed.failedFrom]!
-    const colStart = backDeployCol(side, opts)
-    const footRows = buildFootRowsForStacks(
-      stacks,
-      catalog,
-      blankGaps,
-      footAdjust,
-    )
-    const footRow = footRows[placed.failedFrom] ?? HERO_ROW
-    const origin = anchorAtColRow(tiles, colStart, footRow)
-    if (!loggedFail) {
-      logPlacementColumnFailure(
-        failStack,
+    if (origin) {
+      anchors.set(stack.id, origin)
+    } else {
+      const backCol = backDeployCol(side, opts)
+      const trialOrigin = anchorAtColRow(tiles, backCol, footRow)
+      const reason =
+        trialOrigin == null
+          ? `no playable tile at col ${backCol} row ${footRow}`
+          : (battleStartStackStandFailReason(
+              stack,
+              trialOrigin,
+              battle,
+              tiles,
+              catalog,
+              {
+                occupiedKeys: blocked,
+                armyIdsForOccupancy: new Set(),
+                anchorByStackId: anchors,
+                exceptStackId: stack.id,
+              },
+            ) ?? 'unknown')
+      logBattleStartFitFailure(
+        'Placement',
+        stack,
         catalog,
-        origin,
-        placed.failReason ?? 'unknown',
-        opts,
+        trialOrigin ?? { q: 0, r: 0 },
+        reason,
+        opts.sessionHeroName,
       )
-      loggedFail = true
-    }
-
-    if (shiftDownAttempts >= maxShiftDownAttempts) {
-      if (placed.anchors.size > 0) {
-        return { anchors: placed.anchors, squeezeSteps }
-      }
-      logRowsShortfall()
-      return null
-    }
-
-    shiftDownAttempts += 1
-    shiftColumnDownFrom(placed.failedFrom, footAdjust, 1)
-    const shiftedRows = buildFootRowsForStacks(
-      stacks,
-      catalog,
-      blankGaps,
-      footAdjust,
-    )
-    if (!columnFootRowsFit(stacks, catalog, shiftedRows, maxRow)) {
-      shiftColumnDownFrom(placed.failedFrom, footAdjust, -1)
-      if (!squeezeOneKeptStep()) {
-        if (placed.anchors.size > 0) {
-          return { anchors: placed.anchors, squeezeSteps }
-        }
-        logRowsShortfall()
-        return null
-      }
     }
   }
+  return anchors
 }
 
 function resolveSideColumnLayout(
@@ -1019,27 +684,14 @@ function resolveSideColumnLayout(
 ): SideColumnResult {
   const stacks = stacksToPlaceOnSide(battle, side)
   if (stacks.length === 0) {
-    return { mode: 'column', anchors: new Map(), fallbackCount: 0, squeezeSteps: 0 }
+    return { mode: 'column', anchors: new Map(), fallbackCount: 0 }
   }
-  const column = tryColumnLayout(battle, catalog, tiles, tileMap, opts, side)
-  if (column) {
-    const placedCount = column.anchors.size
-    const fallbackCount = stacks.length - placedCount
-    return {
-      mode:
-        fallbackCount === 0 && column.squeezeSteps > 0
-          ? 'column-squeezed'
-          : 'column',
-      anchors: column.anchors,
-      fallbackCount,
-      squeezeSteps: column.squeezeSteps,
-    }
-  }
+  const anchors = tryColumnLayout(battle, catalog, tiles, tileMap, opts, side)
+  const fallbackCount = stacks.length - anchors.size
   return {
-    mode: 'per-slot',
-    anchors: new Map(),
-    fallbackCount: stacks.length,
-    squeezeSteps: 0,
+    mode: anchors.size === 0 ? 'per-slot' : 'column',
+    anchors,
+    fallbackCount,
   }
 }
 
@@ -1075,6 +727,9 @@ function applyPerSlotFallback(
     } else if (row.side !== side) {
       placedIds.add(row.id)
     }
+  }
+  for (const id of keepColumnIds) {
+    placedIds.add(id)
   }
   for (const stack of stacksToPlaceOnSide(next, side)) {
     if (keepColumnIds.has(stack.id)) {

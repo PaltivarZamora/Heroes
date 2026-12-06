@@ -13,6 +13,7 @@ import {
   ATTACKER_HERO_COL,
   DEFENDER_COL,
   DEFENDER_HERO_COL,
+  HERO_ROW,
 } from './battlefield'
 import { pickPropVariant } from '../hex/propTextures'
 import type { CombatBattle, CombatStack, CombatTile } from './battle'
@@ -369,6 +370,9 @@ export function seedBattlePropsFromWorld(
       return false
     }
     if (tile.col != null && reservedCols.has(tile.col)) {
+      return false
+    }
+    if (tile.row != null && tile.row < HERO_ROW) {
       return false
     }
     if (opts?.siege) {

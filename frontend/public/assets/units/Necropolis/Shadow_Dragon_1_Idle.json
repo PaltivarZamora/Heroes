@@ -1,0 +1,946 @@
+{
+  "frames": {
+    "Shadow_Dragon_1_Idle_000": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_001": {
+      "frame": {
+        "x": 267,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_002": {
+      "frame": {
+        "x": 534,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_003": {
+      "frame": {
+        "x": 801,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_004": {
+      "frame": {
+        "x": 1068,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_005": {
+      "frame": {
+        "x": 1335,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_006": {
+      "frame": {
+        "x": 1602,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_007": {
+      "frame": {
+        "x": 0,
+        "y": 230,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_008": {
+      "frame": {
+        "x": 267,
+        "y": 230,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_009": {
+      "frame": {
+        "x": 534,
+        "y": 230,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_010": {
+      "frame": {
+        "x": 801,
+        "y": 230,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_011": {
+      "frame": {
+        "x": 1068,
+        "y": 230,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_012": {
+      "frame": {
+        "x": 1335,
+        "y": 230,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_013": {
+      "frame": {
+        "x": 1602,
+        "y": 230,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_014": {
+      "frame": {
+        "x": 0,
+        "y": 460,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_015": {
+      "frame": {
+        "x": 267,
+        "y": 460,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_016": {
+      "frame": {
+        "x": 534,
+        "y": 460,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_017": {
+      "frame": {
+        "x": 801,
+        "y": 460,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_018": {
+      "frame": {
+        "x": 1068,
+        "y": 460,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_019": {
+      "frame": {
+        "x": 1335,
+        "y": 460,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_020": {
+      "frame": {
+        "x": 1602,
+        "y": 460,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_021": {
+      "frame": {
+        "x": 0,
+        "y": 690,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_022": {
+      "frame": {
+        "x": 267,
+        "y": 690,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_023": {
+      "frame": {
+        "x": 534,
+        "y": 690,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_024": {
+      "frame": {
+        "x": 801,
+        "y": 690,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_025": {
+      "frame": {
+        "x": 1068,
+        "y": 690,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_026": {
+      "frame": {
+        "x": 1335,
+        "y": 690,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_027": {
+      "frame": {
+        "x": 1602,
+        "y": 690,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_028": {
+      "frame": {
+        "x": 0,
+        "y": 920,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_029": {
+      "frame": {
+        "x": 267,
+        "y": 920,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_030": {
+      "frame": {
+        "x": 534,
+        "y": 920,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_031": {
+      "frame": {
+        "x": 801,
+        "y": 920,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_032": {
+      "frame": {
+        "x": 1068,
+        "y": 920,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_033": {
+      "frame": {
+        "x": 1335,
+        "y": 920,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_034": {
+      "frame": {
+        "x": 1602,
+        "y": 920,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_035": {
+      "frame": {
+        "x": 0,
+        "y": 1150,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 82
+    },
+    "Shadow_Dragon_1_Idle_Stand": {
+      "frame": {
+        "x": 267,
+        "y": 1150,
+        "w": 267,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 267,
+        "h": 230
+      },
+      "anchor": {
+        "x": 0.6445,
+        "y": 0.9909
+      },
+      "duration": 0
+    }
+  },
+  "meta": {
+    "app": "https://ludo.ai",
+    "image": "Shadow_Dragon_1_Idle.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1869,
+      "h": 1380
+    },
+    "scale": "1",
+    "anim": "Idle",
+    "loop": true,
+    "foot": {
+      "x": 0.6445,
+      "y": 0.9909
+    },
+    "rest_height": 200
+  }
+}

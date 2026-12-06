@@ -83,7 +83,7 @@ export function tryAutoSplitOnTurn(
   const code = unitFootprint(unit)
   const along = footprintAlong(stack.side)
   const open = neighborHexes({ q: stack.q, r: stack.r }).filter((hex) =>
-    footprintFits(hex, code, along, occupied, enterCost),
+    footprintFits(hex, code, along, occupied, enterCost, undefined, tiles),
   )
   if (open.length === 0) {
     return null

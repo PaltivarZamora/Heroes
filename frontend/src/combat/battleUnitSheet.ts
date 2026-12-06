@@ -33,8 +33,10 @@ export type BattleUnitFrame = {
   rect: { x: number; y: number; w: number; h: number }
 }
 
+export type BattleUnitOptionalSheetKind = 'Appear' | 'Disappear'
+
 export type BattleUnitAnimSheet = {
-  kind: BattleUnitAnimKind | 'Appear'
+  kind: BattleUnitAnimKind | BattleUnitOptionalSheetKind
   loop: boolean
   restHeight: number
   soundStartPct: number
@@ -85,6 +87,8 @@ export type BattleUnitSheetSet = {
   sheets: Partial<Record<BattleUnitAnimKind, BattleUnitAnimSheet>>
   /** Optional one-shot appear clip (`{stem}_Appear`). */
   appearSheet?: BattleUnitAnimSheet
+  /** Optional one-shot disappear clip (`{stem}_Disappear`). */
+  disappearSheet?: BattleUnitAnimSheet
   /** True when at least one anim sheet loaded (not just static portrait). */
   animated: boolean
   hasDie: boolean
@@ -146,14 +150,17 @@ export function battleUnitSpritesDir(townFolder: string): string {
   return battleUnitTownDir(townFolder)
 }
 
-function standFrameName(stem: string, kind: BattleUnitAnimKind | 'Appear'): string {
+function standFrameName(
+  stem: string,
+  kind: BattleUnitAnimKind | BattleUnitOptionalSheetKind,
+): string {
   return `${stem}_${kind}_Stand`
 }
 
 function textureKeyMatchesStand(
   name: string,
   stem: string,
-  kind: BattleUnitAnimKind | 'Appear',
+  kind: BattleUnitAnimKind | BattleUnitOptionalSheetKind,
 ): boolean {
   const standName = standFrameName(stem, kind)
   return name === standName || name.endsWith(`/${standName}`)
@@ -175,7 +182,7 @@ function readAnchor(raw: RawFrame): { x: number; y: number } {
 
 function buildAnimSheet(
   stem: string,
-  kind: BattleUnitAnimKind | 'Appear',
+  kind: BattleUnitAnimKind | BattleUnitOptionalSheetKind,
   textures: Record<string, Texture>,
   framesData: Record<string, RawFrame> | undefined,
   meta: Record<string, unknown>,
@@ -268,7 +275,7 @@ function buildAnimSheet(
 async function loadOneAnimSheet(
   dir: string,
   stem: string,
-  kind: BattleUnitAnimKind | 'Appear',
+  kind: BattleUnitAnimKind | BattleUnitOptionalSheetKind,
 ): Promise<{ sheet: BattleUnitAnimSheet | null; fail?: { url: string; reason: string } }> {
   const sheetStem = `${stem}_${kind}`
   const jsonUrl = `${dir}/${sheetStem}.json`
@@ -465,12 +472,26 @@ export async function loadBattleUnitSheetSet(
     if (appearResult.sheet) {
       appearSheet = appearResult.sheet
     }
+    let disappearSheet: BattleUnitAnimSheet | undefined
+    let disappearResult = await loadOneAnimSheet(dir, stem, 'Disappear')
+    if (!disappearResult.sheet && partnerStem) {
+      const borrowed = await loadOneAnimSheet(dir, partnerStem, 'Disappear')
+      if (borrowed.sheet) {
+        disappearResult = {
+          sheet: { ...borrowed.sheet, borrowedGlow: true },
+        }
+      }
+    }
+    if (disappearResult.sheet) {
+      disappearSheet = disappearResult.sheet
+    }
 
     const set: BattleUnitSheetSet = {
       stem,
       townFolder,
       sheets,
       appearSheet,
+      disappearSheet,
       animated: true,
       hasDie: sheets.Die != null,
       partnerSoundStem: partnerStem,

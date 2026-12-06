@@ -1,0 +1,771 @@
+{
+  "frames": {
+    "Unstable_Rift_1_Disappear_000": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 79,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.3931,
+        "y": 0.9737
+      },
+      "duration": 55
+    },
+    "Unstable_Rift_1_Disappear_001": {
+      "frame": {
+        "x": 79,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 79,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.3931,
+        "y": 0.9737
+      },
+      "duration": 55
+    },
+    "Unstable_Rift_1_Disappear_002": {
+      "frame": {
+        "x": 158,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 79,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.3931,
+        "y": 0.9737
+      },
+      "duration": 55
+    },
+    "Unstable_Rift_1_Disappear_003": {
+      "frame": {
+        "x": 237,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 79,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.3931,
+        "y": 0.9737
+      },
+      "duration": 55
+    },
+    "Unstable_Rift_1_Disappear_004": {
+      "frame": {
+        "x": 316,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 79,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.3931,
+        "y": 0.9737
+      },
+      "duration": 55
+    },
+    "Unstable_Rift_1_Disappear_005": {
+      "frame": {
+        "x": 395,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 79,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.3931,
+        "y": 0.9737
+      },
+      "duration": 55
+    },
+    "Unstable_Rift_1_Disappear_006": {
+      "frame": {
+        "x": 0,
+        "y": 207,
+        "w": 79,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 79,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.3931,
+        "y": 0.9737
+      },
+      "duration": 55
+    },
+    "Unstable_Rift_1_Disappear_007": {
+      "frame": {
+        "x": 79,
+        "y": 207,
+        "w": 79,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 79,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.3931,
+        "y": 0.9737
+      },
+      "duration": 55
+    },
+    "Unstable_Rift_1_Disappear_008": {
+      "frame": {
+        "x": 158,
+        "y": 207,
+        "w": 79,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 79,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.3931,
+        "y": 0.9737
+      },
+      "duration": 55
+    },
+    "Unstable_Rift_1_Disappear_009": {
+      "frame": {
+        "x": 237,
+        "y": 207,
+        "w": 79,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 79,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.3931,
+        "y": 0.9737
+      },
+      "duration": 55
+    },
+    "Unstable_Rift_1_Disappear_010": {
+      "frame": {
+        "x": 316,
+        "y": 207,
+        "w": 79,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 79,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.3931,
+        "y": 0.9737
+      },
+      "duration": 55
+    },
+    "Unstable_Rift_1_Disappear_011": {
+      "frame": {
+        "x": 395,
+        "y": 207,
+        "w": 79,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 79,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.3931,
+        "y": 0.9737
+      },
+      "duration": 55
+    },
+    "Unstable_Rift_1_Disappear_012": {
+      "frame": {
+        "x": 0,
+        "y": 414,
+        "w": 79,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 79,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.3931,
+        "y": 0.9737
+      },
+      "duration": 55
+    },
+    "Unstable_Rift_1_Disappear_013": {
+      "frame": {
+        "x": 79,
+        "y": 414,
+        "w": 79,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 79,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.3931,
+        "y": 0.9737
+      },
+      "duration": 55
+    },
+    "Unstable_Rift_1_Disappear_014": {
+      "frame": {
+        "x": 158,
+        "y": 414,
+        "w": 79,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 79,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.3931,
+        "y": 0.9737
+      },
+      "duration": 55
+    },
+    "Unstable_Rift_1_Disappear_015": {
+      "frame": {
+        "x": 237,
+        "y": 414,
+        "w": 79,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 79,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.3931,
+        "y": 0.9737
+      },
+      "duration": 55
+    },
+    "Unstable_Rift_1_Disappear_016": {
+      "frame": {
+        "x": 316,
+        "y": 414,
+        "w": 79,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 79,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.3931,
+        "y": 0.9737
+      },
+      "duration": 55
+    },
+    "Unstable_Rift_1_Disappear_017": {
+      "frame": {
+        "x": 395,
+        "y": 414,
+        "w": 79,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 79,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.3931,
+        "y": 0.9737
+      },
+      "duration": 55
+    },
+    "Unstable_Rift_1_Disappear_018": {
+      "frame": {
+        "x": 0,
+        "y": 621,
+        "w": 79,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 79,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.3931,
+        "y": 0.9737
+      },
+      "duration": 55
+    },
+    "Unstable_Rift_1_Disappear_019": {
+      "frame": {
+        "x": 79,
+        "y": 621,
+        "w": 79,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 79,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.3931,
+        "y": 0.9737
+      },
+      "duration": 55
+    },
+    "Unstable_Rift_1_Disappear_020": {
+      "frame": {
+        "x": 158,
+        "y": 621,
+        "w": 79,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 79,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.3931,
+        "y": 0.9737
+      },
+      "duration": 55
+    },
+    "Unstable_Rift_1_Disappear_021": {
+      "frame": {
+        "x": 237,
+        "y": 621,
+        "w": 79,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 79,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.3931,
+        "y": 0.9737
+      },
+      "duration": 55
+    },
+    "Unstable_Rift_1_Disappear_022": {
+      "frame": {
+        "x": 316,
+        "y": 621,
+        "w": 79,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 79,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.3931,
+        "y": 0.9737
+      },
+      "duration": 55
+    },
+    "Unstable_Rift_1_Disappear_023": {
+      "frame": {
+        "x": 395,
+        "y": 621,
+        "w": 79,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 79,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.3931,
+        "y": 0.9737
+      },
+      "duration": 55
+    },
+    "Unstable_Rift_1_Disappear_024": {
+      "frame": {
+        "x": 0,
+        "y": 828,
+        "w": 79,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 79,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.3931,
+        "y": 0.9737
+      },
+      "duration": 55
+    },
+    "Unstable_Rift_1_Disappear_025": {
+      "frame": {
+        "x": 79,
+        "y": 828,
+        "w": 79,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 79,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.3931,
+        "y": 0.9737
+      },
+      "duration": 55
+    },
+    "Unstable_Rift_1_Disappear_026": {
+      "frame": {
+        "x": 158,
+        "y": 828,
+        "w": 79,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 79,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.3931,
+        "y": 0.9737
+      },
+      "duration": 55
+    },
+    "Unstable_Rift_1_Disappear_027": {
+      "frame": {
+        "x": 237,
+        "y": 828,
+        "w": 79,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 79,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.3931,
+        "y": 0.9737
+      },
+      "duration": 55
+    },
+    "Unstable_Rift_1_Disappear_028": {
+      "frame": {
+        "x": 316,
+        "y": 828,
+        "w": 79,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 79,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.3931,
+        "y": 0.9737
+      },
+      "duration": 55
+    },
+    "Unstable_Rift_1_Disappear_Stand": {
+      "frame": {
+        "x": 395,
+        "y": 828,
+        "w": 79,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 79,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 79,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.3931,
+        "y": 0.9737
+      },
+      "duration": 0
+    }
+  },
+  "meta": {
+    "image": "Unstable_Rift_1_Disappear.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 474,
+      "h": 1035
+    },
+    "scale": "1",
+    "anim": "Disappear",
+    "loop": false,
+    "foot": {
+      "x": 0.3931,
+      "y": 0.9737
+    },
+    "rest_height": 200,
+    "sound_start_pct": 0
+  }
+}

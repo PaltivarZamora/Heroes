@@ -260,13 +260,13 @@ export type CombatStack = {
   extraTurnThisRound?: boolean
   /** extra_turn_chance: consecutive bonus turns granted this activation. */
   extraTurnChanceChain?: number
-  /** Unstable Rift: no longer fires, still occupies and blocks LOS. */
+  /** Legacy; no longer set for Unstable Rift (dissipate instead). Enemy Silence uses conditions. */
   silenced?: boolean
   /** Battle round when this stack was summoned. */
   spawnedRound?: number
   /** Battle round this stack appeared (summon, split, etc.); no auto_split that round (G14-25). */
   appearedRound?: number
-  /** Remaining attacks before this Rift goes silent. Independent per stack. */
+  /** Unstable Rift: remaining scheduled shots before dissipate. Independent per stack. */
   silenceShotsLeft?: number
   /** Curse: outgoing attacks cannot crit for N rounds. */
   preventsCriticalRoundsLeft?: number
@@ -1182,47 +1182,6 @@ export function insertIntoRemainingInitiative(
   return {
     ...battle,
     order: [...prefix, ...suffix.slice(0, insertAt), stackId, ...suffix.slice(insertAt)],
-  }
-}
-
-/** After this Rift's turn: count down shots, silence when the last one is spent. */
-export function applyOwnSilenceAfterTurn(
-  battle: CombatBattle,
-  stackId: string,
-  catalog: ReferenceCatalog,
-): { battle: CombatBattle; line: string | null } {
-  const stack = battle.stacks.find((row) => row.id === stackId)
-  if (
-    !stack ||
-    stack.silenced ||
-    stack.silenceShotsLeft == null ||
-    stack.qty <= 0
-  ) {
-    return { battle, line: null }
-  }
-  const left = stack.silenceShotsLeft - 1
-  if (left > 0) {
-    return {
-      battle: {
-        ...battle,
-        stacks: battle.stacks.map((row) =>
-          row.id === stackId ? { ...row, silenceShotsLeft: left } : row,
-        ),
-      },
-      line: null,
-    }
-  }
-  const name = unitById(catalog, stack.unitId)?.name ?? 'Unknown'
-  return {
-    battle: {
-      ...battle,
-      stacks: battle.stacks.map((row) =>
-        row.id === stackId
-          ? { ...row, silenceShotsLeft: 0, silenced: true }
-          : row,
-      ),
-    },
-    line: `${name} goes silent.`,
   }
 }
 

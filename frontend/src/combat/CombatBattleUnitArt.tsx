@@ -16,6 +16,7 @@ export function CombatBattleUnitArt({
   transformOrigin,
   screenSpaceMotion,
   borrowGlow,
+  paintOpacity = 1,
 }: {
   frame: BattleUnitFrame
   scale: number
@@ -27,6 +28,7 @@ export function CombatBattleUnitArt({
   /** Motion applied after facing flip (screen-space knockback, lift, tilt). */
   screenSpaceMotion?: boolean
   borrowGlow?: { color: string; px: number } | null
+  paintOpacity?: number
 }) {
   const frameW = frame.w * scale
   const frameH = frame.h * scale
@@ -62,6 +64,7 @@ export function CombatBattleUnitArt({
           left,
           top,
           pointerEvents: 'none',
+          opacity: paintOpacity,
           transform: motionTransform,
           transformOrigin: transformOrigin ?? footOrigin,
         }}
@@ -87,6 +90,7 @@ export function CombatBattleUnitArt({
         left,
         top,
         pointerEvents: 'none',
+        opacity: paintOpacity,
         transform: parts.length > 0 ? parts.join(' ') : undefined,
         transformOrigin: transformOrigin ?? footOrigin,
         backgroundImage: spriteStyle.backgroundImage,

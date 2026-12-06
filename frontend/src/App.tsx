@@ -2352,6 +2352,7 @@ function App() {
         onClose={() => setSettingsOpen(false)}
       />
       <DevPopup
+        devTownId={panelTownId}
         open={devOpen}
         onClose={() => {
           setDevOpen(false)

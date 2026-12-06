@@ -35,6 +35,7 @@ type DevPopupProps = {
   inCombat?: boolean
   gameRunning?: boolean
   onGameSettings?: () => void
+  devTownId?: string | null
 }
 
 export function DevPopup(props: DevPopupProps) {
@@ -86,6 +87,7 @@ export function DevPopup(props: DevPopupProps) {
           inCombat={props.inCombat}
           gameRunning={props.gameRunning ?? true}
           onGameSettings={props.onGameSettings}
+          devTownId={props.devTownId}
         />
       </GameWindowModal>
     </GameWindowOverlay>

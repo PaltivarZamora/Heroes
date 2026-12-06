@@ -12,6 +12,8 @@ import { appendLogEntry, logViewPlayerId } from '../session/gameLog'
 import { appendBattleAnimCombatLog } from './battleAnimLogBridge'
 import type { UnitRow } from '../town/catalog'
 
+export const BLINK_FADE_SEC_KEY = 'blink_fade_sec'
+
 const BATTLE_IDLE_FPS_KEY = 'battle_idle_fps'
 const BATTLE_MOVE_FPS_KEY = 'battle_move_fps'
 export const EXTRA_SHOT_GAP_SEC_KEY = 'extra_shot_gap_sec'
@@ -36,12 +38,12 @@ export type BattleAnimSettings = {
   extraShotGapSec: number | null
 }
 
-/** battle_idle_fps: Idle only; battle_move_fps: Move, Attack, Hit, Die, Appear, and effects. */
+/** battle_idle_fps: Idle only; battle_move_fps: Move, Attack, Hit, Die, Appear, Disappear, and effects. */
 export function battleUnitSheetFps(
   settings: BattleAnimSettings,
   kind:
     | import('./battleUnitSheet').BattleUnitAnimKind
-    | 'Appear'
+    | import('./battleUnitSheet').BattleUnitOptionalSheetKind
     | 'idle',
 ): number {
   if (kind === 'Idle' || kind === 'idle') {
@@ -160,6 +162,20 @@ export function battleAnimSettings(
       positiveAnimConfig(catalog, 'battle_projectile_hex_per_sec') ?? 12,
     extraShotGapSec: configuredExtraShotGapSec(catalog),
   }
+}
+
+/** Blink teleport fade duration; null after one dev warn — caller uses 0ms steps. */
+export function blinkFadeSec(
+  catalog: ReferenceCatalog | null | undefined,
+): number | null {
+  const v = positiveAnimConfig(catalog, BLINK_FADE_SEC_KEY)
+  if (v == null && !warnedKeys.has(BLINK_FADE_SEC_KEY)) {
+    warnedKeys.add(BLINK_FADE_SEC_KEY)
+    appendBattleAnimCombatLog(
+      `[Dev] [anim_config] ${BLINK_FADE_SEC_KEY} missing or invalid — blink moves have no fade timing.`,
+    )
+  }
+  return v
 }
 
 /** Battlefield move slide timing for one stack (unit override or global anim_config). */

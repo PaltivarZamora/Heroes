@@ -98,6 +98,7 @@ function canLandAnchor(
     landOccupied,
     landCost,
     spec.ignore,
+    tiles,
   )
 }
 

@@ -2,10 +2,16 @@ import type { Axial } from '../hex/hero'
 import { hexDistance } from '../hex/pathfinding'
 import type { ReferenceCatalog } from '../town/catalog'
 import { unitById, unitFootprint } from '../town/catalog'
-import { isHeroStack, type CombatSide, type CombatStack } from './battle'
+import { isHeroStack, type CombatSide, type CombatStack, type CombatTile } from './battle'
+import {
+  combatBlockingHexPart,
+  combatGridRowAllowsBlocking,
+  COMBAT_GRID_BODY_MIN_ROW,
+} from './battlefield'
 import {
   footprintBlockingCode,
   footprintBlockingHexes,
+  footprintHeadHexes,
   footprintHexes as shapeFootprintHexes,
   type FootprintCode,
 } from './footprint'
@@ -393,9 +399,22 @@ export function reachableAtHoverHex(
   return null
 }
 
+function tileOnField(
+  tiles: readonly CombatTile[] | undefined,
+  q: number,
+  r: number,
+): CombatTile | undefined {
+  if (!tiles) {
+    return undefined
+  }
+  return tiles.find((row) => row.q === q && row.r === r)
+}
+
 /**
- * True if the stack can stand at `origin`: blocking hexes must be landable and
- * unoccupied; head hexes do not block others and may extend into display-only rows.
+ * True if the stack can stand at `origin`. Blocking hexes (feet + body) obey the
+ * battlefield row bands (see combatGridRowAllowsBlocking), must be landable, and
+ * must be unoccupied. Heads do not occupy others; they may use grid rows 0–1 when
+ * `tiles` is passed.
  */
 export function footprintFits(
   origin: Axial,
@@ -404,6 +423,7 @@ export function footprintFits(
   occupied: ReadonlySet<string>,
   enterCost: (q: number, r: number) => number | null,
   ignore?: ReadonlySet<string>,
+  tiles?: readonly CombatTile[],
 ): boolean {
   const code: FootprintCode =
     typeof codeOrSize === 'number'
@@ -421,6 +441,17 @@ export function footprintFits(
         : 1
   for (const hex of footprintBlockingHexes(origin, code, along)) {
     const key = occupancyKey(hex.q, hex.r)
+    const tile = tileOnField(tiles, hex.q, hex.r)
+    if (tiles) {
+      const gridRow = tile?.row
+      if (gridRow == null) {
+        return false
+      }
+      const part = combatBlockingHexPart(origin.r, hex.r)
+      if (!combatGridRowAllowsBlocking(gridRow, part)) {
+        return false
+      }
+    }
     if (enterCost(hex.q, hex.r) == null) {
       return false
     }
@@ -429,6 +460,21 @@ export function footprintFits(
     }
     if (occupied.has(key)) {
       return false
+    }
+  }
+  if (tiles) {
+    for (const hex of footprintHeadHexes(origin, code, along)) {
+      const tile = tileOnField(tiles, hex.q, hex.r)
+      const gridRow = tile?.row
+      if (gridRow == null) {
+        return false
+      }
+      if (gridRow <= COMBAT_GRID_BODY_MIN_ROW) {
+        continue
+      }
+      if (enterCost(hex.q, hex.r) == null) {
+        return false
+      }
     }
   }
   return true

@@ -55,6 +55,7 @@ export function CombatBattleFootboxedLivingArt({
   view,
   catalog,
   motionStyle,
+  paintOpacity = 1,
 }: {
   left: number
   top: number
@@ -63,6 +64,7 @@ export function CombatBattleFootboxedLivingArt({
   view: UnitStackView
   catalog: ReferenceCatalog
   motionStyle?: CSSProperties
+  paintOpacity?: number
 }) {
   return (
     <div
@@ -78,6 +80,7 @@ export function CombatBattleFootboxedLivingArt({
         justifyContent: 'center',
         overflow: 'visible',
         pointerEvents: 'none',
+        opacity: paintOpacity,
         ...motionStyle,
       }}
     >

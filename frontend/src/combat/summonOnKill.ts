@@ -158,7 +158,7 @@ function openAdjacentHex(
   for (const anchor of [...anchorList, ...fallback]) {
     for (const n of neighborHexes(anchor)) {
       if (
-        footprintFits(n, code, along, occupied, enterCost)
+        footprintFits(n, code, along, occupied, enterCost, undefined, tiles)
       ) {
         return n
       }
@@ -352,6 +352,7 @@ export function applySummonOnKillFromAttack(
     unitById(catalog, summoner.unitId)?.name ?? 'Unit'
   const summonedName = summonedUnit.name
   const logLine = `${summonerName} raised ${qty} ${summonedName}`
+  const noSpaceLine = `${summonerName} found no space on the field.`
 
   const reinforce = findReinforceStack(
     catalog,
@@ -389,7 +390,7 @@ export function applySummonOnKillFromAttack(
     killHexes,
   )
   if (!hex) {
-    return { battle, lines: [] }
+    return { battle, lines: [noSpaceLine] }
   }
   const next = spawnSummonOnKillStack(
     battle,
@@ -400,7 +401,7 @@ export function applySummonOnKillFromAttack(
     hex,
   )
   if (next === battle) {
-    return { battle: next, lines: [] }
+    return { battle: next, lines: [noSpaceLine] }
   }
   const id =
     next.stacks.find(

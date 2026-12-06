@@ -1,0 +1,547 @@
+{
+  "frames": {
+    "Assassin_1_Attack_000": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 241,
+        "h": 204
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 241,
+        "h": 204
+      },
+      "sourceSize": {
+        "w": 241,
+        "h": 204
+      },
+      "anchor": {
+        "x": 0.2715,
+        "y": 0.991
+      },
+      "duration": 43
+    },
+    "Assassin_1_Attack_001": {
+      "frame": {
+        "x": 241,
+        "y": 0,
+        "w": 241,
+        "h": 204
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 241,
+        "h": 204
+      },
+      "sourceSize": {
+        "w": 241,
+        "h": 204
+      },
+      "anchor": {
+        "x": 0.2715,
+        "y": 0.991
+      },
+      "duration": 43
+    },
+    "Assassin_1_Attack_002": {
+      "frame": {
+        "x": 482,
+        "y": 0,
+        "w": 241,
+        "h": 204
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 241,
+        "h": 204
+      },
+      "sourceSize": {
+        "w": 241,
+        "h": 204
+      },
+      "anchor": {
+        "x": 0.2715,
+        "y": 0.991
+      },
+      "duration": 43
+    },
+    "Assassin_1_Attack_003": {
+      "frame": {
+        "x": 723,
+        "y": 0,
+        "w": 241,
+        "h": 204
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 241,
+        "h": 204
+      },
+      "sourceSize": {
+        "w": 241,
+        "h": 204
+      },
+      "anchor": {
+        "x": 0.2715,
+        "y": 0.991
+      },
+      "duration": 43
+    },
+    "Assassin_1_Attack_004": {
+      "frame": {
+        "x": 964,
+        "y": 0,
+        "w": 241,
+        "h": 204
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 241,
+        "h": 204
+      },
+      "sourceSize": {
+        "w": 241,
+        "h": 204
+      },
+      "anchor": {
+        "x": 0.2715,
+        "y": 0.991
+      },
+      "duration": 43
+    },
+    "Assassin_1_Attack_005": {
+      "frame": {
+        "x": 0,
+        "y": 204,
+        "w": 241,
+        "h": 204
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 241,
+        "h": 204
+      },
+      "sourceSize": {
+        "w": 241,
+        "h": 204
+      },
+      "anchor": {
+        "x": 0.2715,
+        "y": 0.991
+      },
+      "duration": 43
+    },
+    "Assassin_1_Attack_006": {
+      "frame": {
+        "x": 241,
+        "y": 204,
+        "w": 241,
+        "h": 204
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 241,
+        "h": 204
+      },
+      "sourceSize": {
+        "w": 241,
+        "h": 204
+      },
+      "anchor": {
+        "x": 0.2715,
+        "y": 0.991
+      },
+      "duration": 43
+    },
+    "Assassin_1_Attack_007": {
+      "frame": {
+        "x": 482,
+        "y": 204,
+        "w": 241,
+        "h": 204
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 241,
+        "h": 204
+      },
+      "sourceSize": {
+        "w": 241,
+        "h": 204
+      },
+      "anchor": {
+        "x": 0.2715,
+        "y": 0.991
+      },
+      "duration": 43
+    },
+    "Assassin_1_Attack_008": {
+      "frame": {
+        "x": 723,
+        "y": 204,
+        "w": 241,
+        "h": 204
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 241,
+        "h": 204
+      },
+      "sourceSize": {
+        "w": 241,
+        "h": 204
+      },
+      "anchor": {
+        "x": 0.2715,
+        "y": 0.991
+      },
+      "duration": 43
+    },
+    "Assassin_1_Attack_009": {
+      "frame": {
+        "x": 964,
+        "y": 204,
+        "w": 241,
+        "h": 204
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 241,
+        "h": 204
+      },
+      "sourceSize": {
+        "w": 241,
+        "h": 204
+      },
+      "anchor": {
+        "x": 0.2715,
+        "y": 0.991
+      },
+      "duration": 43
+    },
+    "Assassin_1_Attack_010": {
+      "frame": {
+        "x": 0,
+        "y": 408,
+        "w": 241,
+        "h": 204
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 241,
+        "h": 204
+      },
+      "sourceSize": {
+        "w": 241,
+        "h": 204
+      },
+      "anchor": {
+        "x": 0.2715,
+        "y": 0.991
+      },
+      "duration": 43
+    },
+    "Assassin_1_Attack_011": {
+      "frame": {
+        "x": 241,
+        "y": 408,
+        "w": 241,
+        "h": 204
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 241,
+        "h": 204
+      },
+      "sourceSize": {
+        "w": 241,
+        "h": 204
+      },
+      "anchor": {
+        "x": 0.2715,
+        "y": 0.991
+      },
+      "duration": 43
+    },
+    "Assassin_1_Attack_012": {
+      "frame": {
+        "x": 482,
+        "y": 408,
+        "w": 241,
+        "h": 204
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 241,
+        "h": 204
+      },
+      "sourceSize": {
+        "w": 241,
+        "h": 204
+      },
+      "anchor": {
+        "x": 0.2715,
+        "y": 0.991
+      },
+      "duration": 43
+    },
+    "Assassin_1_Attack_013": {
+      "frame": {
+        "x": 723,
+        "y": 408,
+        "w": 241,
+        "h": 204
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 241,
+        "h": 204
+      },
+      "sourceSize": {
+        "w": 241,
+        "h": 204
+      },
+      "anchor": {
+        "x": 0.2715,
+        "y": 0.991
+      },
+      "duration": 43
+    },
+    "Assassin_1_Attack_014": {
+      "frame": {
+        "x": 964,
+        "y": 408,
+        "w": 241,
+        "h": 204
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 241,
+        "h": 204
+      },
+      "sourceSize": {
+        "w": 241,
+        "h": 204
+      },
+      "anchor": {
+        "x": 0.2715,
+        "y": 0.991
+      },
+      "duration": 43
+    },
+    "Assassin_1_Attack_015": {
+      "frame": {
+        "x": 0,
+        "y": 612,
+        "w": 241,
+        "h": 204
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 241,
+        "h": 204
+      },
+      "sourceSize": {
+        "w": 241,
+        "h": 204
+      },
+      "anchor": {
+        "x": 0.2715,
+        "y": 0.991
+      },
+      "duration": 43
+    },
+    "Assassin_1_Attack_016": {
+      "frame": {
+        "x": 241,
+        "y": 612,
+        "w": 241,
+        "h": 204
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 241,
+        "h": 204
+      },
+      "sourceSize": {
+        "w": 241,
+        "h": 204
+      },
+      "anchor": {
+        "x": 0.2715,
+        "y": 0.991
+      },
+      "duration": 43
+    },
+    "Assassin_1_Attack_017": {
+      "frame": {
+        "x": 482,
+        "y": 612,
+        "w": 241,
+        "h": 204
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 241,
+        "h": 204
+      },
+      "sourceSize": {
+        "w": 241,
+        "h": 204
+      },
+      "anchor": {
+        "x": 0.2715,
+        "y": 0.991
+      },
+      "duration": 43
+    },
+    "Assassin_1_Attack_018": {
+      "frame": {
+        "x": 723,
+        "y": 612,
+        "w": 241,
+        "h": 204
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 241,
+        "h": 204
+      },
+      "sourceSize": {
+        "w": 241,
+        "h": 204
+      },
+      "anchor": {
+        "x": 0.2715,
+        "y": 0.991
+      },
+      "duration": 43
+    },
+    "Assassin_1_Attack_019": {
+      "frame": {
+        "x": 964,
+        "y": 612,
+        "w": 241,
+        "h": 204
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 241,
+        "h": 204
+      },
+      "sourceSize": {
+        "w": 241,
+        "h": 204
+      },
+      "anchor": {
+        "x": 0.2715,
+        "y": 0.991
+      },
+      "duration": 43
+    },
+    "Assassin_1_Attack_Stand": {
+      "frame": {
+        "x": 0,
+        "y": 816,
+        "w": 241,
+        "h": 204
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 241,
+        "h": 204
+      },
+      "sourceSize": {
+        "w": 241,
+        "h": 204
+      },
+      "anchor": {
+        "x": 0.2715,
+        "y": 0.991
+      },
+      "duration": 0
+    }
+  },
+  "meta": {
+    "app": "https://ludo.ai",
+    "image": "Assassin_1_Attack.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1205,
+      "h": 1020
+    },
+    "scale": "1",
+    "anim": "Attack",
+    "loop": false,
+    "foot": {
+      "x": 0.2715,
+      "y": 0.991
+    },
+    "rest_height": 200,
+    "sound_start_pct": 0.076
+  }
+}

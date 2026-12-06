@@ -19,6 +19,7 @@ import {
   type CombatImpactVisual,
   type CombatProjectileVisual,
   type CombatShapeVisual,
+  stackBattlePaintOpacity,
   type StackBattleVisual,
 } from './combatUnitAnimVisual'
 import {
@@ -78,11 +79,17 @@ import {
 } from './battleAppear'
 import { unitRainStillForBattle } from './battleUnitRainStill'
 import type { MidBattleAppearPaint } from './battleAppearPresentation'
+import type { MidBattleDisappearPaint } from './battleDisappearPresentation'
+import {
+  stackInDisappearMotion,
+  type ScheduledMidBattleDisappear,
+} from './battleDisappear'
 import {
   appearRiseBodyHeightPx,
   appearRiseFootClipStyle,
   resolveAppearPaintTransform,
 } from './combatAppearPaint'
+import { resolveDisappearPaintTransform } from './combatDisappearPaint'
 import type { Hero } from '../session/types'
 import type { UnitStackView } from '../town/unitStack'
 import { unitBattleSpriteStem } from './battleUnitSheet'
@@ -112,6 +119,7 @@ type LayerProps = {
   settings?: BattleAnimSettings
   paintNowMs: number
   appearPaint?: MidBattleAppearPaint | null
+  disappearPaint?: MidBattleDisappearPaint | null
   stackViews?: Record<string, UnitStackView>
   sessionHeroes?: Hero[]
   sheetsPreloadActive?: boolean
@@ -401,6 +409,7 @@ export function CombatBattleAnimLayer({
   settings: settingsProp,
   paintNowMs,
   appearPaint = null,
+  disappearPaint = null,
   stackViews = {},
   sessionHeroes = [],
   sheetsPreloadActive = false,
@@ -423,8 +432,27 @@ export function CombatBattleAnimLayer({
     now,
   )
   const scheduled: ScheduledMidBattleAppear[] = appearPaint?.scheduled ?? []
+  const disappearScheduled: ScheduledMidBattleDisappear[] =
+    disappearPaint?.scheduled ?? []
   for (const stack of paintStacks) {
     const stackVisualEarly = stackVisuals[stack.id]
+    let paintOpacity = stackBattlePaintOpacity(stackVisualEarly, now)
+    const disappearRow = disappearScheduled.find(
+      (row) => row.stackId === stack.id,
+    )
+    const disappearMotion =
+      disappearRow && stackInDisappearMotion(stack.id, now, disappearScheduled)
+        ? resolveDisappearPaintTransform(
+            disappearRow,
+            disappearScheduled,
+            now,
+            unitSheets.get(stack.unitId) ?? null,
+            settings,
+          )
+        : null
+    if (disappearMotion?.fadeOpacity != null) {
+      paintOpacity *= disappearMotion.fadeOpacity
+    }
     if (
       scheduled.length > 0 &&
       stackHiddenBeforeAppear(stack.id, now, scheduled)
@@ -520,6 +548,7 @@ export function CombatBattleAnimLayer({
           footY={foot.footY}
           flipX={flipHeroMountBattleForSide(stack.side)}
           motionTransform={motionTransform}
+          paintOpacity={paintOpacity}
         />,
       )
       continue
@@ -628,6 +657,7 @@ export function CombatBattleAnimLayer({
               view={paintView}
               catalog={catalog}
               motionStyle={motionStyle}
+              paintOpacity={paintOpacity}
             />
           )
           nodes.push(
@@ -705,11 +735,30 @@ export function CombatBattleAnimLayer({
             settings,
           )
         : null
+    const animatedDisappearRow = disappearScheduled.find(
+      (row) => row.stackId === stack.id,
+    )
+    const animatedDisappearMotion =
+      animatedDisappearRow &&
+      stackInDisappearMotion(stack.id, now, disappearScheduled)
+        ? resolveDisappearPaintTransform(
+            animatedDisappearRow,
+            disappearScheduled,
+            now,
+            set,
+            settings,
+          )
+        : null
     const rainStill =
       appearRow?.kind === 'rain' && appearMotion
         ? unitRainStillForBattle(stack.unitId)
         : null
-    const picked = appearMotion?.appearSheetFrame
+    const picked = animatedDisappearMotion?.disappearSheetFrame
+      ? {
+          frame: animatedDisappearMotion.disappearSheetFrame,
+          sheetKind: 'Idle' as const,
+        }
+      : appearMotion?.appearSheetFrame
       ? {
           frame: appearMotion.appearSheetFrame,
           sheetKind: 'Idle' as const,
@@ -717,7 +766,7 @@ export function CombatBattleAnimLayer({
       : rainStill
         ? { frame: rainStill, sheetKind: 'Idle' as const }
         : pickVisualFrame(set, visual, settings, now)
-    if (!picked) {
+    if (!picked?.frame) {
       continue
     }
     const sheet =
@@ -784,10 +833,15 @@ export function CombatBattleAnimLayer({
         scale={scale}
         footX={footX}
         footY={footY}
-        flipX={visual.slide ? travelFlipXForSlide(visual.slide, now) : resolveBattleUnitFlipX(stack.side, visual)}
+        flipX={
+          visual.slide && !visual.blinkFade
+            ? travelFlipXForSlide(visual.slide, now)
+            : resolveBattleUnitFlipX(stack.side, visual)
+        }
         motionTransform={motionTransform}
         transformOrigin={motionTransformOrigin}
         screenSpaceMotion={proceduralHitScreen}
+        paintOpacity={paintOpacity}
         borrowGlow={
           spriteGlow
             ? {

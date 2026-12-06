@@ -132,6 +132,10 @@ import {
   unitHasSummonOnKill,
 } from './summonOnKill'
 import type { MidBattleAppearSlot } from './battleAppear'
+import {
+  applyRiftShotAfterOffensiveAttack,
+  type MidBattleLeaveFieldSlot,
+} from './battleLeaveField'
 import { applyExtraTurnChanceAfterAttack } from './extraTurnChance'
 import { siegePhysBonusPct } from './siegeBonus'
 import { tryApplyAllyBuffFromHit, tryApplySelfBuffFromHit } from './statBuff'
@@ -2646,6 +2650,7 @@ export function resolveAttack(
   animPhases?: AttackAnimPhase[]
   extraShotAnim?: AttackExtraShotAnim[]
   midBattleAppears?: MidBattleAppearSlot[]
+  midBattleLeaveFields?: MidBattleLeaveFieldSlot[]
 } | null {
   const before = battle.stacks.find((row) => row.id === attackerId)
   if (!before || before.qty <= 0) {
@@ -4735,6 +4740,12 @@ export function resolveAttack(
   if (extraTurnRoll.grantExtraTurn) {
     grantExtraTurn = true
   }
+  let midBattleLeaveFields: MidBattleLeaveFieldSlot[] = []
+  const riftShot = applyRiftShotAfterOffensiveAttack(nextBattle, attackerId)
+  nextBattle = riftShot.battle
+  if (riftShot.leave) {
+    midBattleLeaveFields = [riftShot.leave]
+  }
   nextBattle = syncTombstonesFromWipes(battleForTombstones, nextBattle, catalog)
   return {
     battle: nextBattle,
@@ -4747,5 +4758,6 @@ export function resolveAttack(
     ...(animPhases.length > 0 ? { animPhases } : {}),
     ...(extraShotAnim.length > 0 ? { extraShotAnim } : {}),
     ...(midBattleAppears.length > 0 ? { midBattleAppears } : {}),
+    ...(midBattleLeaveFields.length > 0 ? { midBattleLeaveFields } : {}),
   }
 }

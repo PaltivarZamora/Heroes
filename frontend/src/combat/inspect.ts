@@ -634,9 +634,7 @@ export function inspectActiveEffects(
   if (stack.extraTurnThisRound) {
     rows.push(effect('Time Warp', 'extra turn'))
   }
-  if (stack.silenced) {
-    rows.push(effect('Rift', 'silent'))
-  } else if (stack.silenceShotsLeft != null && stack.silenceShotsLeft > 0) {
+  if (stack.silenceShotsLeft != null && stack.silenceShotsLeft > 0) {
     rows.push(
       effect(
         'Rift',

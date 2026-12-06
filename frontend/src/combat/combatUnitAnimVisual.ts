@@ -67,6 +67,33 @@ export type StackBattleVisual = {
   corpseBody?: boolean
   /** charge_line: wind-up / loop / recover Attack frame phases (display only). */
   chargeAttack?: import('./chargeAttackPlayback').ChargeAttackVisual
+  /** Blink movement (G14-27): display-only alpha fade between hexes. */
+  blinkFade?: {
+    phase: 'out' | 'hidden' | 'in'
+    phaseStartedMs: number
+    fadeSec: number
+    flipX: boolean
+  }
+}
+
+/** Alpha for blink fade; 1 when not in a blink fade phase. */
+export function stackBattlePaintOpacity(
+  visual: StackBattleVisual | undefined,
+  nowMs: number,
+): number {
+  const bf = visual?.blinkFade
+  if (!bf) {
+    return 1
+  }
+  if (bf.phase === 'hidden') {
+    return 0
+  }
+  const durMs = bf.fadeSec * 1000
+  if (durMs <= 0) {
+    return bf.phase === 'out' ? 0 : 1
+  }
+  const t = Math.min(1, Math.max(0, (nowMs - bf.phaseStartedMs) / durMs))
+  return bf.phase === 'out' ? 1 - t : t
 }
 
 export type CombatProjectileVisual = {

@@ -125,6 +125,11 @@ import {
   stacksHiddenForAppearPaint,
   type MidBattleAppearPaint,
 } from './battleAppearPresentation'
+import { runMidBattleDisappearPresentation } from './battleDisappearPresentation'
+import type { MidBattleDisappearPaint } from './battleDisappearPresentation'
+import { removeStackLeavesField } from './battleLeaveField'
+import { stackInDisappearMotion } from './battleDisappear'
+import { resolveDisappearPaintTransform } from './combatDisappearPaint'
 import {
   dieFallbackEffectNames,
   preloadDieFallbackEffects,
@@ -141,10 +146,10 @@ import {
 import { preloadProjectileArtForUnits } from './battleProjectile'
 import {
   anyTargetReactionAnimNeeded,
-  awaitBattleMovePathWaypoint,
-  beginBattleMovePathVisual,
+  awaitBattleMovePathPresentationWaypoint,
+  beginBattleMovePathPresentation,
   buildBattleMovePathFeet,
-  endBattleMovePathVisual,
+  endBattleMovePathPresentation,
   runWipeDieAnimsForTombs,
   stackHidesFootprintBoxChrome,
   stackUsesBattleAnim,
@@ -156,6 +161,7 @@ import {
   type CombatImpactVisual,
   type CombatProjectileVisual,
   type CombatShapeVisual,
+  stackBattlePaintOpacity,
   type StackBattleVisual,
 } from './combatUnitAnimVisual'
 import { axialNeighborDirs } from '../hex/pathfinding'
@@ -195,7 +201,6 @@ import type { UnitStackView } from '../town/unitStack'
 import {
   activeStack,
   advanceTurn,
-  applyOwnSilenceAfterTurn,
   clearFervorStreak,
   createBattle,
   type SlotStart,
@@ -693,11 +698,6 @@ function stackViewFromCombat(
         stackTownName = still.townFolder
         preferFilename = true
       }
-    } else if (stack.silenced) {
-      const alt = unit?.image_path_alt?.trim()
-      if (alt) {
-        filename = alt
-      }
     }
   }
   return {
@@ -875,6 +875,8 @@ export function CombatScreen({
   const [battleImpacts, setBattleImpacts] = useState<CombatImpactVisual[]>([])
   const [midBattleAppearPaint, setMidBattleAppearPaint] =
     useState<MidBattleAppearPaint | null>(null)
+  const [midBattleDisappearPaint, setMidBattleDisappearPaint] =
+    useState<MidBattleDisappearPaint | null>(null)
   const [battleShapes, setBattleShapes] = useState<CombatShapeVisual[]>([])
   const projectileArtByRowIdRef = useRef<
     Map<number, import('./battleProjectile').BattleProjectileArt | null>
@@ -1091,8 +1093,9 @@ export function CombatScreen({
           polymorphBattleSheetRef.current,
         ) &&
         Boolean(pathAnimSet?.sheets.Move)
-      const pathStartedMs = await beginBattleMovePathVisual({
-        stackId: stack.id,
+      const pathSession = await beginBattleMovePathPresentation({
+        stack,
+        catalog,
         pathFeet,
         settings: moveSettings,
         moveSecPerHex: pathMoveSecPerHex,
@@ -1100,15 +1103,17 @@ export function CombatScreen({
         movePartnerStem: pathAnimSet?.partnerSoundStem ?? null,
         useMoveSheet: pathUseMoveSheet,
         moveFrameCount: pathAnimSet?.sheets.Move?.frames.length ?? 1,
+        idleFrameCount: pathAnimSet?.sheets.Idle?.frames.length ?? 1,
         setStackVisuals: setStackBattleVisuals,
+        isCancelled: () => walkGenRef.current !== gen,
       })
       const endPathVisual = () =>
-        endBattleMovePathVisual({
-          stackId: stack.id,
-          idleFrameCount: pathAnimSet?.sheets.Idle?.frames.length ?? 1,
-          useMoveSheet: pathUseMoveSheet,
-          setStackVisuals: setStackBattleVisuals,
-        })
+        endBattleMovePathPresentation(
+          pathSession,
+          pathFeet,
+          catalog,
+          () => walkGenRef.current !== gen,
+        )
       let waypointIndex = 0
       for (const step of walkSteps) {
         if (walkGenRef.current !== gen) {
@@ -1116,9 +1121,8 @@ export function CombatScreen({
           return
         }
         waypointIndex += 1
-        await awaitBattleMovePathWaypoint(
-          pathStartedMs,
-          pathMoveSecPerHex,
+        await awaitBattleMovePathPresentationWaypoint(
+          pathSession,
           waypointIndex,
           () => walkGenRef.current !== gen,
         )
@@ -2417,8 +2421,7 @@ export function CombatScreen({
       ? { battle: tick.battle, lines: [] as string[] }
       : endStackTurn(tick.battle, stackId, wasteExtraTurn, cat ?? undefined)
     const ended = endedTurn.battle
-    const silenced = applyOwnSilenceAfterTurn(ended, stackId, cat)
-    let next = silenced.battle
+    let next = ended
     const actor = next.stacks.find((row) => row.id === stackId) ?? null
     const fervorLines: string[] = []
     let grantedAnotherAction = false
@@ -2452,7 +2455,6 @@ export function CombatScreen({
       ...extraLines,
       ...tick.lines,
       ...endedTurn.lines,
-      ...(silenced.line ? [silenced.line] : []),
       ...fervorLines,
     ]
     setBattle(next)
@@ -2530,11 +2532,7 @@ export function CombatScreen({
       ? endStackTurn(tick.battle, actor.id, false, cat ?? undefined)
       : { battle: tick.battle, lines: [] as string[] }
     const ended = endedTurn.battle
-    const silenced =
-      cat && actor
-        ? applyOwnSilenceAfterTurn(ended, actor.id, cat)
-        : { battle: ended, line: null as string | null }
-    let next = silenced.battle
+    let next = ended
     const liveActor = actor
       ? next.stacks.find((row) => row.id === actor.id) ?? null
       : null
@@ -2605,14 +2603,14 @@ export function CombatScreen({
       ...resolved.log.lines,
       ...tick.lines,
       ...endedTurn.lines,
-      ...(silenced.line ? [silenced.line] : []),
       ...fervorLines,
     ]
     const appearSlots = resolved.midBattleAppears ?? []
-    const finishAfterAttack = () => {
-      setBattle(next)
-      battleRef.current = next
-      applyOutcomeIfOver(next)
+    const leaveSlots = resolved.midBattleLeaveFields ?? []
+    const commitAfterAttack = (state: CombatBattle) => {
+      setBattle(state)
+      battleRef.current = state
+      applyOutcomeIfOver(state)
       if (lines.length > 0) {
         queueBattleLog({
           lines,
@@ -2621,12 +2619,45 @@ export function CombatScreen({
         return
       }
       if (cat) {
-        const advanced = advanceTurn(next, cat, Math.random, {
+        const advanced = advanceTurn(state, cat, Math.random, {
           tiles: fieldRef.current?.tiles,
           heroes: combatHeroesRef.current,
         })
+        applyOutcomeIfOver(advanced)
         presentRoundAdvance(advanced)
       }
+    }
+    const finishAfterAttack = () => {
+      if (leaveSlots.length > 0 && cat && field) {
+        const gen = walkGenRef.current
+        noteBattleMoving(true, 'battle-leave-field')
+        movingRef.current = true
+        setMoving(true)
+        setBattle(next)
+        battleRef.current = next
+        void (async () => {
+          await runMidBattleDisappearPresentation({
+            catalog: cat,
+            battle: next,
+            slots: leaveSlots,
+            originMs: performance.now(),
+            sheets: unitBattleSheetsRef.current,
+            hexPx: field.hexPx,
+            setPaint: setMidBattleDisappearPaint,
+            isCancelled: () => walkGenRef.current !== gen,
+          })
+          noteBattleMoving(false, 'battle-leave-field-end')
+          movingRef.current = false
+          setMoving(false)
+          let state = next
+          for (const slot of leaveSlots) {
+            state = removeStackLeavesField(state, slot.stackId)
+          }
+          commitAfterAttack(state)
+        })()
+        return
+      }
+      commitAfterAttack(next)
     }
     if (appearSlots.length > 0 && cat && field) {
       setBattle(next)
@@ -4230,8 +4261,9 @@ export function CombatScreen({
           polymorphBattleSheetRef.current,
         ) &&
             Boolean(pathAnimSet?.sheets.Move)
-          const pathStartedMs = await beginBattleMovePathVisual({
-            stackId: stack.id,
+          const pathSession = await beginBattleMovePathPresentation({
+            stack,
+            catalog,
             pathFeet,
             settings: moveSettings,
             moveSecPerHex: pathMoveSecPerHex,
@@ -4239,15 +4271,17 @@ export function CombatScreen({
             movePartnerStem: pathAnimSet?.partnerSoundStem ?? null,
             useMoveSheet: pathUseMoveSheet,
             moveFrameCount: pathAnimSet?.sheets.Move?.frames.length ?? 1,
+            idleFrameCount: pathAnimSet?.sheets.Idle?.frames.length ?? 1,
             setStackVisuals: setStackBattleVisuals,
+            isCancelled: () => walkGenRef.current !== gen,
           })
           const endPathVisual = () =>
-            endBattleMovePathVisual({
-              stackId: stack.id,
-              idleFrameCount: pathAnimSet?.sheets.Idle?.frames.length ?? 1,
-              useMoveSheet: pathUseMoveSheet,
-              setStackVisuals: setStackBattleVisuals,
-            })
+            endBattleMovePathPresentation(
+              pathSession,
+              pathFeet,
+              catalog,
+              () => walkGenRef.current !== gen,
+            )
           let waypointIndex = 0
           for (const step of steps) {
             if (walkGenRef.current !== gen) {
@@ -4255,9 +4289,8 @@ export function CombatScreen({
               return
             }
             waypointIndex += 1
-            await awaitBattleMovePathWaypoint(
-              pathStartedMs,
-              pathMoveSecPerHex,
+            await awaitBattleMovePathPresentationWaypoint(
+              pathSession,
               waypointIndex,
               () => walkGenRef.current !== gen,
             )
@@ -4546,8 +4579,9 @@ export function CombatScreen({
           polymorphBattleSheetRef.current,
         ) &&
             Boolean(pathAnimSet?.sheets.Move)
-          const pathStartedMs = await beginBattleMovePathVisual({
-            stackId: stack.id,
+          const pathSession = await beginBattleMovePathPresentation({
+            stack,
+            catalog,
             pathFeet,
             settings: moveSettings,
             moveSecPerHex: pathMoveSecPerHex,
@@ -4555,15 +4589,17 @@ export function CombatScreen({
             movePartnerStem: pathAnimSet?.partnerSoundStem ?? null,
             useMoveSheet: pathUseMoveSheet,
             moveFrameCount: pathAnimSet?.sheets.Move?.frames.length ?? 1,
+            idleFrameCount: pathAnimSet?.sheets.Idle?.frames.length ?? 1,
             setStackVisuals: setStackBattleVisuals,
+            isCancelled: () => walkGenRef.current !== gen,
           })
           const endPathVisual = () =>
-            endBattleMovePathVisual({
-              stackId: stack.id,
-              idleFrameCount: pathAnimSet?.sheets.Idle?.frames.length ?? 1,
-              useMoveSheet: pathUseMoveSheet,
-              setStackVisuals: setStackBattleVisuals,
-            })
+            endBattleMovePathPresentation(
+              pathSession,
+              pathFeet,
+              catalog,
+              () => walkGenRef.current !== gen,
+            )
           let waypointIndex = 0
           for (const step of steps) {
             if (walkGenRef.current !== gen) {
@@ -4571,9 +4607,8 @@ export function CombatScreen({
               return
             }
             waypointIndex += 1
-            await awaitBattleMovePathWaypoint(
-              pathStartedMs,
-              pathMoveSecPerHex,
+            await awaitBattleMovePathPresentationWaypoint(
+              pathSession,
               waypointIndex,
               () => walkGenRef.current !== gen,
             )
@@ -6615,6 +6650,8 @@ export function CombatScreen({
                         polymorphBattleSheet,
                       ))
                   const appearScheduled = midBattleAppearPaint?.scheduled ?? []
+                  const disappearScheduled =
+                    midBattleDisappearPaint?.scheduled ?? []
                   const hiddenForAppear =
                     appearScheduled.length > 0 &&
                     stackHiddenBeforeAppear(
@@ -6622,6 +6659,30 @@ export function CombatScreen({
                       paintNow,
                       appearScheduled,
                     )
+                  const disappearRow = disappearScheduled.find(
+                    (entry) => entry.stackId === stack.id,
+                  )
+                  const disappearFadeOpacity =
+                    disappearRow &&
+                    catalog &&
+                    stackInDisappearMotion(
+                      stack.id,
+                      paintNow,
+                      disappearScheduled,
+                    )
+                      ? (() => {
+                          const settings = battleAnimSettings(catalog)
+                          const set = unitBattleSheets.get(stack.unitId)
+                          const motion = resolveDisappearPaintTransform(
+                            disappearRow,
+                            disappearScheduled,
+                            paintNow,
+                            set,
+                            settings,
+                          )
+                          return motion?.fadeOpacity ?? null
+                        })()
+                      : null
                   const appearMotion =
                     appearScheduled.length > 0 &&
                     catalog &&
@@ -6711,6 +6772,11 @@ export function CombatScreen({
                         height: box.height,
                         left: box.left,
                         top: box.top,
+                        opacity:
+                          (stackVisual
+                            ? stackBattlePaintOpacity(stackVisual, paintNow)
+                            : 1) *
+                          (disappearFadeOpacity ?? 1),
                         ...appearStyle,
                       }}
                     >
@@ -6749,6 +6815,7 @@ export function CombatScreen({
                           shapes={battleShapes}
                           paintNowMs={paintNow}
                           appearPaint={midBattleAppearPaint}
+                          disappearPaint={midBattleDisappearPaint}
                           stackViews={combatUnitStackViews}
                           sessionHeroes={session.heroes}
                           sheetsPreloadActive={battleSheetPreloadKey > 0}

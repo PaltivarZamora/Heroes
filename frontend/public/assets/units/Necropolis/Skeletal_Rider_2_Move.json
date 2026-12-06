@@ -1,0 +1,946 @@
+{
+  "frames": {
+    "Skeletal_Rider_2_Move_000": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_001": {
+      "frame": {
+        "x": 248,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_002": {
+      "frame": {
+        "x": 496,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_003": {
+      "frame": {
+        "x": 744,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_004": {
+      "frame": {
+        "x": 992,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_005": {
+      "frame": {
+        "x": 1240,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_006": {
+      "frame": {
+        "x": 1488,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_007": {
+      "frame": {
+        "x": 0,
+        "y": 207,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_008": {
+      "frame": {
+        "x": 248,
+        "y": 207,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_009": {
+      "frame": {
+        "x": 496,
+        "y": 207,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_010": {
+      "frame": {
+        "x": 744,
+        "y": 207,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_011": {
+      "frame": {
+        "x": 992,
+        "y": 207,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_012": {
+      "frame": {
+        "x": 1240,
+        "y": 207,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_013": {
+      "frame": {
+        "x": 1488,
+        "y": 207,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_014": {
+      "frame": {
+        "x": 0,
+        "y": 414,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_015": {
+      "frame": {
+        "x": 248,
+        "y": 414,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_016": {
+      "frame": {
+        "x": 496,
+        "y": 414,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_017": {
+      "frame": {
+        "x": 744,
+        "y": 414,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_018": {
+      "frame": {
+        "x": 992,
+        "y": 414,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_019": {
+      "frame": {
+        "x": 1240,
+        "y": 414,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_020": {
+      "frame": {
+        "x": 1488,
+        "y": 414,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_021": {
+      "frame": {
+        "x": 0,
+        "y": 621,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_022": {
+      "frame": {
+        "x": 248,
+        "y": 621,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_023": {
+      "frame": {
+        "x": 496,
+        "y": 621,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_024": {
+      "frame": {
+        "x": 744,
+        "y": 621,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_025": {
+      "frame": {
+        "x": 992,
+        "y": 621,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_026": {
+      "frame": {
+        "x": 1240,
+        "y": 621,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_027": {
+      "frame": {
+        "x": 1488,
+        "y": 621,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_028": {
+      "frame": {
+        "x": 0,
+        "y": 828,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_029": {
+      "frame": {
+        "x": 248,
+        "y": 828,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_030": {
+      "frame": {
+        "x": 496,
+        "y": 828,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_031": {
+      "frame": {
+        "x": 744,
+        "y": 828,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_032": {
+      "frame": {
+        "x": 992,
+        "y": 828,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_033": {
+      "frame": {
+        "x": 1240,
+        "y": 828,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_034": {
+      "frame": {
+        "x": 1488,
+        "y": 828,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_035": {
+      "frame": {
+        "x": 0,
+        "y": 1035,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 78
+    },
+    "Skeletal_Rider_2_Move_Stand": {
+      "frame": {
+        "x": 248,
+        "y": 1035,
+        "w": 248,
+        "h": 207
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 207
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 207
+      },
+      "anchor": {
+        "x": 0.483,
+        "y": 0.9797
+      },
+      "duration": 0
+    }
+  },
+  "meta": {
+    "app": "https://ludo.ai",
+    "image": "Skeletal_Rider_2_Move.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1736,
+      "h": 1242
+    },
+    "scale": "1",
+    "anim": "Move",
+    "loop": true,
+    "foot": {
+      "x": 0.483,
+      "y": 0.9797
+    },
+    "rest_height": 200
+  }
+}

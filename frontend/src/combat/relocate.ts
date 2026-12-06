@@ -70,6 +70,8 @@ export function landableHexes(
         along,
         occupied,
         enterCost,
+        undefined,
+        tiles,
       ),
     )
     .map((tile) => ({ q: tile.q, r: tile.r }))

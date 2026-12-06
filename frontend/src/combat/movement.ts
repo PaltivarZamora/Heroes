@@ -247,7 +247,8 @@ function standFits(
   origin: Axial,
   enterCost: (q: number, r: number) => number | null,
   occupied: ReadonlySet<string>,
-  spec?: FootprintSpec,
+  spec: FootprintSpec | undefined,
+  tiles: readonly CombatTile[],
 ): boolean {
   return footprintFits(
     origin,
@@ -256,20 +257,22 @@ function standFits(
     occupied,
     enterCost,
     spec?.ignore,
+    tiles,
   )
 }
 
 function landFits(
   origin: Axial,
-  tiles: Map<string, CombatTile>,
+  tilesByKey: Map<string, CombatTile>,
   kind: MoveKind,
   occupied: ReadonlySet<string>,
   spec: FootprintSpec | undefined,
+  tileList: readonly CombatTile[],
   passableMoatKeys?: ReadonlySet<string>,
   movementBlockKeys?: ReadonlySet<string>,
 ): boolean {
   const landCost = (q: number, r: number): number | null => {
-    const tile = tiles.get(hexKey(q, r))
+    const tile = tilesByKey.get(hexKey(q, r))
     if (!combatCanLandOn(tile, kind, passableMoatKeys, movementBlockKeys)) {
       return null
     }
@@ -282,6 +285,7 @@ function landFits(
     occupied,
     landCost,
     spec?.ignore,
+    tileList,
   )
 }
 
@@ -359,7 +363,7 @@ export function combatPathSteps(
     if (enterCost(q, r) == null) {
       return false
     }
-    return standFits({ q, r }, enterCost, occupied, spec)
+    return standFits({ q, r }, enterCost, occupied, spec, tiles)
   })
   if (!path || path.length <= 1) {
     return []
@@ -384,7 +388,7 @@ export function combatPathSteps(
       if (mp <= 1e-9) {
         break
       }
-      if (!standFits(hex, enterCost, occupied, spec)) {
+      if (!standFits(hex, enterCost, occupied, spec, tiles)) {
         break
       }
       if (
@@ -394,6 +398,7 @@ export function combatPathSteps(
           kind,
           landingOccupied,
           spec,
+          tiles,
           passableMoatKeys,
           movementBlockKeys,
         )
@@ -406,7 +411,7 @@ export function combatPathSteps(
     if (mp + 1e-9 < cost) {
       break
     }
-    if (!standFits(hex, enterCost, occupied, spec)) {
+    if (!standFits(hex, enterCost, occupied, spec, tiles)) {
       break
     }
     steps.push(hex)
@@ -422,6 +427,7 @@ export function combatPathSteps(
         kind,
         landingOccupied,
         spec,
+        tiles,
         passableMoatKeys,
         movementBlockKeys,
       )
@@ -520,6 +526,7 @@ export function combatReachable(
     enterCost,
     occupied,
     spec,
+    tiles,
     stopOnlyKeys,
   )
   const landingOccupied = landOccupied ?? occupied
@@ -528,7 +535,7 @@ export function combatReachable(
   for (const [key, path] of paths) {
     const steps = path.slice(1)
     // Transit: path occupancy only (tombstones are passable mid-path).
-    if (steps.some((hex) => !standFits(hex, enterCost, occupied, spec))) {
+    if (steps.some((hex) => !standFits(hex, enterCost, occupied, spec, tiles))) {
       continue
     }
     const dest = steps[steps.length - 1]
@@ -540,6 +547,7 @@ export function combatReachable(
         kind,
         landingOccupied,
         spec,
+        tiles,
         passableMoatKeys,
         movementBlockKeys,
       )
@@ -597,13 +605,14 @@ export function combatBlinkReachable(
         kind,
         landingOccupied,
         spec,
+        tiles,
         passableMoatKeys,
         movementBlockKeys,
       )
     ) {
       continue
     }
-    if (!standFits(dest, enterCost, landingOccupied, spec)) {
+    if (!standFits(dest, enterCost, landingOccupied, spec, tiles)) {
       continue
     }
     out.set(key, [dest])
@@ -621,6 +630,7 @@ function footprintReachableWithin(
   enterCost: (q: number, r: number) => number | null,
   occupied: ReadonlySet<string>,
   spec: FootprintSpec | undefined,
+  tiles: readonly CombatTile[],
   stopOnly?: ReadonlySet<string>,
 ): Map<string, Axial[]> {
   const startKey = hexKey(from.q, from.r)
@@ -654,7 +664,7 @@ function footprintReachableWithin(
       if (occupied.has(nextKey) && nextKey !== startKey) {
         continue
       }
-      if (!standFits(next, enterCost, occupied, spec)) {
+      if (!standFits(next, enterCost, occupied, spec, tiles)) {
         continue
       }
       const cost = enterCost(next.q, next.r)
