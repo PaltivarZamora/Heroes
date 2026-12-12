@@ -80,20 +80,22 @@ export type StackBattleVisual = {
 export function stackBattlePaintOpacity(
   visual: StackBattleVisual | undefined,
   nowMs: number,
+  vanishFactor = 1,
 ): number {
   const bf = visual?.blinkFade
   if (!bf) {
-    return 1
+    return vanishFactor
   }
   if (bf.phase === 'hidden') {
     return 0
   }
   const durMs = bf.fadeSec * 1000
   if (durMs <= 0) {
-    return bf.phase === 'out' ? 0 : 1
+    return (bf.phase === 'out' ? 0 : 1) * vanishFactor
   }
   const t = Math.min(1, Math.max(0, (nowMs - bf.phaseStartedMs) / durMs))
-  return bf.phase === 'out' ? 1 - t : t
+  const blink = bf.phase === 'out' ? 1 - t : t
+  return blink * vanishFactor
 }
 
 export type CombatProjectileVisual = {

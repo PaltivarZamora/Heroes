@@ -161,9 +161,15 @@ import {
   type CombatImpactVisual,
   type CombatProjectileVisual,
   type CombatShapeVisual,
-  stackBattlePaintOpacity,
   type StackBattleVisual,
 } from './combatUnitAnimVisual'
+import {
+  awaitVanishPaintPresentation,
+  CombatVanishPaintController,
+  activeStackVanishUnfadeId,
+  syncVanishPaintForBattle,
+  vanishVisibilityChanged,
+} from './combatVanishPaint'
 import { axialNeighborDirs } from '../hex/pathfinding'
 import { ARMY_STACK_SLOTS, type Hero } from '../session/types'
 import { getSession, subscribe, updateSession } from '../session/store'
@@ -895,6 +901,10 @@ export function CombatScreen({
   const [battleSheetPreloadKey, setBattleSheetPreloadKey] = useState(0)
   const [battleFieldPaintReady, setBattleFieldPaintReady] = useState(false)
   const battlePaintNowRef = useRef(performance.now())
+  const vanishPaintRef = useRef(new CombatVanishPaintController())
+  const vanishPaintSnapPreloadKeyRef = useRef(0)
+  const battleSheetPreloadKeyRef = useRef(battleSheetPreloadKey)
+  battleSheetPreloadKeyRef.current = battleSheetPreloadKey
   const [, battlePaintTick] = useState(0)
   void battlePaintTick
   const [hoverTarget, setHoverTarget] = useState<CombatHover | null>(null)
@@ -1905,6 +1915,7 @@ export function CombatScreen({
   }
 
   const presentRoundAdvance = (advanced: CombatBattle) => {
+    const before = battleRef.current
     appendRoundMarkerIfNew(advanced)
     const groups = [
       {
@@ -1919,16 +1930,50 @@ export function CombatScreen({
     if (groups.length > 0) {
       setHitFlash({ n: Date.now(), groups })
     }
-    setBattle(advanced)
-    if (advanced.roundLog && advanced.roundLog.length > 0) {
-      queueBattleLogRef.current({ lines: advanced.roundLog, holdTurn: true })
-      setBattle({
-        ...advanced,
-        roundLog: [],
-        roundHitKeys: undefined,
-        roundHealKeys: undefined,
-      })
-    }
+    void (async () => {
+      const cat = catalogRef.current
+      const unfadeId =
+        cat != null ? activeStackVanishUnfadeId(before, advanced, cat) : null
+      if (unfadeId) {
+        noteBattleMoving(true, 'vanish-unfade')
+        movingRef.current = true
+        setMoving(true)
+      }
+      setBattle(advanced)
+      battleRef.current = advanced
+      if (cat) {
+        vanishPaintRef.current.syncStacks(
+          advanced.stacks,
+          cat,
+          performance.now(),
+        )
+      }
+      if (unfadeId && cat) {
+        await awaitVanishPaintPresentation(
+          vanishPaintRef.current,
+          [unfadeId],
+          cat,
+        )
+        movingRef.current = false
+        setMoving(false)
+        noteBattleMoving(false, 'vanish-unfade-end')
+      }
+      if (advanced.roundLog && advanced.roundLog.length > 0) {
+        queueBattleLogRef.current({ lines: advanced.roundLog, holdTurn: true })
+        setBattle({
+          ...advanced,
+          roundLog: [],
+          roundHitKeys: undefined,
+          roundHealKeys: undefined,
+        })
+        battleRef.current = {
+          ...advanced,
+          roundLog: [],
+          roundHitKeys: undefined,
+          roundHealKeys: undefined,
+        }
+      }
+    })()
   }
 
   const dismissLog = () => {
@@ -2396,10 +2441,10 @@ export function CombatScreen({
     )
   }
 
-  presentTurnEndRef.current = (
-    current,
-    stackId,
-    extraLines,
+  const runPresentTurnEnd = async (
+    current: CombatBattle,
+    stackId: string,
+    extraLines: string[],
     alreadyActed = false,
     advanceIfSilent = false,
     wasteExtraTurn = false,
@@ -2410,6 +2455,8 @@ export function CombatScreen({
     if (!cat) {
       return
     }
+    const beforeStack =
+      current.stacks.find((row) => row.id === stackId) ?? null
     const tick = skipStandingHazards
       ? {
           battle: current,
@@ -2457,8 +2504,24 @@ export function CombatScreen({
       ...endedTurn.lines,
       ...fervorLines,
     ]
+    const afterStack = next.stacks.find((row) => row.id === stackId) ?? null
     setBattle(next)
     battleRef.current = next
+    const nowMs = performance.now()
+    vanishPaintRef.current.syncStacks(next.stacks, cat, nowMs)
+    if (vanishVisibilityChanged(beforeStack, afterStack, cat)) {
+      noteBattleMoving(true, 'vanish-fade')
+      movingRef.current = true
+      setMoving(true)
+      await awaitVanishPaintPresentation(
+        vanishPaintRef.current,
+        [stackId],
+        cat,
+      )
+      movingRef.current = false
+      setMoving(false)
+      noteBattleMoving(false, 'vanish-fade-end')
+    }
     applyOutcomeIfOver(next)
     if (lines.length > 0) {
       queueBattleLog({
@@ -2475,6 +2538,26 @@ export function CombatScreen({
       applyOutcomeIfOver(advanced)
       presentRoundAdvance(advanced)
     }
+  }
+
+  presentTurnEndRef.current = (
+    current,
+    stackId,
+    extraLines,
+    alreadyActed = false,
+    advanceIfSilent = false,
+    wasteExtraTurn = false,
+    skipStandingHazards = false,
+  ) => {
+    void runPresentTurnEnd(
+      current,
+      stackId,
+      extraLines,
+      alreadyActed,
+      advanceIfSilent,
+      wasteExtraTurn,
+      skipStandingHazards,
+    )
   }
 
   const syncPresentAttackStrike = (
@@ -2532,6 +2615,9 @@ export function CombatScreen({
       ? endStackTurn(tick.battle, actor.id, false, cat ?? undefined)
       : { battle: tick.battle, lines: [] as string[] }
     const ended = endedTurn.battle
+    const beforeEndTurnStack = actor
+      ? tick.battle.stacks.find((row) => row.id === actor.id) ?? null
+      : null
     let next = ended
     const liveActor = actor
       ? next.stacks.find((row) => row.id === actor.id) ?? null
@@ -2607,9 +2693,30 @@ export function CombatScreen({
     ]
     const appearSlots = resolved.midBattleAppears ?? []
     const leaveSlots = resolved.midBattleLeaveFields ?? []
-    const commitAfterAttack = (state: CombatBattle) => {
+    const commitAfterAttack = async (state: CombatBattle) => {
       setBattle(state)
       battleRef.current = state
+      if (cat) {
+        const nowMs = performance.now()
+        vanishPaintRef.current.syncStacks(state.stacks, cat, nowMs)
+        if (actor && beforeEndTurnStack) {
+          const afterStack =
+            state.stacks.find((row) => row.id === actor.id) ?? null
+          if (vanishVisibilityChanged(beforeEndTurnStack, afterStack, cat)) {
+            noteBattleMoving(true, 'vanish-fade')
+            movingRef.current = true
+            setMoving(true)
+            await awaitVanishPaintPresentation(
+              vanishPaintRef.current,
+              [actor.id],
+              cat,
+            )
+            movingRef.current = false
+            setMoving(false)
+            noteBattleMoving(false, 'vanish-fade-end')
+          }
+        }
+      }
       applyOutcomeIfOver(state)
       if (lines.length > 0) {
         queueBattleLog({
@@ -2653,11 +2760,11 @@ export function CombatScreen({
           for (const slot of leaveSlots) {
             state = removeStackLeavesField(state, slot.stackId)
           }
-          commitAfterAttack(state)
+          await commitAfterAttack(state)
         })()
         return
       }
-      commitAfterAttack(next)
+      void commitAfterAttack(next)
     }
     if (appearSlots.length > 0 && cat && field) {
       setBattle(next)
@@ -3250,13 +3357,52 @@ export function CombatScreen({
     }
     let raf = 0
     const loop = () => {
-      battlePaintNowRef.current = performance.now()
+      const now = performance.now()
+      battlePaintNowRef.current = now
+      const liveBattle = battleRef.current
+      const cat = catalogRef.current
+      if (
+        liveBattle &&
+        cat &&
+        battleSheetPreloadKeyRef.current > 0 &&
+        !summary
+      ) {
+        syncVanishPaintForBattle(
+          vanishPaintRef.current,
+          liveBattle.stacks,
+          cat,
+          now,
+        )
+      }
       battlePaintTick((n) => (n + 1) % 1_000_000)
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
   }, [battle, summary])
+
+  useEffect(() => {
+    if (!battle || !catalog || battleSheetPreloadKey === 0) {
+      vanishPaintRef.current.clear()
+      vanishPaintSnapPreloadKeyRef.current = 0
+      return
+    }
+    if (vanishPaintSnapPreloadKeyRef.current !== battleSheetPreloadKey) {
+      vanishPaintSnapPreloadKeyRef.current = battleSheetPreloadKey
+      vanishPaintRef.current.snapAllStacks(battle.stacks, catalog)
+    }
+  }, [battle, catalog, battleSheetPreloadKey])
+
+  useEffect(() => {
+    if (!battle || !catalog || battleSheetPreloadKey === 0) {
+      return
+    }
+    vanishPaintRef.current.syncStacks(
+      battle.stacks,
+      catalog,
+      performance.now(),
+    )
+  }, [battle, catalog, battleSheetPreloadKey, polymorphStacksKey])
 
   useEffect(() => {
     setBattleAnimLogSink((line) => {
@@ -6772,11 +6918,7 @@ export function CombatScreen({
                         height: box.height,
                         left: box.left,
                         top: box.top,
-                        opacity:
-                          (stackVisual
-                            ? stackBattlePaintOpacity(stackVisual, paintNow)
-                            : 1) *
-                          (disappearFadeOpacity ?? 1),
+                        opacity: disappearFadeOpacity ?? 1,
                         ...appearStyle,
                       }}
                     >
@@ -6819,6 +6961,7 @@ export function CombatScreen({
                           stackViews={combatUnitStackViews}
                           sessionHeroes={session.heroes}
                           sheetsPreloadActive={battleSheetPreloadKey > 0}
+                          vanishPaint={vanishPaintRef.current}
                         />
                       ) : null}
                       {catalog ? (

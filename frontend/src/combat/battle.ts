@@ -17,7 +17,10 @@ import {
   snapshotActiveTurnStartHex,
   snapshotTurnStartHex,
 } from './retreatAfterAttack'
-import { tryVanishOnMoveNoAttack } from './vanishOnMove'
+import {
+  expireVanishUntilOwnNextTurnAtTurnStart,
+  tryVanishOnMoveNoAttack,
+} from './vanishOnMove'
 import { applyStackHeal } from './attack'
 import type { CombatHeroes } from './attack'
 import type { FootprintCode } from './footprint'
@@ -735,22 +738,6 @@ export function isHeroStack(
   return stack != null && Boolean(stack.heroId)
 }
 
-type CombatStackPersisted = CombatStack & { autoSplitBornRound?: number }
-
-/** Load/save: read legacy autoSplitBornRound once, then use appearedRound only. */
-export function normalizeCombatStackFromSave(
-  stack: CombatStackPersisted,
-): CombatStack {
-  const { autoSplitBornRound, ...rest } = stack
-  if (rest.appearedRound != null) {
-    return rest
-  }
-  if (autoSplitBornRound != null) {
-    return { ...rest, appearedRound: autoSplitBornRound }
-  }
-  return rest
-}
-
 export function noteUnitDeaths(
   battle: CombatBattle,
   unitId: number,
@@ -1440,9 +1427,14 @@ export function startRound(
   opts?: { skipDurationTicks?: boolean },
 ): CombatBattle {
   const skipTicks = opts?.skipDurationTicks === true
-  const stacksIn = battle.stacks.map((row) =>
-    normalizeCombatStackFromSave(row),
-  )
+  const stacksIn = battle.stacks.map((row) => {
+    const legacy = row as CombatStack & { autoSplitBornRound?: number }
+    const { autoSplitBornRound, ...rest } = legacy
+    if (rest.appearedRound != null || autoSplitBornRound == null) {
+      return rest
+    }
+    return { ...rest, appearedRound: autoSplitBornRound }
+  })
   const ticked = skipTicks
     ? { stacks: stacksIn, lines: [] as string[] }
     : tickRoundConditions(stacksIn, catalog, random)
@@ -1471,13 +1463,28 @@ export function startRound(
       )
       .filter((row) => row.roundsLeft == null || row.roundsLeft > 0)
   }
+  const firstId = order[0]
+  const turnStartVanish = firstId
+    ? expireVanishUntilOwnNextTurnAtTurnStart(
+        {
+          ...battle,
+          round: newRound,
+          stacks,
+          order,
+          activeIndex: 0,
+        },
+        firstId,
+        catalog,
+      )
+    : { battle: { ...battle, round: newRound, stacks, order, activeIndex: 0 }, lines: [] as string[] }
+  const roundLog = [...ticked.lines, ...turnStartVanish.lines]
   return snapshotActiveTurnStartHex({
-    ...battle,
+    ...turnStartVanish.battle,
     round: newRound,
-    stacks,
+    stacks: turnStartVanish.battle.stacks,
     order,
     activeIndex: 0,
-    roundLog: ticked.lines,
+    roundLog,
     groundEffects,
     roundUnitDeaths: {},
   })
@@ -1554,10 +1561,14 @@ export function advanceTurn(
       heroes: opts?.heroes,
     })
   }
+  const stackId = battle.order[next]
+  const turnStartVanish = stackId
+    ? expireVanishUntilOwnNextTurnAtTurnStart(battle, stackId, catalog)
+    : { battle, lines: [] as string[] }
   return snapshotActiveTurnStartHex({
-    ...battle,
+    ...turnStartVanish.battle,
     activeIndex: next,
-    roundLog: [],
+    roundLog: turnStartVanish.lines,
   })
 }
 

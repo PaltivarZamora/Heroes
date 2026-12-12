@@ -23,6 +23,11 @@ import {
   type StackBattleVisual,
 } from './combatUnitAnimVisual'
 import {
+  type CombatVanishPaintController,
+  stackUnitArtVanishFactor,
+  syncVanishPaintForBattle,
+} from './combatVanishPaint'
+import {
   CombatBattleImpactEffect,
   CombatBattleProjectile,
   CombatBattleShapeVisual,
@@ -123,6 +128,7 @@ type LayerProps = {
   stackViews?: Record<string, UnitStackView>
   sessionHeroes?: Hero[]
   sheetsPreloadActive?: boolean
+  vanishPaint?: CombatVanishPaintController | null
 }
 
 function resolveBattleUnitFlipX(
@@ -413,6 +419,7 @@ export function CombatBattleAnimLayer({
   stackViews = {},
   sessionHeroes = [],
   sheetsPreloadActive = false,
+  vanishPaint = null,
 }: LayerProps & {
   projectiles: CombatProjectileVisual[]
   impacts?: CombatImpactVisual[]
@@ -421,6 +428,9 @@ export function CombatBattleAnimLayer({
   const settings = settingsProp ?? battleAnimSettings(catalog)
   const idleSettings = battleIdleSettings(catalog)
   const now = paintNowMs
+  if (vanishPaint) {
+    syncVanishPaintForBattle(vanishPaint, battle.stacks, catalog, now)
+  }
   const nodes: ReactNode[] = []
   const paintStacks = resolveLivingStacksPaintOrder(
     battle.stacks,
@@ -436,7 +446,19 @@ export function CombatBattleAnimLayer({
     disappearPaint?.scheduled ?? []
   for (const stack of paintStacks) {
     const stackVisualEarly = stackVisuals[stack.id]
-    let paintOpacity = stackBattlePaintOpacity(stackVisualEarly, now)
+    const vanishFactor = stackUnitArtVanishFactor(
+      stack,
+      stackVisualEarly?.kind,
+      stackVisualEarly?.corpseBody,
+      catalog,
+      vanishPaint,
+      now,
+    )
+    let paintOpacity = stackBattlePaintOpacity(
+      stackVisualEarly,
+      now,
+      vanishFactor,
+    )
     const disappearRow = disappearScheduled.find(
       (row) => row.stackId === stack.id,
     )

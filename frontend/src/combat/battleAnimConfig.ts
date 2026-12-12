@@ -13,6 +13,8 @@ import { appendBattleAnimCombatLog } from './battleAnimLogBridge'
 import type { UnitRow } from '../town/catalog'
 
 export const BLINK_FADE_SEC_KEY = 'blink_fade_sec'
+export const VANISH_ALPHA_PCT_KEY = 'vanish_alpha_pct'
+export const VANISH_FADE_SEC_KEY = 'vanish_fade_sec'
 
 const BATTLE_IDLE_FPS_KEY = 'battle_idle_fps'
 const BATTLE_MOVE_FPS_KEY = 'battle_move_fps'
@@ -176,6 +178,33 @@ export function blinkFadeSec(
     )
   }
   return v
+}
+
+export type VanishPaintConfig = {
+  alphaPct: number
+  fadeSec: number
+}
+
+const VANISH_CONFIG_WARN_KEY = 'vanish_paint_config'
+
+/** Vanish half-fade; null after one dev warn — stacks draw at full opacity. */
+export function vanishPaintConfig(
+  catalog: ReferenceCatalog | null | undefined,
+): VanishPaintConfig | null {
+  const alphaPct = nonNegativeAnimConfig(catalog, VANISH_ALPHA_PCT_KEY)
+  const fadeSec = positiveAnimConfig(catalog, VANISH_FADE_SEC_KEY)
+  const alphaOk =
+    alphaPct != null && alphaPct <= 100 && Number.isFinite(alphaPct)
+  if (alphaOk && fadeSec != null) {
+    return { alphaPct, fadeSec }
+  }
+  if (!warnedKeys.has(VANISH_CONFIG_WARN_KEY)) {
+    warnedKeys.add(VANISH_CONFIG_WARN_KEY)
+    appendBattleAnimCombatLog(
+      `[Dev] [anim_config] ${VANISH_ALPHA_PCT_KEY} and/or ${VANISH_FADE_SEC_KEY} missing or invalid — Vanish stacks draw at full opacity.`,
+    )
+  }
+  return null
 }
 
 /** Battlefield move slide timing for one stack (unit override or global anim_config). */

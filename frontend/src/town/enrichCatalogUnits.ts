@@ -100,17 +100,12 @@ export function enrichCatalogUnits(catalog: ReferenceCatalog): void {
       unit,
       unit.blocks_los === true,
     )
-    let image_path = unit.image_path
-    if (unitHasNamedTag(catalog, unit, 'unstable_rift')) {
-      image_path = image_path ?? 'Unstable_Rift_1_Stand.png'
-    }
     return {
       ...unit,
       retaliation,
       abilities,
       max_range,
       blocks_los,
-      image_path,
     }
   })
   for (const unit of catalog.unit) {

@@ -1071,7 +1071,19 @@ export function applySummonFromStats(
     }
 
     if (isRandomPlacementSummon(stats)) {
-      const count = Math.max(1, Math.floor(asFinite(stats.summon_count) ?? 1))
+      const rawCount = asFinite(stats.summon_count)
+      if (rawCount == null || rawCount <= 0) {
+        logConfigOnce(
+          `ability:summon_count:${ability.id}`,
+          `[${ability.name}] ability stats.summon_count missing or invalid — summons none`,
+        )
+        return {
+          battle,
+          lines: [`${ability.name} raised 0.`],
+          flashes: [],
+        }
+      }
+      const count = Math.max(1, Math.floor(rawCount))
       const schedule = asIntList(stats.bolt_schedule)
       const extras: Partial<CombatStack> = {
         spawnedRound: battle.round,

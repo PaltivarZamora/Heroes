@@ -107,6 +107,10 @@ export function projectileRowFitsAttack(
   if (attackShape === 'aoe' && maxRange > 1) {
     return true
   }
+  const ranged = (unit?.min_range ?? 0) >= 1
+  if (ranged && (attackShape === 'single' || attackShape === 'cleave')) {
+    return true
+  }
   if (maxRange > 1) {
     return !SHAPE_VISUAL_SHAPES.has(attackShape)
   }

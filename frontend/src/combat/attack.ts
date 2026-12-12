@@ -4745,6 +4745,9 @@ export function resolveAttack(
   nextBattle = riftShot.battle
   if (riftShot.leave) {
     midBattleLeaveFields = [riftShot.leave]
+    const riftName =
+      unitById(catalog, riftShot.leave.unitId)?.name ?? 'Unit'
+    lines.push(`${riftName} dissipates.`)
   }
   nextBattle = syncTombstonesFromWipes(battleForTombstones, nextBattle, catalog)
   return {

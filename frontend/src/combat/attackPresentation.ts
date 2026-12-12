@@ -874,9 +874,19 @@ export async function runAttackBeatPresentation(opts: {
 
     const flightPlans: TargetFlightPlan[] = []
     let rangedAoePlan: TargetFlightPlan | null = null
+    const cleaveRangedFlight =
+      attackShape === 'cleave' &&
+      catalogPerTargetFlight &&
+      strikerUnit != null &&
+      (strikerUnit.min_range ?? 0) >= 1
 
     if (legacyPerTargetRanged || catalogPerTargetFlight) {
-      for (const targetId of exchange.targetIds) {
+      const flightTargetIds = cleaveRangedFlight
+        ? primaryTargetId
+          ? [primaryTargetId]
+          : []
+        : exchange.targetIds
+      for (const targetId of flightTargetIds) {
         const before = stackRow(exchange.beforeStacks, targetId)
         if (!before) {
           continue
@@ -1636,6 +1646,8 @@ export async function runAttackBeatPresentation(opts: {
         defenderHitWaits.push(aoeWait)
       }
     } else if (!beamVisual && !chargeVisual) {
+      const primaryFlightPlan =
+        flightPlans.length > 0 ? flightPlans[0]! : null
       for (const targetId of exchange.targetIds) {
         const before = stackRow(exchange.beforeStacks, targetId)
         const plan = flightPlans.find((row) => row.targetId === targetId) ?? null
@@ -1649,6 +1661,10 @@ export async function runAttackBeatPresentation(opts: {
         } else if (plan) {
           delayMs = plan.travelMs
           impactPlan = plan
+        } else if (cleaveRangedFlight && primaryFlightPlan) {
+          delayMs = primaryFlightPlan.travelMs
+          impactPlan = null
+          playImpact = false
         }
 
         const reaction = runTargetReaction({

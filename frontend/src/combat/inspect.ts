@@ -174,7 +174,13 @@ export function inspectConditions(
     .sort(([a], [b]) => Number(a) - Number(b))
     .map(([id, remaining]) => {
       const extra = stack.conditionExtra?.[Number(id)]
-      const unit = extra?.hitTick ? 'hit' : extra?.roundTick ? 'round' : 'turn'
+      const unit = extra?.hitTick
+        ? 'hit'
+        : extra?.roundTick
+          ? 'round'
+          : extra?.untilOwnNextTurn
+            ? 'activation'
+            : 'turn'
       return {
         name: conditionName(catalog, Number(id)),
         remaining:

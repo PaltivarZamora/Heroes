@@ -84,8 +84,6 @@ export type UnitRow = {
   tier: number | null
   cost: CostMap | null
   image_path: string | null
-  /** Optional alternate portrait filename. Null = unused. */
-  image_path_alt: string | null
   /**
    * Battlefield footprint shape code (`1x1` | `1x2` | `2x1` | `2x2` | `3x2` | `3x3`).
    * Null / missing → `1x1`.
@@ -397,7 +395,7 @@ export type UnitCombatAbilities = {
   trapFuseRounds: number | null
   /** Start of own turn: heal front creature by this % of missing HP (100 = full). */
   regenPct: number | null
-  /** After moving without attacking this turn: gain Vanish for 1 round. */
+  /** After moving without attacking this turn: gain Vanish until this stack's next turn. */
   vanishOnMoveNoAttack: boolean
   /** After own attack + retaliation: snap back to turn-start hex. */
   retreatAfterAttack: boolean
@@ -2691,12 +2689,17 @@ function fillDesignedAbilities(
           '[Unstable Rift] ability stats.bolt_schedule missing or invalid — rifts spawn with no shots',
         )
       }
+      if (asFiniteNumber(rest.summon_count) == null) {
+        logConfigOnce(
+          'ability:unstable-rift:summon_count',
+          '[Unstable Rift] ability stats.summon_count missing — summons none until set in data',
+        )
+      }
       return {
         ...row,
         ability_type_id: row.ability_type_id ?? summonType,
         stats: {
           ...rest,
-          summon_count: 3,
           persists_on_summon: false,
         },
       }
@@ -4923,7 +4926,6 @@ export async function fetchCatalog(): Promise<ReferenceCatalog> {
       abilities?: unknown
       tags?: unknown
       blocks_los?: unknown
-      image_path_alt?: unknown
       class_id?: unknown
       tier?: unknown
       town_id?: unknown
@@ -4936,8 +4938,6 @@ export async function fetchCatalog(): Promise<ReferenceCatalog> {
       appear_effect?: unknown
     }
     const image = typeof row.image_path === 'string' ? row.image_path.trim() : ''
-    const imageAlt =
-      typeof extra.image_path_alt === 'string' ? extra.image_path_alt.trim() : ''
     const footprint = parseFootprintCode(
       extra.footprint ?? extra.hex_size ?? '1x1',
     )
@@ -5006,7 +5006,6 @@ export async function fetchCatalog(): Promise<ReferenceCatalog> {
       ...row,
       cost: asCost(row.cost),
       image_path: image || null,
-      image_path_alt: imageAlt || null,
       footprint,
       speed:
         extra.speed == null || extra.speed === ''

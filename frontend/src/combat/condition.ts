@@ -44,6 +44,8 @@ export const SLOW_SPEED_REDUCTION_PCT = 33
 
 export type ConditionExtra = {
   roundTick?: boolean
+  /** Vanish from vanish_on_move_no_attack: cleared when this stack's turn begins. */
+  untilOwnNextTurn?: boolean
   /** Decrement duration once per hit taken (Taunt), not per round. */
   hitTick?: boolean
   breaksOnDamage?: boolean
