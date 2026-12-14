@@ -142,6 +142,8 @@ export type ProjectileRow = {
   /** `flight` (default) or `shape` area overlay. */
   kind: string
   scale_pct: number
+  /** Flight impact height % of hex; null → anim_config.impact_scale_pct. */
+  impact_scale_pct: number | null
   start_offset_pct: number
   end_offset_pct: number
   height_pct: number
@@ -233,7 +235,7 @@ export type UnitCombatAbilities = {
   groundEffectId: number | null
   /** Fire (and similar): take zero damage from Fire entry/turn-start. */
   immuneToFire: boolean
-  /** Storm / Lightning: take zero damage from Storm entry/turn-start. */
+  /** Storm ground effect (id 7): zero entry/turn-start damage. */
   immuneToLightning: boolean
   /**
    * When true with leaves_ground_effect_on_move: paint every entered hex
@@ -5076,6 +5078,13 @@ export async function fetchCatalog(): Promise<ReferenceCatalog> {
         id: asInt(rec.id),
         name,
         scale_pct: asInt(rec.scale_pct),
+        impact_scale_pct: (() => {
+          if (rec.impact_scale_pct == null || rec.impact_scale_pct === '') {
+            return null
+          }
+          const n = Number(rec.impact_scale_pct)
+          return Number.isFinite(n) ? n : null
+        })(),
         start_offset_pct: Number(rec.start_offset_pct) || 0,
         end_offset_pct: Number(rec.end_offset_pct) || 0,
         height_pct: Number(rec.height_pct) || 0,

@@ -10,11 +10,12 @@ import {
 import { isFootprintCode, type FootprintCode } from './footprint'
 import { appendLogEntry, logViewPlayerId } from '../session/gameLog'
 import { appendBattleAnimCombatLog } from './battleAnimLogBridge'
-import type { UnitRow } from '../town/catalog'
+import type { ProjectileRow, UnitRow } from '../town/catalog'
 
 export const BLINK_FADE_SEC_KEY = 'blink_fade_sec'
 export const VANISH_ALPHA_PCT_KEY = 'vanish_alpha_pct'
 export const VANISH_FADE_SEC_KEY = 'vanish_fade_sec'
+export const IMPACT_SCALE_PCT_KEY = 'impact_scale_pct'
 
 const BATTLE_IDLE_FPS_KEY = 'battle_idle_fps'
 const BATTLE_MOVE_FPS_KEY = 'battle_move_fps'
@@ -205,6 +206,35 @@ export function vanishPaintConfig(
     )
   }
   return null
+}
+
+const FLIGHT_IMPACT_SCALE_WARN_KEY = 'flight_impact_scale_pct'
+
+/** Flight impact display height (px); null after one warn — no impact drawn. */
+export function flightImpactDisplayHeightPx(
+  row: ProjectileRow | null | undefined,
+  catalog: ReferenceCatalog | null | undefined,
+  hexPx: number,
+): number | null {
+  if (!row) {
+    return null
+  }
+  let pct: number | null = null
+  if (row.impact_scale_pct != null && Number.isFinite(row.impact_scale_pct)) {
+    pct = row.impact_scale_pct
+  } else {
+    pct = nonNegativeAnimConfig(catalog, IMPACT_SCALE_PCT_KEY)
+    if (pct == null) {
+      if (!warnedKeys.has(FLIGHT_IMPACT_SCALE_WARN_KEY)) {
+        warnedKeys.add(FLIGHT_IMPACT_SCALE_WARN_KEY)
+        appendBattleAnimCombatLog(
+          `[Dev] [anim_config] ${IMPACT_SCALE_PCT_KEY} missing or invalid — flight impacts are not drawn.`,
+        )
+      }
+      return null
+    }
+  }
+  return Math.max(4, (pct / 100) * hexPx)
 }
 
 /** Battlefield move slide timing for one stack (unit override or global anim_config). */

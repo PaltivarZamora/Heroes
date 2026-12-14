@@ -1,0 +1,38 @@
+{
+ "frames": {
+  "Glaive_Reach_000": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 720,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 720,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 720,
+    "h": 90
+   },
+   "anchor": {
+    "x": 1.0,
+    "y": 0.5
+   }
+  }
+ },
+ "meta": {
+  "image": "Glaive_Reach.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 720,
+   "h": 90
+  },
+  "scale": "1",
+  "loop": false
+ }
+}

@@ -4,7 +4,7 @@ import {
   optionalImageUrlReachable,
 } from '../assets/devAssetResponse'
 import type { ProjectileRow, ReferenceCatalog } from '../town/catalog'
-import { unitById } from '../town/catalog'
+import { unitById, unitSpriteScalePct } from '../town/catalog'
 import { basicPartnerForAdvanced } from '../town/unitUpgrade'
 import { appendBattleAnimCombatLog } from './battleAnimLogBridge'
 import type { BattleUnitFrame } from './battleUnitSheet'
@@ -14,7 +14,12 @@ import {
 } from './actionOrigin'
 import type { Axial } from '../hex/hero'
 import type { CombatStack } from './battle'
-import { stackArtBoxFoot, stackArtBox } from './combatStackArtBox'
+import {
+  combatBattleUnitTargetRestHeight,
+  stackArtBoxFoot,
+  stackArtBox,
+} from './combatStackArtBox'
+import type { BattleAnimSettings } from './battleAnimConfig'
 import { combatStackFootprint } from './movement'
 
 export const PROJECTILE_ASSET_DIR = '/assets/projectiles'
@@ -423,6 +428,47 @@ function hexCenter(
   return anchors.find((row) => row.q === q && row.r === r) ?? null
 }
 
+function isFlightProjectileKind(row: ProjectileRow | null | undefined): boolean {
+  if (!row) {
+    return true
+  }
+  const k = (row.kind ?? 'flight').trim().toLowerCase()
+  return k === 'flight'
+}
+
+/** Target mid-body Y: foot minus half combat rest body height. */
+export function combatTargetMidBodyY(
+  target: CombatStack,
+  catalog: ReferenceCatalog,
+  anchors: HexAnchor[],
+  hexPx: number,
+  footOffsetPct: number,
+  settings: BattleAnimSettings,
+): number {
+  const anchor = anchors.find(
+    (row) => row.q === target.q && row.r === target.r,
+  )
+  if (!anchor) {
+    return 0
+  }
+  const box = stackArtBox(
+    anchor,
+    hexPx,
+    combatStackFootprint(target, catalog),
+    target.side,
+  )
+  const foot = stackArtBoxFoot(box, hexPx, footOffsetPct)
+  const unit = unitById(catalog, target.unitId)
+  const bodyH =
+    combatBattleUnitTargetRestHeight(
+      box.height,
+      hexPx,
+      settings.spriteScalePct,
+    ) *
+    (unitSpriteScalePct(unit) / 100)
+  return foot.footY - bodyH / 2
+}
+
 type FlightShotOpts = {
   striker: CombatStack
   target: CombatStack
@@ -533,7 +579,7 @@ export function computeProjectileFlightStart(
 }
 
 export function computeProjectileFlightEndpoints(
-  opts: FlightShotOpts & { row: ProjectileRow },
+  opts: FlightShotOpts & { row: ProjectileRow; settings: BattleAnimSettings },
 ): {
   fromX: number
   fromY: number
@@ -545,13 +591,20 @@ export function computeProjectileFlightEndpoints(
     return null
   }
   const start = flightStartFromGeometry(geom, opts.row, opts.hexPx)
-  const endAlong = geom.half - (opts.row.end_offset_pct / 100) * opts.hexPx
-  const lift = (opts.row.height_pct / 100) * opts.hexPx
+  const toX = geom.targetCenter.x
+  const toY = combatTargetMidBodyY(
+    opts.target,
+    opts.catalog,
+    opts.anchors,
+    opts.hexPx,
+    opts.footOffsetPct,
+    opts.settings,
+  )
   return {
     fromX: start.x,
     fromY: start.y,
-    toX: geom.targetCenter.x - geom.ux * endAlong,
-    toY: geom.targetFootY - geom.uy * endAlong - lift,
+    toX,
+    toY,
   }
 }
 
@@ -605,12 +658,15 @@ export function computeProjectileFlightToHex(opts: {
   const row = opts.row
   const startAlong =
     row != null ? half + (row.start_offset_pct / 100) * opts.hexPx : 0
-  const endAlong =
-    row != null ? half - (row.end_offset_pct / 100) * opts.hexPx : 0
   const lift = row != null ? (row.height_pct / 100) * opts.hexPx : 0
   const fromFootY = strikerFoot?.footY ?? originCenter.y
   const fromX = originCenter.x + ux * startAlong
   const fromY = fromFootY + uy * startAlong - lift
+  if (row != null && isFlightProjectileKind(row)) {
+    return { fromX, fromY, toX: endCenter.x, toY: endCenter.y }
+  }
+  const endAlong =
+    row != null ? half - (row.end_offset_pct / 100) * opts.hexPx : 0
   const toX = endCenter.x - ux * endAlong
   const toY = endCenter.y - uy * endAlong - lift
   return { fromX, fromY, toX, toY }

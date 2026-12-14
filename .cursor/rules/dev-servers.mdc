@@ -7,6 +7,8 @@ alwaysApply: true
 
 Rod uses **http://localhost:5173/** (Vite). Spring serves **http://localhost:8080/** (API only; Vite proxies `/api`).
 
+When Rod says **rebooted** (machine restarted), treat that as an explicit request to **start** Vite and Spring—do not ask first.
+
 When the site is unreachable, after backend edits, or before manual/browser testing:
 
 1. **Check ports** (Windows): `5173` = Vite, `8080` = Spring.

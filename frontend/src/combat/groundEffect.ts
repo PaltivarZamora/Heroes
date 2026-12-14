@@ -6,6 +6,7 @@ import {
   hexTerrainByName,
   unitAttackShape,
   unitById,
+  unitHasTag,
 } from '../town/catalog'
 import type { Hero } from '../session/types'
 import {
@@ -90,7 +91,6 @@ export const MOAT_GROUND_EFFECT_ID = 8
  * Prefer ability.stats.fizzle_terrain_ids when present.
  */
 export const DEFAULT_FIRE_FIZZLE_TERRAIN_IDS = [3, 20, 21] as const
-const DEFAULT_STORM_DMG_MULT = 1.5
 const DEFAULT_STORM_EXPIRES_ROUNDS = 2
 /** Matches former terrain_type.Moat.entry_damage. */
 const DEFAULT_MOAT_FLAT_DMG = 15
@@ -104,7 +104,6 @@ function isFireMechanic(
   if (
     templateId === STORM_GROUND_EFFECT_ID ||
     templateId === MOAT_GROUND_EFFECT_ID ||
-    effect === 'storm' ||
     effect === 'moat'
   ) {
     return false
@@ -119,10 +118,10 @@ function isFireMechanic(
 }
 
 function isStormMechanic(
-  effect: string,
+  _effect: string,
   templateId: number,
 ): boolean {
-  return templateId === STORM_GROUND_EFFECT_ID || effect === 'storm'
+  return templateId === STORM_GROUND_EFFECT_ID
 }
 
 export function isMoatMechanic(
@@ -224,32 +223,69 @@ export function unitImmuneToLightning(
 function unitImmuneToZone(
   catalog: ReferenceCatalog,
   stack: CombatStack,
-  zone: { templateId: number; effect: string },
+  zone: { templateId: number; effect: string; mechanicType?: string },
 ): boolean {
-  if (isStormMechanic(zone.effect, zone.templateId)) {
+  if (zone.templateId === STORM_GROUND_EFFECT_ID) {
     return unitImmuneToLightning(catalog, stack)
   }
-  return unitImmuneToFire(catalog, stack)
+  if (zone.templateId === FIRE_GROUND_EFFECT_ID) {
+    return unitImmuneToFire(catalog, stack)
+  }
+  return false
 }
 
-/** Storm mechanic: intel × dmg_mult_vs_fire (default 1.5). */
-export function stormFlatDmgFromIntel(
-  catalog: ReferenceCatalog,
-  intel: number,
-): number {
-  const mechanic = asRecord(
-    resolveGroundEffectTemplate(catalog, STORM_GROUND_EFFECT_ID).mechanic,
-  )
-  const mult = asFinite(mechanic?.dmg_mult_vs_fire) ?? DEFAULT_STORM_DMG_MULT
-  return Math.max(0, Math.floor(intel * mult))
+function parseMechanicTagIds(raw: unknown): number[] {
+  if (Array.isArray(raw)) {
+    return raw
+      .map((entry) => Math.floor(Number(entry)))
+      .filter((id) => Number.isFinite(id) && id > 0)
+  }
+  const single = asFinite(raw)
+  return single != null && single > 0 ? [Math.floor(single)] : []
+}
+
+/** `ground_effect.mechanic.auto_expires_rounds` when present. */
+export function autoExpiresRoundsFromMechanic(
+  mechanic: Record<string, unknown> | null | undefined,
+): number | null {
+  const n = asFinite(mechanic?.auto_expires_rounds)
+  if (n == null || n <= 0) {
+    return null
+  }
+  return Math.max(1, Math.floor(n))
 }
 
 export function stormExpiresRounds(catalog: ReferenceCatalog): number {
   const mechanic = asRecord(
     resolveGroundEffectTemplate(catalog, STORM_GROUND_EFFECT_ID).mechanic,
   )
-  const n = asFinite(mechanic?.auto_expires_rounds)
-  return Math.max(1, Math.floor(n ?? DEFAULT_STORM_EXPIRES_ROUNDS))
+  return (
+    autoExpiresRoundsFromMechanic(mechanic) ?? DEFAULT_STORM_EXPIRES_ROUNDS
+  )
+}
+
+/** Bonus mult from template mechanic vs tagged units (1 when no match). */
+export function groundEffectMechanicBonusMult(
+  catalog: ReferenceCatalog,
+  templateId: number,
+  stack: CombatStack,
+): number {
+  const mechanic = asRecord(
+    resolveGroundEffectTemplate(catalog, templateId).mechanic,
+  )
+  const mult = asFinite(mechanic?.bonus_dmg_mult)
+  if (mult == null || mult <= 0 || mult === 1) {
+    return 1
+  }
+  const tags = parseMechanicTagIds(mechanic?.bonus_dmg_tag)
+  if (tags.length === 0) {
+    return 1
+  }
+  const unit = unitById(catalog, stack.unitId)
+  if (!tags.some((tag) => unitHasTag(unit, tag))) {
+    return 1
+  }
+  return mult
 }
 
 function parseMoveKinds(raw: unknown): MoveKind[] {
@@ -495,25 +531,25 @@ export function buildGroundEffectFromAbility(
   const resistStat =
     resistRaw === 'resistance' || resistRaw === 'defense' ? resistRaw : null
 
-  // Fire: snapshot caster intel once at placement (not live later).
-  // Storm: intel × dmg_mult_vs_fire with auto_expires_rounds.
+  // Fire / Storm: snapshot caster intel once at placement (not live later).
   let flatDmg = 0
+  const mechanicExpires = autoExpiresRoundsFromMechanic(mechanic)
   let roundsLeft: number | null =
     mechanicType === 'trigger_zone'
       ? null
       : duration != null
         ? Math.max(1, Math.floor(duration))
-        : null
-  if (isStormMechanic(effect, templateId)) {
-    flatDmg = stormFlatDmgFromIntel(catalog, intel)
-    roundsLeft =
-      duration != null
-        ? Math.max(1, Math.floor(duration))
-        : stormExpiresRounds(catalog)
-  } else if (isFireMechanic(mechanicType, effect, templateId)) {
+        : mechanicExpires
+  if (
+    isStormMechanic(effect, templateId) ||
+    isFireMechanic(mechanicType, effect, templateId)
+  ) {
     flatDmg = Math.max(0, Math.floor(intel))
-    // Fire never auto-expires (Storm's roundsLeft must not leak here).
-    roundsLeft = null
+    if (isFireMechanic(mechanicType, effect, templateId)) {
+      roundsLeft = null
+    } else if (duration == null && mechanicExpires != null) {
+      roundsLeft = mechanicExpires
+    }
   } else if (dmgMult != null) {
     flatDmg = Math.max(0, Math.floor(strength * dmgMult))
   }
@@ -723,7 +759,8 @@ function fallbackGroundEffectRow(templateId: number): GroundEffectRow | null {
       mechanic: {
         type: 'entry_and_turn_start_damage',
         effect: 'storm',
-        dmg_mult_vs_fire: DEFAULT_STORM_DMG_MULT,
+        bonus_dmg_tag: 8,
+        bonus_dmg_mult: 1.5,
         auto_expires_rounds: DEFAULT_STORM_EXPIRES_ROUNDS,
         blocks_movement: false,
         blocks_los: false,
@@ -786,19 +823,9 @@ export function buildPassiveZoneFromTemplate(
   const storm = isStormMechanic(effect, templateId)
   const fire = isFireMechanic(mechanicType, effect, templateId)
   const intel = casterIntel(catalog, caster)
-  const expires = storm
-    ? Math.max(
-        1,
-        Math.floor(
-          asFinite(mechanic.auto_expires_rounds) ?? DEFAULT_STORM_EXPIRES_ROUNDS,
-        ),
-      )
-    : null
-  const flatDmg = storm
-    ? stormFlatDmgFromIntel(catalog, intel)
-    : fire
-      ? Math.max(0, Math.floor(intel))
-      : 0
+  const expires = autoExpiresRoundsFromMechanic(mechanic)
+  const flatDmg =
+    storm || fire ? Math.max(0, Math.floor(intel)) : 0
   return {
     id: nextGroundId(),
     templateId,
@@ -1359,7 +1386,7 @@ export function placeStormOnHexKeys(
   const effect: CombatGroundEffect = {
     ...base,
     hexKeys: keys,
-    flatDmg: stormFlatDmgFromIntel(catalog, intel),
+    flatDmg: Math.max(0, Math.floor(intel)),
     roundsLeft: stormExpiresRounds(catalog),
   }
   const placed = placeGroundEffectOnBattle(battle, effect, tiles)
@@ -1565,7 +1592,8 @@ export function applyFireGroundDamage(
     if (!zone.hexKeys.some((key) => keys.has(key))) {
       continue
     }
-    damage += zone.flatDmg
+    const mult = groundEffectMechanicBonusMult(catalog, zone.templateId, stack)
+    damage += Math.max(0, Math.floor(zone.flatDmg * mult))
     label = hazardZoneLabel(zone)
   }
   if (damage <= 0) {

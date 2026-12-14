@@ -90,7 +90,7 @@ import {
   deathKnightShadowDamageBonusPct,
 } from './shadow'
 import {
-  tryLeaveGroundEffectOnAttackPath,
+  tryLeaveGroundEffectOnAttackHits,
 } from './attackTrail'
 import { applyAreaAllyHealFromAttack } from './areaAllyHeal'
 import { tryRetreatAfterAttack } from './retreatAfterAttack'
@@ -3113,27 +3113,37 @@ export function resolveAttack(
       hit.stack == null ||
       hit.stack.side !== attacker.side,
   )
-  // Attack-trail leave-behind (Fire, Shadow, Storm, …).
+  // Attack leave-behind (Fire, Shadow, Storm, …): shape geometry; chain = hit hexes only.
   const trailLines: string[] = []
   {
+    const enemyHitHexes = hits
+      .filter(
+        (hit) =>
+          hit.stack != null &&
+          hit.stack.qty > 0 &&
+          (allowFriendly || hit.stack.side !== attacker.side),
+      )
+      .map((hit) => hit.hex)
     let trail =
-      spec.shape === 'multi'
-        ? hits.map((hit) => hit.hex)
-        : spec.shape === 'spiral'
-          ? []
-          : spec.shape === 'beam' && offensiveBeamClipped
-            ? offensiveBeamClipped
-            : geometricHexes(
-                spec,
-                actionOrigin,
-                aim.hex,
-                battleAfterPull,
-                boardKeys(tiles),
-                attacker.side,
-                tiles,
-                catalog,
-                shapeGeometry,
-              )
+      spec.shape === 'chain'
+        ? enemyHitHexes
+        : spec.shape === 'multi'
+          ? hits.map((hit) => hit.hex)
+          : spec.shape === 'spiral'
+            ? []
+            : spec.shape === 'beam' && offensiveBeamClipped
+              ? offensiveBeamClipped
+              : geometricHexes(
+                  spec,
+                  actionOrigin,
+                  aim.hex,
+                  battleAfterPull,
+                  boardKeys(tiles),
+                  attacker.side,
+                  tiles,
+                  catalog,
+                  shapeGeometry,
+                )
     if (
       spec.shape === 'charge_line' &&
       chargePlan &&
@@ -3141,13 +3151,13 @@ export function resolveAttack(
     ) {
       trail = chargePlan.lineHexes
     }
-    if (trail.length === 0 && hits.length > 0) {
+    if (trail.length === 0 && spec.shape !== 'chain' && hits.length > 0) {
       trail = hits.map((hit) => hit.hex)
     }
     if (trail.length === 0 && !noAim) {
       trail = [aim.hex]
     }
-    const left = tryLeaveGroundEffectOnAttackPath(
+    const left = tryLeaveGroundEffectOnAttackHits(
       battleAfterPull,
       attackerId,
       catalog,
@@ -3669,9 +3679,21 @@ export function resolveAttack(
             preemptiveStrikeUsesLeft: left > 0 ? left : undefined,
           }
         }
-        const retalTrail = shaped.map((hit) => hit.hex)
+        const retSpec = unitAttackShape(unitById(catalog, nextRetaliator.unitId))
+        const retalTrail =
+          retSpec.shape === 'chain'
+            ? shaped
+                .filter(
+                  (hit) =>
+                    hit.stack != null &&
+                    hit.stack.qty > 0 &&
+                    atk != null &&
+                    hit.stack.side === atk.side,
+                )
+                .map((hit) => hit.hex)
+            : shaped.map((hit) => hit.hex)
         if (retalTrail.length > 0) {
-          const geLeft = tryLeaveGroundEffectOnAttackPath(
+          const geLeft = tryLeaveGroundEffectOnAttackHits(
             { ...battle, stacks },
             nextRetaliator.id,
             catalog,

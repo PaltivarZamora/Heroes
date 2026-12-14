@@ -124,6 +124,9 @@ import {
   buildGroundEffectFromAbility,
   clearGroundEffectsOnKeys,
   placeFireOnHexKeys,
+} from './groundEffect'
+import { tryPlaceGroundEffectFromAbilityHits } from './attackTrail'
+import {
   placeGroundEffectOnBattle,
   tryTriggerGroundEffectsOnEnter,
 } from './groundEffect'
@@ -2173,6 +2176,7 @@ function applyOneEffect(
   const beats: AbilityBeat[] = []
   const appears: MidBattleAppearSlot[] = []
   let workingTiles = tiles
+  const spellGeHitHexes: Axial[] = []
   const liveTargets = () =>
     targets
       .map((row) => stacks.find((s) => s.id === row.id))
@@ -2968,6 +2972,7 @@ const hitOne = (target: CombatStack, raw: number) => {
         const key = hitOne(live, scaled)
         if (key) {
           keys.push(key)
+          spellGeHitHexes.push(hit.hex)
         }
       }
     } else {
@@ -2987,6 +2992,7 @@ const hitOne = (target: CombatStack, raw: number) => {
         const key = hitOne(target, raw)
         if (key) {
           keys.push(key)
+          spellGeHitHexes.push({ q: target.q, r: target.r })
         }
         const knockFlash = applyKnockback(target.id)
         if (knockFlash) {
@@ -3097,6 +3103,9 @@ const hitOne = (target: CombatStack, raw: number) => {
         if (struck.damage > 0 || struck.parried || struck.missed) {
           keys.push(occupancyKey(target.q, target.r))
         }
+        if (struck.damage > 0) {
+          spellGeHitHexes.push({ q: target.q, r: target.r })
+        }
       }
     }
     if (keys.length > 0) {
@@ -3118,6 +3127,7 @@ const hitOne = (target: CombatStack, raw: number) => {
         const key = hitOne(target, rawMax)
         if (key) {
           keys.push(key)
+          spellGeHitHexes.push({ q: target.q, r: target.r })
         }
       }
       if (keys.length > 0) {
@@ -3126,8 +3136,31 @@ const hitOne = (target: CombatStack, raw: number) => {
     }
   }
 
+  if (spellGeHitHexes.length > 0 && asFinite(stats.ground_effect_id) != null) {
+    const ge = tryPlaceGroundEffectFromAbilityHits(
+      { ...battle, stacks, tombstones, groundEffects },
+      catalog,
+      ability,
+      stats,
+      caster,
+      casterSide,
+      spellGeHitHexes,
+      workingTiles,
+      random,
+    )
+    battle = ge.battle
+    stacks = ge.battle.stacks
+    tombstones = ge.battle.tombstones ?? tombstones
+    groundEffects = ge.battle.groundEffects ?? groundEffects
+    if (ge.tiles) {
+      workingTiles = ge.tiles
+    }
+    lines.push(...ge.lines)
+  }
+
   // Fireball: after the direct hit, each hex in intel/fire_radius_stat_div of the
   // aim independently rolls fire_drop_chance_pct to place Fire (incl. target hex).
+  // Lives here (not ground_effect_chance_pct + per-target placement above).
   if (isFireballStats(stats) && aimHex) {
     const intel = casterStat(catalog, caster, MANA_RESOURCE_ID)
     const div = asFinite(stats.fire_radius_stat_div) ?? 9

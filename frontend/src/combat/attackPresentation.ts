@@ -2,8 +2,11 @@ import type { Dispatch, SetStateAction } from 'react'
 import { stackMaxRange, stackUsesRangedProjectileVisuals } from './battle'
 import type { CombatBattle, CombatStack, CombatTombstone } from './battle'
 import type { BattleAnimSettings } from './battleAnimConfig'
-import { battleHitSettings } from './battleAnimConfig'
-import { battleIdleSettings } from './battleAnimConfig'
+import {
+  battleHitSettings,
+  battleIdleSettings,
+  flightImpactDisplayHeightPx,
+} from './battleAnimConfig'
 import { stackArtBox, stackArtBoxFoot } from './combatStackArtBox'
 import { combatStackFootprint } from './movement'
 import { occupancyKey, stackFootprint } from './occupancy'
@@ -636,6 +639,7 @@ export async function runAttackBeatPresentation(opts: {
       toX: number
       toY: number
       displayHeightPx: number
+      impactDisplayHeightPx: number | null
       staticUrl: string | null
       sheetFrames: import('./battleUnitSheet').BattleUnitFrame[] | null
       sheetLoop: boolean
@@ -736,6 +740,11 @@ export async function runAttackBeatPresentation(opts: {
     }
 
     const flightRow = effectiveRow
+    const flightImpactHeightPx = flightImpactDisplayHeightPx(
+      flightRow,
+      opts.catalog,
+      opts.hexPx,
+    )
     const scalePct = flightRow?.scale_pct ?? rawProjectileRow?.scale_pct ?? 100
     const projFrameH =
       projectileArt?.restHeight ??
@@ -764,6 +773,7 @@ export async function runAttackBeatPresentation(opts: {
               hexPx: opts.hexPx,
               footOffsetPct: opts.settings.footOffsetPct,
               row: flightRow,
+              settings: opts.settings,
             })
           : null
       const toFp = targetFootPx(
@@ -810,6 +820,7 @@ export async function runAttackBeatPresentation(opts: {
         sheetFrames: projectileArt?.frames ?? null,
         sheetLoop: projectileArt?.loop ?? true,
         impactEffect: flightRow?.impact_effect ?? null,
+        impactDisplayHeightPx: flightImpactHeightPx,
       }
     }
 
@@ -869,6 +880,7 @@ export async function runAttackBeatPresentation(opts: {
         sheetFrames: projectileArt?.frames ?? null,
         sheetLoop: projectileArt?.loop ?? true,
         impactEffect,
+        impactDisplayHeightPx: flightImpactHeightPx,
       }
     }
 
@@ -1174,13 +1186,17 @@ export async function runAttackBeatPresentation(opts: {
         opts.setProjectiles((prev) =>
           prev.filter((row) => row.id !== args.plan!.projId),
         )
-        if (args.playImpact && args.plan.impactEffect) {
+        if (
+          args.playImpact &&
+          args.plan.impactEffect &&
+          args.plan.impactDisplayHeightPx != null
+        ) {
           await spawnBattleImpactVisual({
             id: `imp:${args.plan.projId}`,
             x: args.plan.toX,
             y: args.plan.toY,
             effectName: args.plan.impactEffect,
-            displayHeightPx: args.plan.displayHeightPx,
+            displayHeightPx: args.plan.impactDisplayHeightPx,
             animFps: opts.settings.moveFps,
             setImpacts: opts.setImpacts,
             isCancelled: opts.isCancelled,

@@ -1,0 +1,946 @@
+{
+  "frames": {
+    "Siren_2_Idle_000": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_001": {
+      "frame": {
+        "x": 200,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_002": {
+      "frame": {
+        "x": 400,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_003": {
+      "frame": {
+        "x": 600,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_004": {
+      "frame": {
+        "x": 800,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_005": {
+      "frame": {
+        "x": 1000,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_006": {
+      "frame": {
+        "x": 1200,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_007": {
+      "frame": {
+        "x": 0,
+        "y": 226,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_008": {
+      "frame": {
+        "x": 200,
+        "y": 226,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_009": {
+      "frame": {
+        "x": 400,
+        "y": 226,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_010": {
+      "frame": {
+        "x": 600,
+        "y": 226,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_011": {
+      "frame": {
+        "x": 800,
+        "y": 226,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_012": {
+      "frame": {
+        "x": 1000,
+        "y": 226,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_013": {
+      "frame": {
+        "x": 1200,
+        "y": 226,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_014": {
+      "frame": {
+        "x": 0,
+        "y": 452,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_015": {
+      "frame": {
+        "x": 200,
+        "y": 452,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_016": {
+      "frame": {
+        "x": 400,
+        "y": 452,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_017": {
+      "frame": {
+        "x": 600,
+        "y": 452,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_018": {
+      "frame": {
+        "x": 800,
+        "y": 452,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_019": {
+      "frame": {
+        "x": 1000,
+        "y": 452,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_020": {
+      "frame": {
+        "x": 1200,
+        "y": 452,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_021": {
+      "frame": {
+        "x": 0,
+        "y": 678,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_022": {
+      "frame": {
+        "x": 200,
+        "y": 678,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_023": {
+      "frame": {
+        "x": 400,
+        "y": 678,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_024": {
+      "frame": {
+        "x": 600,
+        "y": 678,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_025": {
+      "frame": {
+        "x": 800,
+        "y": 678,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_026": {
+      "frame": {
+        "x": 1000,
+        "y": 678,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_027": {
+      "frame": {
+        "x": 1200,
+        "y": 678,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_028": {
+      "frame": {
+        "x": 0,
+        "y": 904,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_029": {
+      "frame": {
+        "x": 200,
+        "y": 904,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_030": {
+      "frame": {
+        "x": 400,
+        "y": 904,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_031": {
+      "frame": {
+        "x": 600,
+        "y": 904,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_032": {
+      "frame": {
+        "x": 800,
+        "y": 904,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_033": {
+      "frame": {
+        "x": 1000,
+        "y": 904,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_034": {
+      "frame": {
+        "x": 1200,
+        "y": 904,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_035": {
+      "frame": {
+        "x": 0,
+        "y": 1130,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 81
+    },
+    "Siren_2_Idle_Stand": {
+      "frame": {
+        "x": 200,
+        "y": 1130,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 226
+      },
+      "anchor": {
+        "x": 0.5018,
+        "y": 0.9903
+      },
+      "duration": 0
+    }
+  },
+  "meta": {
+    "app": "https://ludo.ai",
+    "image": "Siren_2_Idle.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1400,
+      "h": 1356
+    },
+    "scale": "1",
+    "anim": "Idle",
+    "loop": true,
+    "foot": {
+      "x": 0.5018,
+      "y": 0.9903
+    },
+    "rest_height": 200
+  }
+}

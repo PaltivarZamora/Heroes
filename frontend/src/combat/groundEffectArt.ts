@@ -13,6 +13,8 @@ const sheetCache = new Map<string, BattleUnitAnimSheet | null>()
 const sheetInflight = new Map<string, Promise<BattleUnitAnimSheet | null>>()
 const idleFailCache = new Map<string, { url: string; reason: string }>()
 const warnedGroundEffect = new Set<string>()
+/** Per placed copy (ground-effect zone id): random frame offset, chosen once at first paint. */
+const copyFrameOffsetByPlacementId = new Map<string, number>()
 
 export function groundEffectFileName(
   imagePath: string | null | undefined,
@@ -120,18 +122,59 @@ export async function loadGroundEffectIdleSheet(
   }
 }
 
+export function groundEffectIdleFps(
+  sheet: BattleUnitAnimSheet,
+  catalog: ReferenceCatalog | null | undefined,
+): number {
+  if (sheet.animFps != null && sheet.animFps > 0) {
+    return sheet.animFps
+  }
+  return battleAnimSettings(catalog).idleFps
+}
+
+/** Random frame offset (0 … frameCount−1), stable per placement id. */
+export function groundEffectCopyFrameOffset(
+  placementId: string,
+  frameCount: number,
+  random: () => number = Math.random,
+): number {
+  if (frameCount <= 0) {
+    return 0
+  }
+  const existing = copyFrameOffsetByPlacementId.get(placementId)
+  if (existing != null) {
+    return existing % frameCount
+  }
+  const offset = Math.floor(random() * frameCount)
+  copyFrameOffsetByPlacementId.set(placementId, offset)
+  return offset
+}
+
 export function groundEffectIdleFrameIndex(
   sheet: BattleUnitAnimSheet,
   fps: number,
   paintNowMs: number,
+  frameOffset = 0,
 ): number {
   const n = sheet.frames.length
   if (n <= 0) {
     return 0
   }
-  return Math.floor((paintNowMs / 1000) * fps) % n
+  const mod = ((frameOffset % n) + n) % n
+  return (Math.floor((paintNowMs / 1000) * fps) + mod) % n
+}
+
+/** Drop offsets for placements no longer on the field. */
+export function syncGroundEffectCopyFrameOffsets(livePlacementIds: Iterable<string>): void {
+  const live = new Set(livePlacementIds)
+  for (const id of copyFrameOffsetByPlacementId.keys()) {
+    if (!live.has(id)) {
+      copyFrameOffsetByPlacementId.delete(id)
+    }
+  }
 }
 
 export function resetGroundEffectArtWarnings(): void {
   warnedGroundEffect.clear()
+  copyFrameOffsetByPlacementId.clear()
 }

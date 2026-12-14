@@ -269,6 +269,15 @@ export function CombatBattleShapeVisual({
   )
 }
 
+function impactFrameLayoutSize(frame: BattleUnitFrame): {
+  w: number
+  h: number
+} {
+  const h = frame.rect.h > 0 ? frame.rect.h : frame.h
+  const w = frame.rect.w > 0 ? frame.rect.w : frame.w
+  return { w, h }
+}
+
 export function CombatBattleImpactEffect({
   x,
   y,
@@ -280,8 +289,9 @@ export function CombatBattleImpactEffect({
   frame: BattleUnitFrame
   displayHeightPx: number
 }) {
-  const scale = displayHeightPx / frame.h
-  const frameW = frame.w * scale
+  const layout = impactFrameLayoutSize(frame)
+  const scale = displayHeightPx / layout.h
+  const frameW = layout.w * scale
   const frameH = displayHeightPx
   const left = x - frame.anchorX * frameW
   const top = y - frame.anchorY * frameH

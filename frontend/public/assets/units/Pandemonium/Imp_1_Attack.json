@@ -1,0 +1,947 @@
+{
+  "frames": {
+    "Imp_1_Attack_000": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_001": {
+      "frame": {
+        "x": 351,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_002": {
+      "frame": {
+        "x": 702,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_003": {
+      "frame": {
+        "x": 1053,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_004": {
+      "frame": {
+        "x": 1404,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_005": {
+      "frame": {
+        "x": 1755,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_006": {
+      "frame": {
+        "x": 2106,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_007": {
+      "frame": {
+        "x": 0,
+        "y": 252,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_008": {
+      "frame": {
+        "x": 351,
+        "y": 252,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_009": {
+      "frame": {
+        "x": 702,
+        "y": 252,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_010": {
+      "frame": {
+        "x": 1053,
+        "y": 252,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_011": {
+      "frame": {
+        "x": 1404,
+        "y": 252,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_012": {
+      "frame": {
+        "x": 1755,
+        "y": 252,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_013": {
+      "frame": {
+        "x": 2106,
+        "y": 252,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_014": {
+      "frame": {
+        "x": 0,
+        "y": 504,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_015": {
+      "frame": {
+        "x": 351,
+        "y": 504,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_016": {
+      "frame": {
+        "x": 702,
+        "y": 504,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_017": {
+      "frame": {
+        "x": 1053,
+        "y": 504,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_018": {
+      "frame": {
+        "x": 1404,
+        "y": 504,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_019": {
+      "frame": {
+        "x": 1755,
+        "y": 504,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_020": {
+      "frame": {
+        "x": 2106,
+        "y": 504,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_021": {
+      "frame": {
+        "x": 0,
+        "y": 756,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_022": {
+      "frame": {
+        "x": 351,
+        "y": 756,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_023": {
+      "frame": {
+        "x": 702,
+        "y": 756,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_024": {
+      "frame": {
+        "x": 1053,
+        "y": 756,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_025": {
+      "frame": {
+        "x": 1404,
+        "y": 756,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_026": {
+      "frame": {
+        "x": 1755,
+        "y": 756,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_027": {
+      "frame": {
+        "x": 2106,
+        "y": 756,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_028": {
+      "frame": {
+        "x": 0,
+        "y": 1008,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_029": {
+      "frame": {
+        "x": 351,
+        "y": 1008,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_030": {
+      "frame": {
+        "x": 702,
+        "y": 1008,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_031": {
+      "frame": {
+        "x": 1053,
+        "y": 1008,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_032": {
+      "frame": {
+        "x": 1404,
+        "y": 1008,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_033": {
+      "frame": {
+        "x": 1755,
+        "y": 1008,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_034": {
+      "frame": {
+        "x": 2106,
+        "y": 1008,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_035": {
+      "frame": {
+        "x": 0,
+        "y": 1260,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 68
+    },
+    "Imp_1_Attack_Stand": {
+      "frame": {
+        "x": 351,
+        "y": 1260,
+        "w": 351,
+        "h": 252
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 351,
+        "h": 252
+      },
+      "sourceSize": {
+        "w": 351,
+        "h": 252
+      },
+      "anchor": {
+        "x": 0.4133,
+        "y": 0.9915
+      },
+      "duration": 0
+    }
+  },
+  "meta": {
+    "app": "https://ludo.ai",
+    "image": "Imp_1_Attack.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 2457,
+      "h": 1512
+    },
+    "scale": "1",
+    "anim": "Attack",
+    "loop": false,
+    "foot": {
+      "x": 0.4133,
+      "y": 0.9915
+    },
+    "rest_height": 200,
+    "sound_start_pct": 0
+  }
+}

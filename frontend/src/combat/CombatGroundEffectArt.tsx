@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import type { ReferenceCatalog } from '../town/catalog'
-import { battleAnimSettings } from './battleAnimConfig'
 import { CombatBattleShapeVisual } from './CombatBattleUnitArt'
 import {
+  groundEffectCopyFrameOffset,
   groundEffectDisplayWidthPx,
   groundEffectIdleFrameIndex,
+  groundEffectIdleFps,
   groundEffectStillUrl,
   groundEffectStem,
   loadGroundEffectIdleSheet,
@@ -59,12 +60,14 @@ export function CombatGroundEffectArt({
   hexPx,
   catalog,
   paintNowMs,
+  placementId,
 }: {
   imagePath: string | null
   label: string
   hexPx: number
   catalog: ReferenceCatalog | null | undefined
   paintNowMs: number
+  placementId: string
 }) {
   const stem = groundEffectStem(imagePath)
   const stillUrl = groundEffectStillUrl(imagePath)
@@ -90,7 +93,6 @@ export function CombatGroundEffectArt({
   }, [stem])
 
   const displayW = groundEffectDisplayWidthPx(hexPx, catalog)
-  const settings = battleAnimSettings(catalog)
 
   if (!imagePath || !stillUrl) {
     return null
@@ -101,7 +103,17 @@ export function CombatGroundEffectArt({
   }
 
   if (idleSheet && idleSheet.frames.length > 0) {
-    const idx = groundEffectIdleFrameIndex(idleSheet, settings.idleFps, paintNowMs)
+    const fps = groundEffectIdleFps(idleSheet, catalog)
+    const frameOffset = groundEffectCopyFrameOffset(
+      placementId,
+      idleSheet.frames.length,
+    )
+    const idx = groundEffectIdleFrameIndex(
+      idleSheet,
+      fps,
+      paintNowMs,
+      frameOffset,
+    )
     const frame = idleSheet.frames[idx] ?? idleSheet.frames[0]!
     const aspectH = frame.h * (displayW / Math.max(1, frame.w))
     return (

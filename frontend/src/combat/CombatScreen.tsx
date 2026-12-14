@@ -240,7 +240,11 @@ import {
   resolveLivingStacksPaintOrder,
 } from './battleStackPaintOrder'
 import { CombatGroundEffectArt } from './CombatGroundEffectArt'
-import { groundEffectFootPoint, resetGroundEffectArtWarnings } from './groundEffectArt'
+import {
+  groundEffectFootPoint,
+  resetGroundEffectArtWarnings,
+  syncGroundEffectCopyFrameOffsets,
+} from './groundEffectArt'
 import {
   canCombatStep,
   combatMovementReachable,
@@ -6605,6 +6609,11 @@ export function CombatScreen({
                   }
                   const zones = visibleGroundEffects(battle, viewerSide)
                   const paintNow = battlePaintNowRef.current
+                  syncGroundEffectCopyFrameOffsets(
+                    zones.flatMap((zone) =>
+                      zone.hexKeys.map((hexKey) => `${zone.id}:${hexKey}`),
+                    ),
+                  )
                   const renderZones = (layer: 'below_units' | 'above_units') =>
                     zones
                       .filter((zone) => (zone.layer ?? 'below_units') === layer)
@@ -6651,6 +6660,7 @@ export function CombatScreen({
                                 hexPx={field.hexPx}
                                 catalog={catalog}
                                 paintNowMs={paintNow}
+                                placementId={`${zone.id}:${key}`}
                               />
                             </div>
                           )

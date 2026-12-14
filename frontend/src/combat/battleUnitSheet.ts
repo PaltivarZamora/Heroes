@@ -43,6 +43,8 @@ export type BattleUnitAnimSheet = {
   stand: BattleUnitFrame | null
   frames: BattleUnitFrame[]
   atlasUrl: string
+  /** JSON meta.fps when present (ground-effect Idle loops). */
+  animFps?: number
   /** Basic partner sheet borrowed for an advanced unit (gold glow). */
   borrowedGlow?: boolean
 }
@@ -261,6 +263,9 @@ function buildAnimSheet(
   const soundRaw = Number(meta.sound_start_pct)
   const soundStartPct =
     Number.isFinite(soundRaw) && soundRaw >= 0 && soundRaw <= 1 ? soundRaw : 0
+  const fpsRaw = Number(meta.fps)
+  const animFps =
+    Number.isFinite(fpsRaw) && fpsRaw > 0 ? fpsRaw : undefined
   return {
     kind,
     loop,
@@ -269,6 +274,7 @@ function buildAnimSheet(
     stand,
     frames,
     atlasUrl,
+    ...(animFps != null ? { animFps } : {}),
   }
 }
 
