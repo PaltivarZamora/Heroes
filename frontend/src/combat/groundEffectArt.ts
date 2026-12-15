@@ -13,8 +13,6 @@ const sheetCache = new Map<string, BattleUnitAnimSheet | null>()
 const sheetInflight = new Map<string, Promise<BattleUnitAnimSheet | null>>()
 const idleFailCache = new Map<string, { url: string; reason: string }>()
 const warnedGroundEffect = new Set<string>()
-/** Per placed copy (ground-effect zone id): random frame offset, chosen once at first paint. */
-const copyFrameOffsetByPlacementId = new Map<string, number>()
 
 export function groundEffectFileName(
   imagePath: string | null | undefined,
@@ -132,22 +130,19 @@ export function groundEffectIdleFps(
   return battleAnimSettings(catalog).idleFps
 }
 
-/** Random frame offset (0 … frameCount−1), stable per placement id. */
-export function groundEffectCopyFrameOffset(
+/** Stable per-copy loop offset from placement id (zoneId:hexKey). */
+export function groundEffectPlacementFrameOffset(
   placementId: string,
   frameCount: number,
-  random: () => number = Math.random,
 ): number {
   if (frameCount <= 0) {
     return 0
   }
-  const existing = copyFrameOffsetByPlacementId.get(placementId)
-  if (existing != null) {
-    return existing % frameCount
+  let hash = 0
+  for (let i = 0; i < placementId.length; i += 1) {
+    hash = (hash * 31 + placementId.charCodeAt(i)) | 0
   }
-  const offset = Math.floor(random() * frameCount)
-  copyFrameOffsetByPlacementId.set(placementId, offset)
-  return offset
+  return ((hash % frameCount) + frameCount) % frameCount
 }
 
 export function groundEffectIdleFrameIndex(
@@ -164,17 +159,6 @@ export function groundEffectIdleFrameIndex(
   return (Math.floor((paintNowMs / 1000) * fps) + mod) % n
 }
 
-/** Drop offsets for placements no longer on the field. */
-export function syncGroundEffectCopyFrameOffsets(livePlacementIds: Iterable<string>): void {
-  const live = new Set(livePlacementIds)
-  for (const id of copyFrameOffsetByPlacementId.keys()) {
-    if (!live.has(id)) {
-      copyFrameOffsetByPlacementId.delete(id)
-    }
-  }
-}
-
 export function resetGroundEffectArtWarnings(): void {
   warnedGroundEffect.clear()
-  copyFrameOffsetByPlacementId.clear()
 }

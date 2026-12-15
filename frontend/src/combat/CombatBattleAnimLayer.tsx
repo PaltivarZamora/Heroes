@@ -42,10 +42,12 @@ import { proceduralIdleMotionForStack, proceduralIdleTransformCss } from './proc
 import { proceduralHitTransformCss, proceduralHitTransformOrigin } from './proceduralBattleHit'
 import {
   resolveCorpsePaintOrder,
-  resolveLivingStacksPaintOrder,
+  resolveLivingBattlePaintOrder,
   stackBattleFootPaintY,
+  type AboveUnitsGroundEffectPaint,
   type CorpsePaintEntry,
 } from './battleStackPaintOrder'
+import { CombatGroundEffectArt } from './CombatGroundEffectArt'
 import { tombCorpseDrawFoot } from './combatCorpsePaint'
 import {
   stackPaintsLivingFootboxedArt,
@@ -129,6 +131,8 @@ type LayerProps = {
   sessionHeroes?: Hero[]
   sheetsPreloadActive?: boolean
   vanishPaint?: CombatVanishPaintController | null
+  aboveUnitsGroundEffects?: AboveUnitsGroundEffectPaint[]
+  paintSeq?: number
 }
 
 function resolveBattleUnitFlipX(
@@ -401,7 +405,7 @@ export function CombatBattleCorpseLayer({
   )
 }
 
-export function CombatBattleAnimLayer({
+export function CombatBattleLivingSpritesLayer({
   battle,
   field,
   catalog,
@@ -409,9 +413,6 @@ export function CombatBattleAnimLayer({
   stackVisuals,
   heroMountArt,
   polymorphBattleSheet = null,
-  projectiles,
-  impacts,
-  shapes,
   settings: settingsProp,
   paintNowMs,
   appearPaint = null,
@@ -420,11 +421,9 @@ export function CombatBattleAnimLayer({
   sessionHeroes = [],
   sheetsPreloadActive = false,
   vanishPaint = null,
-}: LayerProps & {
-  projectiles: CombatProjectileVisual[]
-  impacts?: CombatImpactVisual[]
-  shapes?: CombatShapeVisual[]
-}) {
+  aboveUnitsGroundEffects = [],
+  paintSeq = 0,
+}: LayerProps) {
   const settings = settingsProp ?? battleAnimSettings(catalog)
   const idleSettings = battleIdleSettings(catalog)
   const now = paintNowMs
@@ -432,8 +431,9 @@ export function CombatBattleAnimLayer({
     syncVanishPaintForBattle(vanishPaint, battle.stacks, catalog, now)
   }
   const nodes: ReactNode[] = []
-  const paintStacks = resolveLivingStacksPaintOrder(
+  const paintEntries = resolveLivingBattlePaintOrder(
     battle.stacks,
+    aboveUnitsGroundEffects,
     field.anchors,
     catalog,
     stackVisuals,
@@ -441,10 +441,53 @@ export function CombatBattleAnimLayer({
     settings.footOffsetPct,
     now,
   )
+  const stacksById = new Map(battle.stacks.map((row) => [row.id, row]))
+  const geByPlacement = new Map(
+    aboveUnitsGroundEffects.map((row) => [row.placementId, row]),
+  )
   const scheduled: ScheduledMidBattleAppear[] = appearPaint?.scheduled ?? []
   const disappearScheduled: ScheduledMidBattleDisappear[] =
     disappearPaint?.scheduled ?? []
-  for (const stack of paintStacks) {
+  for (const paintEntry of paintEntries) {
+    if (paintEntry.kind === 'above_ge') {
+      const ge = geByPlacement.get(paintEntry.placementId)
+      if (!ge) {
+        continue
+      }
+      const hiddenClass = ge.hidden
+        ? ' combat-ground-effect-hidden'
+        : ''
+      nodes.push(
+        <div
+          key={`ge:above:${ge.placementId}`}
+          className={`combat-ground-effect combat-ground-effect-depth-sorted${hiddenClass}`}
+          data-ground-effect={ge.templateId}
+          title={ge.label}
+          style={{
+            left: ge.footX,
+            top: ge.footY,
+            width: 0,
+            height: 0,
+            overflow: 'visible',
+          }}
+        >
+          <CombatGroundEffectArt
+            imagePath={ge.imagePath}
+            label={ge.label}
+            hexPx={field.hexPx}
+            catalog={catalog}
+            paintNowMs={now}
+            paintSeq={paintSeq}
+            placementId={ge.placementId}
+          />
+        </div>,
+      )
+      continue
+    }
+    const stack = stacksById.get(paintEntry.stackId)
+    if (!stack) {
+      continue
+    }
     const stackVisualEarly = stackVisuals[stack.id]
     const vanishFactor = stackUnitArtVanishFactor(
       stack,
@@ -888,6 +931,27 @@ export function CombatBattleAnimLayer({
       ),
     )
   }
+  return (
+    <div className="combat-battle-living-sprites-layer" aria-hidden="true">
+      {nodes}
+    </div>
+  )
+}
+
+/** Projectiles, impacts, reach/shape clips — above living units and above_units ground effects. */
+export function CombatBattleBattlefieldFxLayer({
+  paintNowMs,
+  projectiles,
+  impacts,
+  shapes,
+}: {
+  paintNowMs: number
+  projectiles: CombatProjectileVisual[]
+  impacts?: CombatImpactVisual[]
+  shapes?: CombatShapeVisual[]
+}) {
+  const now = paintNowMs
+  const nodes: ReactNode[] = []
   for (const proj of projectiles) {
     const t = progressForTimedAnim(proj.startedMs, proj.durationMs, now)
     const x = proj.fromX + (proj.toX - proj.fromX) * t
@@ -977,7 +1041,7 @@ export function CombatBattleAnimLayer({
     )
   }
   return (
-    <div className="combat-battle-anim-layer" aria-hidden="true">
+    <div className="combat-battle-battlefield-fx-layer" aria-hidden="true">
       {nodes}
     </div>
   )

@@ -2,15 +2,24 @@ import { useEffect, useState } from 'react'
 import type { ReferenceCatalog } from '../town/catalog'
 import { CombatBattleShapeVisual } from './CombatBattleUnitArt'
 import {
-  groundEffectCopyFrameOffset,
   groundEffectDisplayWidthPx,
   groundEffectIdleFrameIndex,
   groundEffectIdleFps,
+  groundEffectPlacementFrameOffset,
   groundEffectStillUrl,
   groundEffectStem,
   loadGroundEffectIdleSheet,
   warnGroundEffectArtOnce,
 } from './groundEffectArt'
+
+/** Shared foot anchor for still and Idle-loop ground effects (layer comes from parent). */
+function GroundEffectArtAnchor({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="combat-ground-effect-anchor">
+      {children}
+    </div>
+  )
+}
 
 function GroundEffectStillImg({
   stillUrl,
@@ -36,13 +45,9 @@ function GroundEffectStillImg({
       src={stillUrl}
       alt=""
       style={{
-        position: 'absolute',
-        left: 0,
-        top: 0,
+        display: 'block',
         width: displayW,
         height: 'auto',
-        transform: 'translate(-50%, -100%)',
-        pointerEvents: 'none',
       }}
       onError={() => {
         setBroken(true)
@@ -60,6 +65,7 @@ export function CombatGroundEffectArt({
   hexPx,
   catalog,
   paintNowMs,
+  paintSeq,
   placementId,
 }: {
   imagePath: string | null
@@ -67,6 +73,8 @@ export function CombatGroundEffectArt({
   hexPx: number
   catalog: ReferenceCatalog | null | undefined
   paintNowMs: number
+  /** Bumps every battle paint RAF so loop frames advance. */
+  paintSeq: number
   placementId: string
 }) {
   const stem = groundEffectStem(imagePath)
@@ -103,8 +111,9 @@ export function CombatGroundEffectArt({
   }
 
   if (idleSheet && idleSheet.frames.length > 0) {
+    void paintSeq
     const fps = groundEffectIdleFps(idleSheet, catalog)
-    const frameOffset = groundEffectCopyFrameOffset(
+    const frameOffset = groundEffectPlacementFrameOffset(
       placementId,
       idleSheet.frames.length,
     )
@@ -117,42 +126,39 @@ export function CombatGroundEffectArt({
     const frame = idleSheet.frames[idx] ?? idleSheet.frames[0]!
     const aspectH = frame.h * (displayW / Math.max(1, frame.w))
     return (
-      <CombatBattleShapeVisual
-        x={0}
-        y={0}
-        frame={frame}
-        displayWidthPx={displayW}
-        displayHeightPx={aspectH}
-        angleDeg={0}
-        flipY={false}
-        rotate={false}
-        scaleUniform
-      />
+      <GroundEffectArtAnchor>
+        <CombatBattleShapeVisual
+          key={idx}
+          x={0}
+          y={0}
+          frame={frame}
+          displayWidthPx={displayW}
+          displayHeightPx={aspectH}
+          angleDeg={0}
+          flipY={false}
+          rotate={false}
+          scaleUniform
+        />
+      </GroundEffectArtAnchor>
     )
   }
 
   return (
-    <GroundEffectStillImg
-      stillUrl={stillUrl}
-      displayW={displayW}
-      stem={stem}
-      label={label}
-    />
+    <GroundEffectArtAnchor>
+      <GroundEffectStillImg
+        stillUrl={stillUrl}
+        displayW={displayW}
+        stem={stem}
+        label={label}
+      />
+    </GroundEffectArtAnchor>
   )
 }
 
 export function CombatGroundEffectArtFallback({ label }: { label: string }) {
   return (
-    <span
-      className="combat-ground-effect-fallback"
-      style={{
-        position: 'absolute',
-        left: 0,
-        top: 0,
-        transform: 'translate(-50%, -100%)',
-      }}
-    >
-      {label}
-    </span>
+    <GroundEffectArtAnchor>
+      <span className="combat-ground-effect-fallback">{label}</span>
+    </GroundEffectArtAnchor>
   )
 }

@@ -1,6 +1,11 @@
 import type { Dispatch, SetStateAction } from 'react'
 import { stackMaxRange, stackUsesRangedProjectileVisuals } from './battle'
-import type { CombatBattle, CombatStack, CombatTombstone } from './battle'
+import type {
+  CombatBattle,
+  CombatGroundEffect,
+  CombatStack,
+  CombatTombstone,
+} from './battle'
 import type { BattleAnimSettings } from './battleAnimConfig'
 import {
   battleHitSettings,
@@ -59,12 +64,17 @@ import {
 } from './battleProjectile'
 import type { ProjectileRow } from '../town/catalog'
 import {
+  awaitBattleMovePathPresentationWaypoint,
   awaitBattleMovePathWaypoint,
+  beginBattleMovePathPresentation,
   buildBattleMovePathFeet,
+  endBattleMovePathPresentation,
   runBattleHitReactionPhase,
   runBattleWipedDeathAnim,
+  stackUsesBattleAnim,
 } from './combatUnitAnimPlayback'
 import { battleMoveSecPerHexForUnit } from './battleAnimConfig'
+import type { RetreatAfterAttackPresentation } from './retreatAfterAttack'
 import {
   chargeBeatDurationMs,
   chargeLoopFramesValid,
@@ -128,6 +138,7 @@ export function cloneBattleForAttackDisplay(
 export function preAttackDisplayStacks(
   baseBattle: CombatBattle,
   resolved: AttackResolved,
+  catalog: ReferenceCatalog,
 ): CombatStack[] {
   const chargeStartHex = new Map<string, { q: number; r: number }>()
   for (const phase of resolved.animPhases ?? []) {
@@ -149,6 +160,17 @@ export function preAttackDisplayStacks(
     }
     const pos = posById.get(row.id)
     if (!pos) {
+      return { ...row }
+    }
+    const unit = unitById(catalog, row.unitId)
+    const spec = unit ? unitAttackShape(unit) : null
+    if (
+      spec?.retreatAfterAttack &&
+      row.turnStartHex &&
+      pos.q === row.turnStartHex.q &&
+      pos.r === row.turnStartHex.r &&
+      (row.q !== pos.q || row.r !== pos.r)
+    ) {
       return { ...row }
     }
     return { ...row, q: pos.q, r: pos.r }
@@ -410,6 +432,107 @@ function mergeExtraShotDisplay(
   }
 }
 
+async function runRetreatAfterAttackSlide(opts: {
+  retreat: RetreatAfterAttackPresentation
+  stack: CombatStack
+  display: CombatBattle
+  pushDisplay: (next: CombatBattle) => void
+  catalog: ReferenceCatalog
+  settings: BattleAnimSettings
+  sheets: Map<number, BattleUnitSheetSet | null>
+  anchors: HexAnchor[]
+  hexPx: number
+  setStackVisuals: Dispatch<SetStateAction<Record<string, StackBattleVisual>>>
+  isCancelled?: () => boolean
+}): Promise<CombatBattle> {
+  const { retreat, stack } = opts
+  let display = opts.display
+  const snapToRetreat = (): CombatBattle => {
+    display = {
+      ...display,
+      stacks: display.stacks.map((row) =>
+        row.id === retreat.stackId
+          ? { ...row, q: retreat.toQ, r: retreat.toR }
+          : row,
+      ),
+    }
+    opts.pushDisplay(display)
+    return display
+  }
+  if (retreat.steps.length === 0) {
+    return snapToRetreat()
+  }
+  const pathFeet = buildBattleMovePathFeet(
+    opts.anchors,
+    opts.hexPx,
+    opts.settings.footOffsetPct,
+    combatStackFootprint(stack, opts.catalog),
+    stack.side,
+    retreat.fromQ,
+    retreat.fromR,
+    retreat.steps,
+  )
+  if (pathFeet.length < 2) {
+    return snapToRetreat()
+  }
+  const animSet = opts.sheets.get(stack.unitId)
+  const useMoveSheet =
+    stackUsesBattleAnim(stack, opts.catalog, opts.sheets) &&
+    Boolean(animSet?.sheets.Move)
+  const moveSecPerHex = battleMoveSecPerHexForUnit(
+    unitById(opts.catalog, stack.unitId),
+    opts.catalog,
+  )
+  const pathSession = await beginBattleMovePathPresentation({
+    stack,
+    catalog: opts.catalog,
+    pathFeet,
+    settings: opts.settings,
+    moveSecPerHex,
+    moveStem: useMoveSheet ? animSet!.stem : null,
+    movePartnerStem: animSet?.partnerSoundStem ?? null,
+    useMoveSheet,
+    moveFrameCount: animSet?.sheets.Move?.frames.length ?? 1,
+    idleFrameCount: animSet?.sheets.Idle?.frames.length ?? 1,
+    setStackVisuals: opts.setStackVisuals,
+    isCancelled: opts.isCancelled,
+  })
+  let waypointIndex = 0
+  for (const step of retreat.steps) {
+    waypointIndex += 1
+    await awaitBattleMovePathPresentationWaypoint(
+      pathSession,
+      waypointIndex,
+      opts.isCancelled,
+    )
+    if (opts.isCancelled?.()) {
+      await endBattleMovePathPresentation(
+        pathSession,
+        pathFeet,
+        opts.catalog,
+        opts.isCancelled,
+      )
+      return snapToRetreat()
+    }
+    display = {
+      ...display,
+      stacks: display.stacks.map((row) =>
+        row.id === retreat.stackId
+          ? { ...row, q: step.q, r: step.r }
+          : row,
+      ),
+    }
+    opts.pushDisplay(display)
+  }
+  await endBattleMovePathPresentation(
+    pathSession,
+    pathFeet,
+    opts.catalog,
+    opts.isCancelled,
+  )
+  return display
+}
+
 export async function runAttackBeatPresentation(opts: {
   exchanges: AttackExchange[]
   display: CombatBattle
@@ -431,6 +554,9 @@ export async function runAttackBeatPresentation(opts: {
   /** Tomb wiped in-beat (orphan fallback) — mark known so field effect does not re-run. */
   onWipeAnimated?: (stackId: string) => void
   extraShots?: AttackExtraShotAnim[]
+  /** Resolved zones to paint on first offensive strike (display only). */
+  offensiveStrikeGroundEffects?: CombatGroundEffect[] | null
+  retreatAfterAttack?: RetreatAfterAttackPresentation | null
 }): Promise<void> {
   let display = opts.display
   const beatListStartedMs = performance.now()
@@ -1109,13 +1235,27 @@ export async function runAttackBeatPresentation(opts: {
         return
       }
       displayPushed = true
-      pushDisplay(
-        applyStrikeToDisplay(
-          display,
-          exchange.strikeStacks,
-          exchange.targetIds,
-        ),
+      let nextDisplay = applyStrikeToDisplay(
+        display,
+        exchange.strikeStacks,
+        exchange.targetIds,
       )
+      if (
+        !exchange.isRetaliation &&
+        opts.offensiveStrikeGroundEffects != null
+      ) {
+        nextDisplay = {
+          ...nextDisplay,
+          groundEffects: opts.offensiveStrikeGroundEffects.map((row) => ({
+            ...row,
+            hexKeys: [...row.hexKeys],
+            ...(row.tilePrevious
+              ? { tilePrevious: row.tilePrevious.map((snap) => ({ ...snap })) }
+              : {}),
+          })),
+        }
+      }
+      pushDisplay(nextDisplay)
       if (exchange.hitKeys.length > 0) {
         opts.onHitFlash(exchange.hitKeys)
       }
@@ -1836,6 +1976,26 @@ export async function runAttackBeatPresentation(opts: {
         hitOrigin: { x: attackerFoot.x, y: attackerFoot.y },
       })
       opts.onWipeAnimated?.(tomb.id)
+    }
+  }
+
+  const retreat = opts.retreatAfterAttack
+  if (retreat && !opts.isCancelled?.()) {
+    const stack = display.stacks.find((row) => row.id === retreat.stackId)
+    if (stack && stack.qty > 0) {
+      display = await runRetreatAfterAttackSlide({
+        retreat,
+        stack,
+        display,
+        pushDisplay,
+        catalog: opts.catalog,
+        settings: opts.settings,
+        sheets: opts.sheets,
+        anchors: opts.anchors,
+        hexPx: opts.hexPx,
+        setStackVisuals: opts.setStackVisuals,
+        isCancelled: opts.isCancelled,
+      })
     }
   }
 

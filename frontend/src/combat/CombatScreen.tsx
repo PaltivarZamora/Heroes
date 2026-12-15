@@ -94,9 +94,10 @@ import {
 import { resetUnitCorpsePictureSessionCache } from '../town/unitCorpsePicture'
 import { cutMountMoveSound } from '../audio/heroMountMoveSound'
 import {
-  CombatBattleAnimLayer,
+  CombatBattleBattlefieldFxLayer,
   CombatBattleCorpseLayer,
   CombatBattleDieFxLayer,
+  CombatBattleLivingSpritesLayer,
 } from './CombatBattleAnimLayer'
 import { setBattleAnimLogSink } from './battleAnimLogBridge'
 import {
@@ -243,7 +244,6 @@ import { CombatGroundEffectArt } from './CombatGroundEffectArt'
 import {
   groundEffectFootPoint,
   resetGroundEffectArtWarnings,
-  syncGroundEffectCopyFrameOffsets,
 } from './groundEffectArt'
 import {
   canCombatStep,
@@ -286,6 +286,7 @@ import {
   heroForSide,
   type HitFlashColor,
 } from './attack'
+import { retreatAfterAttackPresentation } from './retreatAfterAttack'
 import { combatOwnerPlayer, decideCombatAction } from '../ai/combat'
 import { decideHeroAbility } from '../ai/heroAbility'
 import { allyHealMissingConfigLogLine } from '../ai/allyHealCombat'
@@ -909,8 +910,7 @@ export function CombatScreen({
   const vanishPaintSnapPreloadKeyRef = useRef(0)
   const battleSheetPreloadKeyRef = useRef(battleSheetPreloadKey)
   battleSheetPreloadKeyRef.current = battleSheetPreloadKey
-  const [, battlePaintTick] = useState(0)
-  void battlePaintTick
+  const [battlePaintSeq, setBattlePaintSeq] = useState(0)
   const [hoverTarget, setHoverTarget] = useState<CombatHover | null>(null)
   const [hitFlash, setHitFlash] = useState<{
     n: number
@@ -2824,7 +2824,14 @@ export function CombatScreen({
       syncPresentAttackAfterStrike(resolved, extraLines, skipStandingHazards)
       return
     }
-    const beforeStacks = preAttackDisplayStacks(baseBattle, resolved)
+    const beforeStacks = preAttackDisplayStacks(baseBattle, resolved, cat)
+    const retreatAfterAttack = retreatAfterAttackPresentation(
+      actor.id,
+      baseBattle,
+      resolved.battle,
+      cat,
+      fieldView.tiles,
+    )
     const targetIds = targetStackIdsFromResolved(
       beforeStacks,
       resolved.battle.stacks,
@@ -2956,6 +2963,8 @@ export function CombatScreen({
             knownTombsRef.current.add(stackId)
           },
           extraShots: resolved.extraShotAnim,
+          retreatAfterAttack,
+          offensiveStrikeGroundEffects: resolved.battle.groundEffects ?? null,
         })
       } finally {
         presentationOpen = false
@@ -3378,7 +3387,7 @@ export function CombatScreen({
           now,
         )
       }
-      battlePaintTick((n) => (n + 1) % 1_000_000)
+      setBattlePaintSeq((n) => (n + 1) % 1_000_000)
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)
@@ -6607,14 +6616,45 @@ export function CombatScreen({
                   ) {
                     viewerSide = 'def'
                   }
-                  const zones = visibleGroundEffects(battle, viewerSide)
-                  const paintNow = battlePaintNowRef.current
-                  syncGroundEffectCopyFrameOffsets(
-                    zones.flatMap((zone) =>
-                      zone.hexKeys.map((hexKey) => `${zone.id}:${hexKey}`),
-                    ),
+                  const zones = visibleGroundEffects(
+                    attackDisplayBattle ?? battle,
+                    viewerSide,
                   )
-                  const renderZones = (layer: 'below_units' | 'above_units') =>
+                  const paintNow = battlePaintNowRef.current
+                  const aboveUnitsGroundEffects = zones
+                    .filter(
+                      (zone) => (zone.layer ?? 'below_units') === 'above_units',
+                    )
+                    .flatMap((zone) =>
+                      zone.hexKeys.flatMap((key) => {
+                        const [qs, rs] = key.split(',')
+                        const pos = anchorAt(
+                          field.anchors,
+                          Number(qs),
+                          Number(rs),
+                        )
+                        if (!pos) {
+                          return []
+                        }
+                        const foot = groundEffectFootPoint(
+                          pos,
+                          field.hexPx,
+                          catalog,
+                        )
+                        return [
+                          {
+                            placementId: `${zone.id}:${key}`,
+                            footX: foot.footX,
+                            footY: foot.footY,
+                            imagePath: zone.imagePath,
+                            label: zone.name,
+                            templateId: zone.templateId,
+                            hidden: zone.hidden,
+                          },
+                        ]
+                      }),
+                    )
+                  const renderZones = (layer: 'below_units') =>
                     zones
                       .filter((zone) => (zone.layer ?? 'below_units') === layer)
                       .flatMap((zone) =>
@@ -6633,10 +6673,7 @@ export function CombatScreen({
                             field.hexPx,
                             catalog,
                           )
-                          const layerClass =
-                            layer === 'above_units'
-                              ? ' combat-ground-effect-above'
-                              : ' combat-ground-effect-below'
+                          const layerClass = ' combat-ground-effect-below'
                           const hiddenClass = zone.hidden
                             ? ' combat-ground-effect-hidden'
                             : ''
@@ -6660,6 +6697,7 @@ export function CombatScreen({
                                 hexPx={field.hexPx}
                                 catalog={catalog}
                                 paintNowMs={paintNow}
+                                paintSeq={battlePaintSeq}
                                 placementId={`${zone.id}:${key}`}
                               />
                             </div>
@@ -6715,6 +6753,45 @@ export function CombatScreen({
                           catalog={catalog}
                           unitSheets={unitBattleSheets}
                           stackVisuals={stackBattleVisuals}
+                          paintNowMs={paintNow}
+                        />
+                      ) : null}
+                      {catalog ? (
+                        <CombatBattleLivingSpritesLayer
+                          battle={viewBattle}
+                          field={field}
+                          catalog={catalog}
+                          unitSheets={unitBattleSheets}
+                          stackVisuals={stackBattleVisuals}
+                          heroMountArt={heroMountBattleArt}
+                          polymorphBattleSheet={polymorphBattleSheet}
+                          paintNowMs={paintNow}
+                          appearPaint={midBattleAppearPaint}
+                          disappearPaint={midBattleDisappearPaint}
+                          stackViews={combatUnitStackViews}
+                          sessionHeroes={session.heroes}
+                          sheetsPreloadActive={battleSheetPreloadKey > 0}
+                          vanishPaint={vanishPaintRef.current}
+                          aboveUnitsGroundEffects={aboveUnitsGroundEffects}
+                          paintSeq={battlePaintSeq}
+                        />
+                      ) : null}
+                      {catalog ? (
+                        <CombatBattleBattlefieldFxLayer
+                          paintNowMs={paintNow}
+                          projectiles={battleProjectiles}
+                          impacts={battleImpacts}
+                          shapes={battleShapes}
+                        />
+                      ) : null}
+                      {catalog ? (
+                        <CombatBattleDieFxLayer
+                          battle={viewBattle}
+                          field={field}
+                          catalog={catalog}
+                          unitSheets={unitBattleSheets}
+                          stackVisuals={stackBattleVisuals}
+                          dieFallbackEffects={dieFallbackEffects}
                           paintNowMs={paintNow}
                         />
                       ) : null}
@@ -6953,39 +7030,6 @@ export function CombatScreen({
                     stackNode
                   )
                       })}
-                      {catalog ? (
-                        <CombatBattleAnimLayer
-                          battle={viewBattle}
-                          field={field}
-                          catalog={catalog}
-                          unitSheets={unitBattleSheets}
-                          stackVisuals={stackBattleVisuals}
-                          heroMountArt={heroMountBattleArt}
-                          polymorphBattleSheet={polymorphBattleSheet}
-                          projectiles={battleProjectiles}
-                          impacts={battleImpacts}
-                          shapes={battleShapes}
-                          paintNowMs={paintNow}
-                          appearPaint={midBattleAppearPaint}
-                          disappearPaint={midBattleDisappearPaint}
-                          stackViews={combatUnitStackViews}
-                          sessionHeroes={session.heroes}
-                          sheetsPreloadActive={battleSheetPreloadKey > 0}
-                          vanishPaint={vanishPaintRef.current}
-                        />
-                      ) : null}
-                      {catalog ? (
-                        <CombatBattleDieFxLayer
-                          battle={viewBattle}
-                          field={field}
-                          catalog={catalog}
-                          unitSheets={unitBattleSheets}
-                          stackVisuals={stackBattleVisuals}
-                          dieFallbackEffects={dieFallbackEffects}
-                          paintNowMs={paintNow}
-                        />
-                      ) : null}
-                      {renderZones('above_units')}
                     </>
                   )
                 })()

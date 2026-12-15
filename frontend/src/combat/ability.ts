@@ -3943,6 +3943,7 @@ export function resolveAbility(
       tiles,
       count,
       casterSide,
+      catalog,
       unitOcc,
       random,
     )

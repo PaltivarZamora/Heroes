@@ -105,7 +105,12 @@ function placeRolledGroundEffectKeys(opts: {
   let nextTiles = tiles
 
   if (templateId === SHADOW_GROUND_EFFECT_ID) {
-    nextBattle = placeShadowOnEmptyHexes(nextBattle, rolledKeys, stackSide)
+    nextBattle = placeShadowOnEmptyHexes(
+      nextBattle,
+      rolledKeys,
+      stackSide,
+      catalog,
+    )
     placedCount = rolledKeys.length
   } else if (templateId === FIRE_GROUND_EFFECT_ID) {
     const fizzleIds =

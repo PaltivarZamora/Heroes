@@ -25,6 +25,7 @@ import { heroForSide } from './attack'
 import { occupancyKey, stackFootprint } from './occupancy'
 import { moveKindForUnit, type MoveKind } from './movement'
 import { chanceRollLog } from './combatLog'
+import { resolveGroundEffectTemplate } from './groundEffectCatalogResolve'
 
 export const SHADOW_GROUND_EFFECT_ID = 3
 export const SHADOW_GROWTH_PCT_PER_LEVEL = 2
@@ -80,21 +81,33 @@ export function groundEffectKeys(
 }
 
 export function buildShadowZone(
+  catalog: ReferenceCatalog,
   hexKeys: string[],
   casterSide: CombatSide,
 ): CombatGroundEffect {
+  const template = resolveGroundEffectTemplate(catalog, SHADOW_GROUND_EFFECT_ID)
+  const mechanic = template.mechanic
+  const mechanicRecord =
+    mechanic && typeof mechanic === 'object' && !Array.isArray(mechanic)
+      ? (mechanic as Record<string, unknown>)
+      : null
+  const mechanicType =
+    typeof mechanicRecord?.type === 'string' ? mechanicRecord.type : 'passive_zone'
+  const effect =
+    typeof mechanicRecord?.effect === 'string' ? mechanicRecord.effect : 'shadow'
+  const layer = template.display_rules?.layer
   return {
     id: nextShadowId(),
     templateId: SHADOW_GROUND_EFFECT_ID,
-    name: 'Shadow',
-    imagePath: 'Shadow.png',
-    layer: 'below_units',
+    name: template.name || 'Shadow',
+    imagePath: template.image_path,
+    layer: layer === 'above_units' ? 'above_units' : 'below_units',
     hexKeys: [...new Set(hexKeys)],
     casterSide,
-    hidden: false,
+    hidden: template.hidden === true,
     roundsLeft: null,
-    mechanicType: 'passive_zone',
-    effect: 'shadow',
+    mechanicType,
+    effect,
     triggerMoveTypes: [],
     evasionPct: 0,
     flatDmg: 0,
@@ -115,6 +128,7 @@ export function placeShadowOnEmptyHexes(
   battle: CombatBattle,
   hexKeys: string[],
   casterSide: CombatSide,
+  catalog: ReferenceCatalog,
 ): CombatBattle {
   const occupied = groundEffectKeys(battle)
   const toPlace = [...new Set(hexKeys)].filter((key) => !occupied.has(key))
@@ -144,7 +158,7 @@ export function placeShadowOnEmptyHexes(
     ...battle,
     groundEffects: [
       ...(battle.groundEffects ?? []),
-      buildShadowZone(toPlace, casterSide),
+      buildShadowZone(catalog, toPlace, casterSide),
     ],
   }
 }
@@ -182,6 +196,7 @@ export function scatterShadowSeeds(
   tiles: CombatTile[],
   count: number,
   casterSide: CombatSide,
+  catalog: ReferenceCatalog,
   unitOccupied: ReadonlySet<string>,
   random: () => number = Math.random,
 ): { battle: CombatBattle; placedKeys: string[]; attempted: number } {
@@ -209,7 +224,7 @@ export function scatterShadowSeeds(
       ...pickRandomKeys(openUnderUnit, attempted - picks.length, random),
     )
   }
-  const next = placeShadowOnEmptyHexes(battle, picks, casterSide)
+  const next = placeShadowOnEmptyHexes(battle, picks, casterSide, catalog)
   return { battle: next, placedKeys: picks, attempted }
 }
 
@@ -260,6 +275,7 @@ export function tryLeaveShadowOnMoveStep(
     battle,
     [occupancyKey(hex.q, hex.r)],
     stack.side,
+    catalog,
   )
 }
 
@@ -280,6 +296,7 @@ export function tryLeaveShadowOnAttackPath(
     battle,
     hexes.map((hex) => occupancyKey(hex.q, hex.r)),
     stack.side,
+    catalog,
   )
 }
 
@@ -345,6 +362,7 @@ export function tickShadowGrowth(
         next,
         [occupancyKey(pick.q, pick.r)],
         side,
+        catalog,
       )
       placed += 1
     }

@@ -2712,9 +2712,7 @@ export function resolveAttack(
     attacker,
     wedgeZone: aim.wedgeZone,
     chargeStandAnchor:
-      spec.shape === 'charge_line'
-        ? standAnchor
-        : (strikeMods?.chargePathOrigin ?? null),
+      spec.shape === 'charge_line' ? standAnchor : null,
   }
   const actionOrigin = shapeActionOrigin(shapeGeometry, catalog, aim.hex)
   if (placingTrap) {

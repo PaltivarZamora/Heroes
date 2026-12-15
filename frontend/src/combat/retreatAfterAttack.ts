@@ -1,9 +1,11 @@
+import type { Axial } from '../hex/hero'
 import {
   unitAttackShape,
   unitById,
   type ReferenceCatalog,
 } from '../town/catalog'
 import type { CombatBattle, CombatTile } from './battle'
+import { combatMovementReachable, hexKey } from './movement'
 import { relocateNearestTo } from './relocate'
 
 function stackName(catalog: ReferenceCatalog, unitId: number): string {
@@ -76,4 +78,51 @@ export function tryRetreatAfterAttack(
     },
     line: `${name} retreats`,
   }
+}
+
+export type RetreatAfterAttackPresentation = {
+  stackId: string
+  fromQ: number
+  fromR: number
+  toQ: number
+  toR: number
+  steps: Axial[]
+}
+
+/** Display-only path back to the post-resolve hex (game already retreated in resolve). */
+export function retreatAfterAttackPresentation(
+  stackId: string,
+  baseBattle: CombatBattle,
+  resolvedBattle: CombatBattle,
+  catalog: ReferenceCatalog,
+  tiles: CombatTile[],
+): RetreatAfterAttackPresentation | null {
+  const base = baseBattle.stacks.find((row) => row.id === stackId)
+  const resolved = resolvedBattle.stacks.find((row) => row.id === stackId)
+  if (!base || !resolved || resolved.qty <= 0) {
+    return null
+  }
+  const spec = unitAttackShape(unitById(catalog, base.unitId))
+  if (!spec.retreatAfterAttack) {
+    return null
+  }
+  const fromQ = base.q
+  const fromR = base.r
+  const toQ = resolved.q
+  const toR = resolved.r
+  if (fromQ === toQ && fromR === toR) {
+    return null
+  }
+  const ghost = { ...base, q: fromQ, r: fromR }
+  const battleForPath: CombatBattle = {
+    ...resolvedBattle,
+    stacks: resolvedBattle.stacks.map((row) =>
+      row.id === stackId ? { ...row, q: fromQ, r: fromR } : row,
+    ),
+  }
+  const steps =
+    combatMovementReachable(ghost, battleForPath, tiles, catalog).get(
+      hexKey(toQ, toR),
+    ) ?? []
+  return { stackId, fromQ, fromR, toQ, toR, steps }
 }

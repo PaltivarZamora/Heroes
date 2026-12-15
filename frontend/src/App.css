@@ -2351,9 +2351,10 @@
   justify-content: center;
 }
 
+/* Battle field paint (low → high): below GE → corpses → living sprites → above GE → FX → die → stack chrome */
 .combat-stack-on-hex {
   position: absolute;
-  z-index: 2;
+  z-index: 7;
   pointer-events: none;
 }
 
@@ -2362,7 +2363,7 @@
 }
 
 .combat-tombstone {
-  z-index: 1;
+  z-index: 2;
   opacity: 0.92;
 }
 
@@ -2375,12 +2376,20 @@
   overflow: visible;
 }
 
+.combat-ground-effect-anchor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+}
+
 .combat-ground-effect-below {
   z-index: 1;
 }
 
-.combat-ground-effect-above {
-  z-index: 3;
+.combat-ground-effect-depth-sorted {
+  /* Depth from DOM order inside .combat-battle-living-sprites-layer (foot-y sort). */
 }
 
 .combat-ground-effect-img {
@@ -2473,15 +2482,23 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 1;
+  z-index: 2;
   overflow: visible;
 }
 
-.combat-battle-anim-layer {
+.combat-battle-living-sprites-layer {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 4;
+  z-index: 3;
+  overflow: visible;
+}
+
+.combat-battle-battlefield-fx-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
   overflow: visible;
 }
 
@@ -2489,7 +2506,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 5;
+  z-index: 6;
   overflow: visible;
 }
 

@@ -178,9 +178,164 @@ export function resolveLivingStacksPaintOrder(
     )
 }
 
+export type AboveUnitsGroundEffectPaint = {
+  placementId: string
+  footX: number
+  footY: number
+  imagePath: string | null
+  label: string
+  templateId: number
+  hidden: boolean
+}
+
+export type LivingBattlePaintEntry =
+  | { kind: 'stack'; stackId: string }
+  | { kind: 'above_ge'; placementId: string }
+
+const livingMixedPaintCache: {
+  key: string
+  entries: LivingBattlePaintEntry[]
+} = { key: '', entries: [] }
+
+function livingMixedPaintOrderKey(
+  stackOrderKey: string,
+  aboveGe: AboveUnitsGroundEffectPaint[],
+): string {
+  if (aboveGe.length === 0) {
+    return stackOrderKey
+  }
+  const gePart = [...aboveGe]
+    .map((row) => row.placementId)
+    .sort()
+    .join(',')
+  return `${stackOrderKey}|ge:${gePart}`
+}
+
+function sortLivingBattlePaintEntries(
+  stacks: CombatStack[],
+  stackOrder: CombatStack[],
+  aboveGe: AboveUnitsGroundEffectPaint[],
+  anchors: HexAnchor[],
+  catalog: ReferenceCatalog,
+  stackVisuals: Record<string, StackBattleVisual>,
+  hexPx: number,
+  footOffsetPct: number,
+  paintNowMs: number,
+): LivingBattlePaintEntry[] {
+  const stackById = new Map(stacks.map((row) => [row.id, row]))
+  const items: Array<{
+    footY: number
+    rank: number
+    id: string
+    entry: LivingBattlePaintEntry
+  }> = []
+  for (const stack of stackOrder) {
+    const live = stackById.get(stack.id)
+    if (!live || live.qty <= 0) {
+      continue
+    }
+    const anchor = anchorAt(anchors, live.q, live.r)
+    const footY =
+      anchor != null
+        ? stackBattleFootPaintY(
+            live,
+            anchor,
+            hexPx,
+            footOffsetPct,
+            catalog,
+            stackVisuals[live.id],
+            paintNowMs,
+          )
+        : 0
+    items.push({
+      footY,
+      rank: 0,
+      id: live.id,
+      entry: { kind: 'stack', stackId: live.id },
+    })
+  }
+  for (const ge of aboveGe) {
+    items.push({
+      footY: ge.footY,
+      rank: 1,
+      id: ge.placementId,
+      entry: { kind: 'above_ge', placementId: ge.placementId },
+    })
+  }
+  items.sort((a, b) => {
+    if (b.footY !== a.footY) {
+      return a.footY - b.footY
+    }
+    if (a.rank !== b.rank) {
+      return a.rank - b.rank
+    }
+    return a.id.localeCompare(b.id)
+  })
+  return items.map((row) => row.entry)
+}
+
+/** Living sprites + above_units ground effects (foot-y depth, stacks before GE on same y). */
+export function resolveLivingBattlePaintOrder(
+  stacks: CombatStack[],
+  aboveGe: AboveUnitsGroundEffectPaint[],
+  anchors: HexAnchor[],
+  catalog: ReferenceCatalog,
+  stackVisuals: Record<string, StackBattleVisual>,
+  hexPx: number,
+  footOffsetPct: number,
+  paintNowMs: number,
+): LivingBattlePaintEntry[] {
+  const stackOrderKey = battleStackPaintOrderKey(
+    stacks,
+    anchors,
+    catalog,
+    stackVisuals,
+    hexPx,
+    footOffsetPct,
+    paintNowMs,
+  )
+  const key = livingMixedPaintOrderKey(stackOrderKey, aboveGe)
+  if (key !== livingMixedPaintCache.key) {
+    livingMixedPaintCache.key = key
+    const stackOrder = resolveLivingStacksPaintOrder(
+      stacks,
+      anchors,
+      catalog,
+      stackVisuals,
+      hexPx,
+      footOffsetPct,
+      paintNowMs,
+    )
+    livingMixedPaintCache.entries =
+      aboveGe.length === 0
+        ? stackOrder.map((stack) => ({
+            kind: 'stack' as const,
+            stackId: stack.id,
+          }))
+        : sortLivingBattlePaintEntries(
+            stacks,
+            stackOrder,
+            aboveGe,
+            anchors,
+            catalog,
+            stackVisuals,
+            hexPx,
+            footOffsetPct,
+            paintNowMs,
+          )
+  }
+  return livingMixedPaintCache.entries
+}
+
+export function resetLivingMixedBattlePaintCache(): void {
+  livingMixedPaintCache.key = ''
+  livingMixedPaintCache.entries = []
+}
+
 export function resetBattleStackPaintOrderCache(): void {
   livingPaintCache.key = ''
   livingPaintCache.stackIds = []
+  resetLivingMixedBattlePaintCache()
   corpsePaintCache.key = ''
   corpsePaintCache.entries = []
 }
