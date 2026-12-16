@@ -121,6 +121,8 @@ export type UnitRow = {
   projectile_id: number | null
   /** Battle move slide seconds per hex; null = anim_config.battle_move_sec_per_hex. */
   move_sec_per_hex: number | null
+  /** Idle sheet frames per second; null = anim_config.battle_idle_fps. Advanced uses its own row. */
+  idle_fps: number | null
   /** Battle/world sprite scale vs global anim_config; null = 100. Advanced uses its own row. */
   sprite_scale_pct: number | null
   /** Attack sheet loop range [start, end] (0-based) for charge_line spin during travel. */
@@ -4933,6 +4935,7 @@ export async function fetchCatalog(): Promise<ReferenceCatalog> {
       town_id?: unknown
       projectile_id?: unknown
       move_sec_per_hex?: unknown
+      idle_fps?: unknown
       sprite_scale_pct?: unknown
       charge_loop_frames?: unknown
       attack_strike_pct?: unknown
@@ -4963,6 +4966,14 @@ export async function fetchCatalog(): Promise<ReferenceCatalog> {
         return null
       }
       const n = Number(moveSecRaw)
+      return Number.isFinite(n) && n > 0 ? n : null
+    })()
+    const idleFpsRaw = extra.idle_fps
+    const idleFps = (() => {
+      if (idleFpsRaw == null || idleFpsRaw === '') {
+        return null
+      }
+      const n = Number(idleFpsRaw)
       return Number.isFinite(n) && n > 0 ? n : null
     })()
     const spriteScaleRaw = extra.sprite_scale_pct
@@ -5044,6 +5055,7 @@ export async function fetchCatalog(): Promise<ReferenceCatalog> {
       projectile_id:
         projectileId != null && projectileId > 0 ? projectileId : null,
       move_sec_per_hex: moveSecPerHex,
+      idle_fps: idleFps,
       sprite_scale_pct: spriteScalePct,
       charge_loop_frames: chargeLoopFrames,
       attack_strike_pct: attackStrikePct,

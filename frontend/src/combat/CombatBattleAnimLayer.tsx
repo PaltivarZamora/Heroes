@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import {
   battleAnimSettings,
   battleHeroMountFootprint,
+  battleIdleFpsForUnit,
   battleIdleSettings,
   type BattleAnimSettings,
 } from './battleAnimConfig'
@@ -830,7 +831,13 @@ export function CombatBattleLivingSpritesLayer({
         }
       : rainStill
         ? { frame: rainStill, sheetKind: 'Idle' as const }
-        : pickVisualFrame(set, visual, settings, now)
+        : pickVisualFrame(
+            set,
+            visual,
+            settings,
+            now,
+            battleIdleFpsForUnit(unit, settings),
+          )
     if (!picked?.frame) {
       continue
     }

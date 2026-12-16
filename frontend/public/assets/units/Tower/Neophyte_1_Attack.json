@@ -1,0 +1,947 @@
+{
+  "frames": {
+    "Neophyte_1_Attack_000": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_001": {
+      "frame": {
+        "x": 194,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_002": {
+      "frame": {
+        "x": 388,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_003": {
+      "frame": {
+        "x": 582,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_004": {
+      "frame": {
+        "x": 776,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_005": {
+      "frame": {
+        "x": 970,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_006": {
+      "frame": {
+        "x": 1164,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_007": {
+      "frame": {
+        "x": 0,
+        "y": 245,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_008": {
+      "frame": {
+        "x": 194,
+        "y": 245,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_009": {
+      "frame": {
+        "x": 388,
+        "y": 245,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_010": {
+      "frame": {
+        "x": 582,
+        "y": 245,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_011": {
+      "frame": {
+        "x": 776,
+        "y": 245,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_012": {
+      "frame": {
+        "x": 970,
+        "y": 245,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_013": {
+      "frame": {
+        "x": 1164,
+        "y": 245,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_014": {
+      "frame": {
+        "x": 0,
+        "y": 490,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_015": {
+      "frame": {
+        "x": 194,
+        "y": 490,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_016": {
+      "frame": {
+        "x": 388,
+        "y": 490,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_017": {
+      "frame": {
+        "x": 582,
+        "y": 490,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_018": {
+      "frame": {
+        "x": 776,
+        "y": 490,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_019": {
+      "frame": {
+        "x": 970,
+        "y": 490,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_020": {
+      "frame": {
+        "x": 1164,
+        "y": 490,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_021": {
+      "frame": {
+        "x": 0,
+        "y": 735,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_022": {
+      "frame": {
+        "x": 194,
+        "y": 735,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_023": {
+      "frame": {
+        "x": 388,
+        "y": 735,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_024": {
+      "frame": {
+        "x": 582,
+        "y": 735,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_025": {
+      "frame": {
+        "x": 776,
+        "y": 735,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_026": {
+      "frame": {
+        "x": 970,
+        "y": 735,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_027": {
+      "frame": {
+        "x": 1164,
+        "y": 735,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_028": {
+      "frame": {
+        "x": 0,
+        "y": 980,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_029": {
+      "frame": {
+        "x": 194,
+        "y": 980,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_030": {
+      "frame": {
+        "x": 388,
+        "y": 980,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_031": {
+      "frame": {
+        "x": 582,
+        "y": 980,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_032": {
+      "frame": {
+        "x": 776,
+        "y": 980,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_033": {
+      "frame": {
+        "x": 970,
+        "y": 980,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_034": {
+      "frame": {
+        "x": 1164,
+        "y": 980,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_035": {
+      "frame": {
+        "x": 0,
+        "y": 1225,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 74
+    },
+    "Neophyte_1_Attack_Stand": {
+      "frame": {
+        "x": 194,
+        "y": 1225,
+        "w": 194,
+        "h": 245
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 194,
+        "h": 245
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 245
+      },
+      "anchor": {
+        "x": 0.2779,
+        "y": 0.9909
+      },
+      "duration": 0
+    }
+  },
+  "meta": {
+    "app": "https://ludo.ai",
+    "image": "Neophyte_1_Attack.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1358,
+      "h": 1470
+    },
+    "scale": "1",
+    "anim": "Attack",
+    "loop": false,
+    "foot": {
+      "x": 0.2779,
+      "y": 0.9909
+    },
+    "rest_height": 200,
+    "sound_start_pct": 0.267
+  }
+}

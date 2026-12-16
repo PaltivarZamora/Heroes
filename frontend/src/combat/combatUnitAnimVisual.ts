@@ -348,6 +348,7 @@ export function pickVisualFrame(
   visual: StackBattleVisual,
   settings: BattleAnimSettings,
   now = performance.now(),
+  idleFps = settings.idleFps,
 ): { frame: ReturnType<typeof frameAtProgress>; sheetKind: BattleUnitAnimKind } | null {
   const kind: BattleUnitAnimKind =
     visual.kind === 'idle' ? 'Idle' : (visual.kind as BattleUnitAnimKind)
@@ -405,7 +406,7 @@ export function pickVisualFrame(
     const frame = frameAtProgress(
       idleSheet,
       0,
-      settings.idleFps,
+      idleFps,
       visual.startedMs,
       visual.frameOffset,
     )
@@ -442,10 +443,12 @@ export function pickVisualFrame(
       progress = 1
     }
   }
+  const sheetFps =
+    kind === 'Idle' ? idleFps : battleUnitSheetFps(settings, kind)
   let frame = frameAtProgress(
     sheet,
     progress,
-    battleUnitSheetFps(settings, kind),
+    sheetFps,
     visual.startedMs,
     visual.frameOffset,
   )

@@ -249,6 +249,18 @@ export function battleMoveSecPerHexForUnit(
   return battleAnimSettings(catalog).moveSecPerHex
 }
 
+/** Idle sheet fps for one unit row (override or global anim_config battle_idle_fps). */
+export function battleIdleFpsForUnit(
+  unit: UnitRow | null | undefined,
+  settings: BattleAnimSettings,
+): number {
+  const per = unit?.idle_fps
+  if (per != null && per > 0) {
+    return per
+  }
+  return settings.idleFps
+}
+
 const BATTLE_HERO_FOOTPRINT_KEY = 'battle_hero_footprint'
 const HERO_MOUNT_FOOTPRINT_DEFAULT: FootprintCode = '2x1'
 
