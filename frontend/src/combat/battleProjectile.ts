@@ -4,7 +4,7 @@ import {
   optionalImageUrlReachable,
 } from '../assets/devAssetResponse'
 import type { ProjectileRow, ReferenceCatalog } from '../town/catalog'
-import { unitById, unitSpriteScalePct } from '../town/catalog'
+import { unitById } from '../town/catalog'
 import { basicPartnerForAdvanced } from '../town/unitUpgrade'
 import { appendBattleAnimCombatLog } from './battleAnimLogBridge'
 import type { BattleUnitFrame } from './battleUnitSheet'
@@ -14,13 +14,12 @@ import {
 } from './actionOrigin'
 import type { Axial } from '../hex/hero'
 import type { CombatStack } from './battle'
-import {
-  combatBattleUnitTargetRestHeight,
-  stackArtBoxFoot,
-  stackArtBox,
-} from './combatStackArtBox'
+import { stackArtBoxFoot, stackArtBox } from './combatStackArtBox'
 import type { BattleAnimSettings } from './battleAnimConfig'
 import { combatStackFootprint } from './movement'
+import type { BattleUnitSheetSet } from './battleUnitSheet'
+import type { StackBattleVisual } from './combatUnitAnimVisual'
+import { unitDrawnBox } from './unitDrawnBox'
 
 export const PROJECTILE_ASSET_DIR = '/assets/projectiles'
 
@@ -436,7 +435,7 @@ function isFlightProjectileKind(row: ProjectileRow | null | undefined): boolean 
   return k === 'flight'
 }
 
-/** Target mid-body Y: foot minus half combat rest body height. */
+/** Target mid-body Y from the stack's drawn battle picture box. */
 export function combatTargetMidBodyY(
   target: CombatStack,
   catalog: ReferenceCatalog,
@@ -444,6 +443,10 @@ export function combatTargetMidBodyY(
   hexPx: number,
   footOffsetPct: number,
   settings: BattleAnimSettings,
+  unitSheets: Map<number, BattleUnitSheetSet | null>,
+  polymorphBattleSheet?: BattleUnitSheetSet | null,
+  visual?: StackBattleVisual,
+  nowMs?: number,
 ): number {
   const anchor = anchors.find(
     (row) => row.q === target.q && row.r === target.r,
@@ -451,22 +454,18 @@ export function combatTargetMidBodyY(
   if (!anchor) {
     return 0
   }
-  const box = stackArtBox(
+  return unitDrawnBox({
+    stack: target,
     anchor,
+    catalog,
     hexPx,
-    combatStackFootprint(target, catalog),
-    target.side,
-  )
-  const foot = stackArtBoxFoot(box, hexPx, footOffsetPct)
-  const unit = unitById(catalog, target.unitId)
-  const bodyH =
-    combatBattleUnitTargetRestHeight(
-      box.height,
-      hexPx,
-      settings.spriteScalePct,
-    ) *
-    (unitSpriteScalePct(unit) / 100)
-  return foot.footY - bodyH / 2
+    footOffsetPct,
+    settings,
+    unitSheets,
+    polymorphBattleSheet,
+    visual,
+    nowMs,
+  }).midBodyY
 }
 
 type FlightShotOpts = {
@@ -477,6 +476,10 @@ type FlightShotOpts = {
   hexPx: number
   footOffsetPct: number
   wedgeZone?: number | null
+  unitSheets: Map<number, BattleUnitSheetSet | null>
+  polymorphBattleSheet?: BattleUnitSheetSet | null
+  stackVisuals?: Record<string, StackBattleVisual>
+  paintNowMs?: number
 }
 
 type FlightShotGeometry = {
@@ -599,6 +602,10 @@ export function computeProjectileFlightEndpoints(
     opts.hexPx,
     opts.footOffsetPct,
     opts.settings,
+    opts.unitSheets,
+    opts.polymorphBattleSheet,
+    opts.stackVisuals?.[opts.target.id],
+    opts.paintNowMs,
   )
   return {
     fromX: start.x,

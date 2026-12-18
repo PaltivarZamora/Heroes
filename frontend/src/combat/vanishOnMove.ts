@@ -19,7 +19,7 @@ export function clearVanishOnAttack(
   if (conditionRemaining(stack, id) <= 0) {
     return stack
   }
-  return clearCondition(stack, id)
+  return clearCondition(stack, id, catalog)
 }
 
 export function tryVanishOnMoveNoAttack(
@@ -70,7 +70,7 @@ export function expireVanishUntilOwnNextTurnOnStack(
   const name = unitById(catalog, stack.unitId)?.name ?? 'Unknown'
   const label = conditionName(catalog, id)
   return {
-    stack: clearCondition(stack, id),
+    stack: clearCondition(stack, id, catalog),
     lines: [`${label} fades from ${stack.qty} ${name}.`],
   }
 }

@@ -19,6 +19,8 @@ import {
 import type { CombatStack } from './battle'
 import { isHeroStack } from './battle'
 import { isPolymorphed } from './condition'
+import { resolvePaintAppearance } from './coverStackPaint'
+import { stackPaintShowLivingUnit } from './combatStackCoverPaint'
 import type { CombatTombstone } from './battle'
 import {
   defaultStackVisual,
@@ -62,7 +64,6 @@ import {
 import {
   battleAnimSheetForStack,
   stackUsesPolymorphBattleArt,
-  stackUsesPolymorphStaticStill,
 } from './polymorphBattleArt'
 import type { UnitStackView } from '../town/unitStack'
 
@@ -447,27 +448,30 @@ export function stackShowsBattleSprites(
   if (!catalog || isHeroStack(stack)) {
     return false
   }
+  const now = paintNowMs ?? performance.now()
+  const appearance = resolvePaintAppearance(
+    stack,
+    catalog,
+    visual,
+    now,
+    polymorphSheet,
+  )
+  if (!stackPaintShowLivingUnit(stack, visual, catalog, now)) {
+    return false
+  }
   if (
-    isPolymorphed(stack, catalog) &&
-    !stackUsesPolymorphBattleArt(stack, catalog, polymorphSheet) &&
-    stack.qty > 0
+    appearance.picture.polymorphArt &&
+    !appearance.polymorphBattleSheet
   ) {
     return false
   }
-  const stackSet = battleAnimSheetForStack(
-    stack,
-    catalog,
-    sheets,
-    polymorphSheet,
-  )
+  const stackSet =
+    appearance.polymorphBattleSheet ??
+    battleAnimSheetForStack(stack, catalog, sheets, polymorphSheet)
   if (!stackSet?.animated) {
     return false
   }
-  if (
-    visual?.dieFallbackFx &&
-    paintNowMs != null &&
-    paintNowMs >= visual.dieFallbackFx.diePhaseStartMs
-  ) {
+  if (!appearance.picture.showLiving) {
     return false
   }
   if (stack.qty > 0) {
@@ -498,7 +502,21 @@ export function stackPaintsLivingFootboxedArt(
   view: UnitStackView | null | undefined,
   paintNowMs?: number,
 ): boolean {
-  if (isHeroStack(stack) || stack.qty <= 0) {
+  if (isHeroStack(stack)) {
+    return false
+  }
+  const now = paintNowMs ?? performance.now()
+  const appearance = resolvePaintAppearance(
+    stack,
+    catalog,
+    visual,
+    now,
+    polymorphSheet,
+  )
+  if (!appearance.picture.showLiving || appearance.picture.showCorpse) {
+    return false
+  }
+  if (stack.qty <= 0 && !appearance.picture.showLiving) {
     return false
   }
   if (!view || view.empty) {
@@ -510,7 +528,7 @@ export function stackPaintsLivingFootboxedArt(
       catalog,
       sheets,
       visual,
-      paintNowMs,
+      now,
       polymorphSheet,
     )
   ) {
@@ -528,10 +546,7 @@ export function stackPaintsLivingFootboxedArt(
   ) {
     return false
   }
-  if (
-    stackUsesPolymorphStaticStill(stack, catalog, polymorphSheet) &&
-    !view.preferFilename
-  ) {
+  if (appearance.usePolymorphStaticStill && !view.preferFilename) {
     return false
   }
   return true
@@ -621,7 +636,8 @@ export async function runBattleHitReactionPhase(opts: {
   const soundDelayMs = durationMs * soundPct
   const startedMs = opts.actionStartedMs ?? performance.now()
   opts.setStackVisuals((prev) => {
-    const dieFallbackFx = prev[opts.stackId]?.dieFallbackFx
+    const prior = prev[opts.stackId]
+    const dieFallbackFx = prior?.dieFallbackFx
     return {
       ...prev,
       [opts.stackId]: {

@@ -332,6 +332,19 @@ export function resetLivingMixedBattlePaintCache(): void {
   livingMixedPaintCache.entries = []
 }
 
+/** BR S13-93 temporary. */
+export function battlePaintOrderCacheSizes(): {
+  living: number
+  mixed: number
+  corpse: number
+} {
+  return {
+    living: livingPaintCache.stackIds.length,
+    mixed: livingMixedPaintCache.entries.length,
+    corpse: corpsePaintCache.entries.length,
+  }
+}
+
 export function resetBattleStackPaintOrderCache(): void {
   livingPaintCache.key = ''
   livingPaintCache.stackIds = []

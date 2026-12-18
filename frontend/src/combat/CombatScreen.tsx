@@ -99,7 +99,25 @@ import {
   CombatBattleDieFxLayer,
   CombatBattleLivingSpritesLayer,
 } from './CombatBattleAnimLayer'
-import { setBattleAnimLogSink } from './battleAnimLogBridge'
+import {
+  appendBattleAnimCombatLog,
+  setBattleAnimLogSink,
+} from './battleAnimLogBridge'
+import {
+  CombatFctLayer,
+  createCombatFctSink,
+  loadCombatFctConfig,
+  type CombatFctSink,
+} from './CombatFctLayer'
+import { collectResolvedHitBundles } from './combatDisplayEvent'
+import { emitCombatDisplay } from './combatDisplayEmit'
+import { buildStackIconLineSnaps } from './iconLineBattlePaint'
+import { iconLineLayout } from './iconLineConfig'
+import {
+  clearIconLineRegistry,
+  syncIconLineFromDisplayStacks,
+} from './iconLineRegistry'
+import { devToolsEnabled, loadPlayerSettings } from '../settings/playerSettings'
 import {
   armBattleStallWatch,
   disarmBattleTurnWatch,
@@ -241,6 +259,20 @@ import {
   resolveLivingStacksPaintOrder,
 } from './battleStackPaintOrder'
 import { CombatGroundEffectArt } from './CombatGroundEffectArt'
+import { BattlePaintFrame } from './BattlePaintFrame'
+import {
+  advanceBattlePaintClock,
+  battlePaintNowMsRef,
+} from './battlePaintClock'
+import {
+  battleLeakCountersEnabled,
+  battleLeakFrameFrozen,
+  bindBattleLeakFct,
+  formatBattleLeakSample,
+  installBattleLeakRafCounter,
+  setBattleLeakPixiApp,
+  subscribeBattleLeakCounters,
+} from './battleLeakProbe'
 import {
   groundEffectFootPoint,
   resetGroundEffectArtWarnings,
@@ -301,7 +333,6 @@ import {
   isStunned,
   isUnitAttackBlocked,
   pickFleeSteps,
-  pickRetreatSteps,
   polymorphConditionName,
   stunConditionId,
 } from './condition'
@@ -311,12 +342,23 @@ import {
   polymorphStandImagePath,
   resetPolymorphBattleArtWarnings,
 } from './polymorphBattleArt'
+import { resolvePaintAppearance } from './coverStackPaint'
 import {
-  devLogPolymorphPaintOnce,
-  resetPolymorphDevDiagnostics,
-  stackHasPolymorphCondition,
-} from './polymorphDevLog'
-import { resolvePolymorphPaintPath } from './combatStackPolymorphPaint'
+  cueCoversOnPresentedEvents,
+  routeCoverDisplayBundles,
+} from './coverSwapDisplay'
+import {
+  awaitPresentedDisplayReactions,
+  type EmitFctPresentationOpts,
+} from './spellDisplayPresentation'
+import {
+  clearCoverSwapDeferredFct,
+  setCoverSwapFctEmitter,
+} from './coverSwapFctBridge'
+import { healStackBundle } from './combatDisplayBuilders'
+import { preloadCoverEffects, type CoverEffectSheet } from './battleCoverSwap'
+import { coverEffectNamesForPreload } from './battleCoverSwapConfig'
+import { clearCoverRuntimes } from './coverRuntimeRegistry'
 import {
   resolveAbility,
   abilityAimImpactKeys,
@@ -350,8 +392,16 @@ import {
 import { CombatTargetIcon } from './CombatIcons'
 import { HeroAbilityPopup } from './HeroAbilityPopup'
 import { StackInspectPopup } from './StackInspectPopup'
-import { inspectHoverRows } from './inspect'
-import { heroTooltipText } from '../town/HeroTooltip'
+import { battleTipFontPx } from './battleTipConfig'
+import { preloadIconLineUiIcons } from './iconLineUiIcons'
+import {
+  countHeroBattleHoverTipLines,
+  countUnitBattleHoverTipLines,
+  estimateBattleHoverTipHeightPx,
+  estimateHeroBattleHoverPassiveWrapLines,
+  HeroBattleHoverTipBody,
+  UnitBattleHoverTipBody,
+} from './battleHoverTip'
 import {
   abilityCooldownReady,
   canAffordAbility,
@@ -420,6 +470,7 @@ type WalkHazardAcc = {
   fireKilled: number
   fireLabel: string
   hitKeys: string[]
+  displayBundles: import('./combatDisplayEvent').HitDisplayBundle[]
 }
 
 function emptyWalkHazardAcc(): WalkHazardAcc {
@@ -430,6 +481,7 @@ function emptyWalkHazardAcc(): WalkHazardAcc {
     fireKilled: 0,
     fireLabel: '',
     hitKeys: [],
+    displayBundles: [],
   }
 }
 
@@ -444,6 +496,9 @@ function absorbWalkHazard(acc: WalkHazardAcc, tick: HazardTick): void {
     acc.fireLabel = tick.fireLabel
   }
   acc.hitKeys.push(...tick.hitKeys)
+  if (tick.displayBundles?.length) {
+    acc.displayBundles.push(...tick.displayBundles)
+  }
 }
 
 function walkHazardLogLines(
@@ -529,11 +584,13 @@ function CombatHoverTip({
   top,
   placeBelow,
   children,
+  battleTipFontPx: tipFontPx,
 }: {
   left: number
   top: number
   placeBelow: boolean
   children: ReactNode
+  battleTipFontPx?: number
 }) {
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -567,15 +624,22 @@ function CombatHoverTip({
       `${clamped.top - tip.top}px`,
     )
   }, [left, top, placeBelow, children])
+  const tipClass = [
+    'combat-stack-hover-tip',
+    tipFontPx != null ? 'combat-battle-hover-tip' : '',
+    placeBelow ? 'is-below' : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
   return (
     <div
       ref={ref}
-      className={
-        placeBelow
-          ? 'combat-stack-hover-tip is-below'
-          : 'combat-stack-hover-tip'
+      className={tipClass}
+      style={
+        tipFontPx != null
+          ? { left, top, fontSize: tipFontPx }
+          : { left, top }
       }
-      style={{ left, top }}
       aria-hidden="true"
     >
       {children}
@@ -687,6 +751,9 @@ function stackViewFromCombat(
   stack: CombatStack,
   catalog: ReturnType<typeof getCachedCatalog>,
   townName?: string,
+  visual?: import('./combatUnitAnimVisual').StackBattleVisual,
+  polymorphSheet?: BattleUnitSheetSet | null,
+  paintNowMs?: number,
 ): UnitStackView {
   const unit = unitById(catalog, stack.unitId)
   const siegeArt =
@@ -702,7 +769,17 @@ function stackViewFromCombat(
     stackTownName = townName.trim()
   }
   if (!siegeArt && catalog) {
-    if (isPolymorphed(stack, catalog)) {
+    const appearance = resolvePaintAppearance(
+      stack,
+      catalog,
+      visual,
+      paintNowMs ?? performance.now(),
+      polymorphSheet,
+    )
+    if (
+      appearance.usePolymorphStaticStill ||
+      (appearance.picture.polymorphArt && !appearance.polymorphBattleSheet)
+    ) {
       const still = polymorphStandImagePath(catalog)
       if (still) {
         filename = still.filename
@@ -741,6 +818,22 @@ export function CombatScreen({
     ? session.heroes.find((hero) => hero.id === defenderHeroId)
     : undefined
   const combatHeroes = { atk: attacker, def: defender }
+  const iconLinePaint = useMemo(() => {
+    if (!catalog) {
+      return null
+    }
+    const layout = iconLineLayout(catalog)
+    if (!layout) {
+      return null
+    }
+    const fct = loadCombatFctConfig(catalog)
+    return {
+      slotPx: layout.slotPx,
+      badgeFontPx: layout.badgeFontPx,
+      buffColor: fct?.types.buff.color ?? '#8fd4ff',
+      debuffColor: fct?.types.debuff.color ?? '#c49bff',
+    }
+  }, [catalog])
   const siegeTown = siegeTownId
     ? session.towns.find((row) => row.id === siegeTownId)
     : undefined
@@ -870,6 +963,9 @@ export function CombatScreen({
   const [heroMountBattleArt, setHeroMountBattleArt] = useState<
     Map<string, HeroMountBattleArt | null>
   >(new Map())
+  const [coverEffects, setCoverEffects] = useState<
+    Map<string, CoverEffectSheet | null>
+  >(new Map())
   const [dieFallbackEffects, setDieFallbackEffects] = useState<
     Map<string, DieFallbackEffectSheet | null>
   >(new Map())
@@ -903,19 +999,116 @@ export function CombatScreen({
   const battleUnitArtInflightRef = useRef<Set<number>>(new Set())
   const dieFallbackEffectsRef = useRef(dieFallbackEffects)
   dieFallbackEffectsRef.current = dieFallbackEffects
+  const coverEffectsRef = useRef(coverEffects)
+  coverEffectsRef.current = coverEffects
   const [battleSheetPreloadKey, setBattleSheetPreloadKey] = useState(0)
   const [battleFieldPaintReady, setBattleFieldPaintReady] = useState(false)
-  const battlePaintNowRef = useRef(performance.now())
   const vanishPaintRef = useRef(new CombatVanishPaintController())
   const vanishPaintSnapPreloadKeyRef = useRef(0)
   const battleSheetPreloadKeyRef = useRef(battleSheetPreloadKey)
   battleSheetPreloadKeyRef.current = battleSheetPreloadKey
-  const [battlePaintSeq, setBattlePaintSeq] = useState(0)
   const [hoverTarget, setHoverTarget] = useState<CombatHover | null>(null)
   const [hitFlash, setHitFlash] = useState<{
     n: number
     groups: Array<{ keys: string[]; color: HitFlashColor }>
   } | null>(null)
+  const [badgeQtyOverrides, setBadgeQtyOverrides] = useState<
+    Record<string, number>
+  >({})
+  const stackIconLineSnaps = useMemo(() => {
+    if (!iconLinePaint || !catalog) {
+      return null
+    }
+    const view = attackDisplayBattle ?? battle
+    if (!view) {
+      return null
+    }
+    return buildStackIconLineSnaps(
+      view,
+      catalog,
+      combatHeroes,
+      badgeQtyOverrides,
+    )
+  }, [
+    iconLinePaint,
+    catalog,
+    attackDisplayBattle,
+    battle,
+    combatHeroes,
+    badgeQtyOverrides,
+  ])
+  const [combatFctSink, setCombatFctSink] = useState<CombatFctSink | null>(null)
+  const combatFctSinkRef = useRef<CombatFctSink | null>(null)
+  const coverShownRef = useRef<Map<string, CombatStack>>(new Map())
+  const emitFctWithCover = async (
+    stacks: CombatStack[],
+    bundles:
+      | import('./combatDisplayEvent').HitDisplayBundle
+      | import('./combatDisplayEvent').HitDisplayBundle[]
+      | null
+      | undefined,
+    presentation?: EmitFctPresentationOpts,
+  ): Promise<void> => {
+    if (bundles == null) {
+      return
+    }
+    const list = Array.isArray(bundles) ? bundles : [bundles]
+    if (catalog) {
+      const beforePresent = new Map(coverShownRef.current)
+      const tombstones = battleRef.current?.tombstones ?? []
+      const cued = cueCoversOnPresentedEvents({
+        catalog,
+        beforeById: coverShownRef.current,
+        afterStacks: stacks,
+        bundles: list,
+        setStackVisuals: setStackBattleVisuals,
+        loadedEffects: coverEffectsRef.current,
+      })
+      for (const bundle of cued) {
+        for (const ev of bundle.events) {
+          const after = stacks.find((row) => row.id === ev.stackId)
+          const before = coverShownRef.current.get(ev.stackId)
+          if (after) {
+            coverShownRef.current.set(ev.stackId, after)
+          } else if (before && before.qty > 0) {
+            coverShownRef.current.set(ev.stackId, { ...before, qty: 0 })
+          }
+        }
+      }
+      const immediate = routeCoverDisplayBundles({
+        catalog,
+        stacks,
+        bundles: cued,
+        loadedEffects: coverEffectsRef.current,
+        stackVisuals: stackBattleVisualsRef.current,
+        setStackVisuals: setStackBattleVisuals,
+      })
+      if (immediate.length > 0) {
+        emitCombatDisplay(combatFctSinkRef.current, stacks, immediate)
+      }
+      const fieldView = fieldRef.current
+      await awaitPresentedDisplayReactions({
+        beforeById: beforePresent,
+        afterStacks: stacks,
+        tombstones,
+        cuedBundles: cued,
+        immediateBundles: immediate,
+        catalog,
+        settings: battleAnimSettings(catalog),
+        sheets: unitBattleSheetsRef.current,
+        dieFallbackEffects: dieFallbackEffectsRef.current,
+        setStackVisuals: setStackBattleVisuals,
+        hexPx: fieldView?.hexPx ?? 0,
+        anchors: fieldView?.anchors ?? [],
+        playTargetReactions: presentation?.playTargetReactions,
+        isCancelled: presentation?.isCancelled,
+      })
+      return
+    }
+    emitCombatDisplay(combatFctSinkRef.current, stacks, bundles)
+  }
+  const attackDisplayBattleRef = useRef(attackDisplayBattle)
+  attackDisplayBattleRef.current = attackDisplayBattle
   const heroCastRef = useRef<HeroCast | null>(null)
   const combatHeroesRef = useRef(combatHeroes)
   const [heroCast, setHeroCast] = useState<HeroCast | null>(null)
@@ -1192,6 +1385,10 @@ export function CombatScreen({
             groups: [{ keys: flashKeys, color: 'red' }],
           })
         }
+        await emitFctWithCover(latest.stacks, [
+          ...(boom.displayBundles ?? []),
+          ...(hazard.displayBundles ?? []),
+        ], { isCancelled: () => walkGenRef.current !== gen })
         setBattle(latest)
         const walker = latest.stacks.find((row) => row.id === stack.id)
         if (!walker || walker.qty <= 0) {
@@ -1465,7 +1662,6 @@ export function CombatScreen({
     if (
       stack &&
       !stack.hasActedThisRound &&
-      !stack.forcedRetreatPending &&
       !isFeared(stack, catalog) &&
       !isStunned(stack, catalog) &&
       !isConfused(stack, catalog) &&
@@ -1962,6 +2158,28 @@ export function CombatScreen({
         setMoving(false)
         noteBattleMoving(false, 'vanish-unfade-end')
       }
+      if (advanced.roundDisplayBundles?.length || advanced.order[advanced.activeIndex]) {
+        const activeId = advanced.order[advanced.activeIndex]
+        const active = advanced.stacks.find((row) => row.id === activeId)
+        const marker = active
+          ? [
+              {
+                targetId: active.id,
+                events: [
+                  {
+                    stackId: active.id,
+                    lines: [] as import('./combatDisplayEvent').FctLine[],
+                    badgeQty: active.qty,
+                  },
+                ],
+              },
+            ]
+          : []
+        await emitFctWithCover(advanced.stacks, [
+          ...(advanced.roundDisplayBundles ?? []),
+          ...marker,
+        ])
+      }
       if (advanced.roundLog && advanced.roundLog.length > 0) {
         queueBattleLogRef.current({ lines: advanced.roundLog, holdTurn: true })
         setBattle({
@@ -1969,12 +2187,23 @@ export function CombatScreen({
           roundLog: [],
           roundHitKeys: undefined,
           roundHealKeys: undefined,
+          roundDisplayBundles: undefined,
         })
         battleRef.current = {
           ...advanced,
           roundLog: [],
           roundHitKeys: undefined,
           roundHealKeys: undefined,
+          roundDisplayBundles: undefined,
+        }
+      } else if (advanced.roundDisplayBundles?.length) {
+        setBattle({
+          ...advanced,
+          roundDisplayBundles: undefined,
+        })
+        battleRef.current = {
+          ...advanced,
+          roundDisplayBundles: undefined,
         }
       }
     })()
@@ -2316,6 +2545,19 @@ export function CombatScreen({
               setHitFlash({ n: Date.now(), groups })
             }
           }
+          await emitFctWithCover(next.stacks, beat.displayBundles, {
+            isCancelled: () => walkGenRef.current !== gen,
+          })
+        }
+        const beatBundles = beats.flatMap((row) => row.displayBundles ?? [])
+        const tailBundles =
+          resolved.displayBundles?.filter(
+            (bundle) => !beatBundles.includes(bundle),
+          ) ?? []
+        if (tailBundles.length > 0) {
+          await emitFctWithCover(next.stacks, tailBundles, {
+            isCancelled: () => walkGenRef.current !== gen,
+          })
         }
         await appearPromise
         noteBattleMoving(false, 'hero-cast-beats-end')
@@ -2375,16 +2617,31 @@ export function CombatScreen({
         noteBattleMoving(false, 'mid-battle-appear-end')
         movingRef.current = false
         setMoving(false)
+        await emitFctWithCover(next.stacks, resolved.displayBundles, {
+          isCancelled: () => walkGenRef.current !== gen,
+        })
         applyOutcomeIfOver(next)
         queueBattleLog(holdUnitTurn ? { ...resolved.log, holdTurn: true } : resolved.log)
       })()
       return true
     }
-    applyOutcomeIfOver(next)
     if (resolved.flashes.length > 0) {
       setHitFlash({ n: Date.now(), groups: resolved.flashes })
     }
-    queueBattleLog(holdUnitTurn ? { ...resolved.log, holdTurn: true } : resolved.log)
+    const castGen = (walkGenRef.current += 1)
+    noteBattleMoving(true, 'hero-cast-fct')
+    setMoving(true)
+    setBattle(next)
+    void (async () => {
+      await emitFctWithCover(next.stacks, resolved.displayBundles, {
+        isCancelled: () => walkGenRef.current !== castGen,
+      })
+      noteBattleMoving(false, 'hero-cast-fct-end')
+      movingRef.current = false
+      setMoving(false)
+      applyOutcomeIfOver(next)
+      queueBattleLog(holdUnitTurn ? { ...resolved.log, holdTurn: true } : resolved.log)
+    })()
     return true
   }
   finishHeroCastRef.current = finishHeroCast
@@ -2466,6 +2723,7 @@ export function CombatScreen({
           battle: current,
           lines: [] as string[],
           hitKeys: [] as string[],
+          displayBundles: [] as import('./combatDisplayEvent').HitDisplayBundle[],
         }
       : applyStandingHazards(current, stackId, cat, tiles, combatHeroesRef.current)
     const endedTurn = alreadyActed
@@ -2501,6 +2759,30 @@ export function CombatScreen({
         n: Date.now(),
         groups: [{ keys: tick.hitKeys, color: 'red' }],
       })
+    }
+    if (!skipStandingHazards && tick.displayBundles?.length) {
+      await emitFctWithCover(tick.battle.stacks, tick.displayBundles)
+    }
+    if (cat && ended.stacks.length > 0) {
+      const actorRow = ended.stacks.find((row) => row.id === stackId)
+      const marker = actorRow
+        ? [
+            {
+              targetId: actorRow.id,
+              events: [
+                {
+                  stackId: actorRow.id,
+                  lines: [] as import('./combatDisplayEvent').FctLine[],
+                  badgeQty: actorRow.qty,
+                },
+              ],
+            },
+          ]
+        : []
+      await emitFctWithCover(ended.stacks, [
+        ...(endedTurn.displayBundles ?? []),
+        ...marker,
+      ])
     }
     const lines = [
       ...extraLines,
@@ -2601,6 +2883,7 @@ export function CombatScreen({
     resolved: NonNullable<ReturnType<typeof resolveAttack>>,
     extraLines: string[],
     skipStandingHazards = false,
+    includeStrikeFctInTurnEnd = false,
   ) => {
     const cat = catalogRef.current
     const tiles = field?.tiles ?? []
@@ -2697,7 +2980,37 @@ export function CombatScreen({
     ]
     const appearSlots = resolved.midBattleAppears ?? []
     const leaveSlots = resolved.midBattleLeaveFields ?? []
+    const strikeDisplayBundles = includeStrikeFctInTurnEnd
+      ? collectResolvedHitBundles(resolved)
+      : []
     const commitAfterAttack = async (state: CombatBattle) => {
+      if (cat && actor) {
+        const hazardBundles =
+          'displayBundles' in tick ? (tick.displayBundles ?? []) : []
+        const bundles = [
+          ...strikeDisplayBundles,
+          ...hazardBundles,
+          ...(endedTurn.displayBundles ?? []),
+        ]
+        const actorRow = ended.stacks.find((row) => row.id === actor.id)
+        if (actorRow) {
+          bundles.push({
+            targetId: actorRow.id,
+            events: [
+              {
+                stackId: actorRow.id,
+                lines: [] as import('./combatDisplayEvent').FctLine[],
+                badgeQty: actorRow.qty,
+              },
+            ],
+          })
+        }
+        if (bundles.length > 0) {
+          await emitFctWithCover(ended.stacks, bundles, {
+            playTargetReactions: false,
+          })
+        }
+      }
       setBattle(state)
       battleRef.current = state
       if (cat) {
@@ -2815,13 +3128,23 @@ export function CombatScreen({
     const baseBattle = preAttackBattle ?? battleRef.current
     if (!cat || !fieldView || !baseBattle) {
       syncPresentAttackStrike(resolved)
-      syncPresentAttackAfterStrike(resolved, extraLines, skipStandingHazards)
+      syncPresentAttackAfterStrike(
+        resolved,
+        extraLines,
+        skipStandingHazards,
+        true,
+      )
       return
     }
     const actor = activeStack(baseBattle)
     if (!actor) {
       syncPresentAttackStrike(resolved)
-      syncPresentAttackAfterStrike(resolved, extraLines, skipStandingHazards)
+      syncPresentAttackAfterStrike(
+        resolved,
+        extraLines,
+        skipStandingHazards,
+        true,
+      )
       return
     }
     const beforeStacks = preAttackDisplayStacks(baseBattle, resolved, cat)
@@ -2855,7 +3178,12 @@ export function CombatScreen({
     )
     if (!attackerAnim && !needsTargetReactions) {
       syncPresentAttackStrike(resolved)
-      syncPresentAttackAfterStrike(resolved, extraLines, skipStandingHazards)
+      syncPresentAttackAfterStrike(
+        resolved,
+        extraLines,
+        skipStandingHazards,
+        true,
+      )
       return
     }
     const phases: AttackAnimPhase[] =
@@ -2933,6 +3261,14 @@ export function CombatScreen({
         allTargetIds.add(shot.targetStackId)
       }
       strikeReactionTargetsRef.current = allTargetIds
+      const frozenBadge: Record<string, number> = {}
+      for (const id of allTargetIds) {
+        const row = beforeStacks.find((stack) => stack.id === id)
+        if (row && !isHeroStack(row)) {
+          frozenBadge[id] = row.qty
+        }
+      }
+      setBadgeQtyOverrides(frozenBadge)
       try {
         await runAttackBeatPresentation({
           exchanges,
@@ -2941,7 +3277,10 @@ export function CombatScreen({
           catalog: cat,
           settings,
           sheets: unitBattleSheetsRef.current,
+          polymorphBattleSheet: polymorphBattleSheetRef.current,
           dieFallbackEffects: dieFallbackEffectsRef.current,
+          coverEffects: coverEffectsRef.current,
+          stackVisualsRef: stackBattleVisualsRef,
           anchors: fieldView.anchors,
           hexPx: fieldView.hexPx,
           hitColor: resolved.hitColor,
@@ -2965,10 +3304,53 @@ export function CombatScreen({
           extraShots: resolved.extraShotAnim,
           retreatAfterAttack,
           offensiveStrikeGroundEffects: resolved.battle.groundEffects ?? null,
+          onHitDisplay: async (bundle, afterStacks) => {
+            await emitFctWithCover(
+              afterStacks ??
+                attackDisplayBattleRef.current?.stacks ??
+                battleRef.current?.stacks ??
+                [],
+              bundle,
+              {
+                playTargetReactions: false,
+                isCancelled: () => walkGenRef.current !== attackGen,
+              },
+            )
+          },
+          onPresentCover: async (stacks, bundles) => {
+            await emitFctWithCover(stacks, bundles, {
+              playTargetReactions: false,
+              isCancelled: () => walkGenRef.current !== attackGen,
+            })
+          },
+          onStrikeMomentExtras: async (bundles) => {
+            const stacks =
+              attackDisplayBattleRef.current?.stacks ??
+              battleRef.current?.stacks ??
+              []
+            await emitFctWithCover(stacks, bundles, {
+              playTargetReactions: false,
+              isCancelled: () => walkGenRef.current !== attackGen,
+            })
+          },
+          selfRezDisplayStackIds: resolved.selfRezDisplayStackIds,
+          livingStacks: resolved.battle.stacks,
+          onPhoenixFctAtSwap: (stack) => {
+            emitCombatDisplay(
+              combatFctSinkRef.current,
+              [stack],
+              healStackBundle(stack, 0, stack.qty),
+            )
+            setBadgeQtyOverrides((prev) => ({
+              ...prev,
+              [stack.id]: stack.qty,
+            }))
+          },
         })
       } finally {
         presentationOpen = false
         setAttackDisplayBattle(null)
+        setBadgeQtyOverrides({})
         const cancelled = walkGenRef.current !== attackGen
         if (!cancelled) {
           for (const ex of exchanges) {
@@ -3051,8 +3433,8 @@ export function CombatScreen({
     resetUnitCorpsePictureSessionCache()
     resetCombatBattlefieldPropPaintLog()
     resetPolymorphBattleArtWarnings()
-    resetPolymorphDevDiagnostics()
     resetUnitRainStillSessionCache()
+    clearCoverSwapDeferredFct()
     setPolymorphBattleSheet(null)
     setDieFallbackEffects(new Map())
     setHeroMountBattleArt(new Map())
@@ -3105,8 +3487,9 @@ export function CombatScreen({
         next = ensureAdvFallbackGlowWarning(next, catalog)
         return next
       })
-      const [opening, fxLoaded, projectileArt, heroMounts, polymorphSheet] =
+      const [, opening, fxLoaded, coverLoaded, projectileArt, heroMounts, polymorphSheet] =
         await Promise.all([
+          preloadIconLineUiIcons(),
           preloadBattleUnitSheetsForBattleOpening(
             catalog,
             unitIds,
@@ -3114,6 +3497,12 @@ export function CombatScreen({
             BATTLE_OPENING_SHEET_PRELOAD_MS,
           ),
           preloadDieFallbackEffects(catalog),
+          preloadCoverEffects([
+            ...new Set([
+              ...coverEffectNamesForPreload(catalog),
+              ...dieFallbackEffectNames(catalog),
+            ]),
+          ]),
           preloadProjectileArtForUnits(catalog, unitIds),
           preloadHeroMountBattleArt(
             battleStacks,
@@ -3129,6 +3518,7 @@ export function CombatScreen({
         return
       }
       setDieFallbackEffects(fxLoaded)
+      setCoverEffects(coverLoaded)
       projectileArtByRowIdRef.current = projectileArt
       const fxNames = dieFallbackEffectNames(catalog)
       if (
@@ -3178,62 +3568,6 @@ export function CombatScreen({
       })
       .join('|')
   }, [battle?.stacks])
-
-  /** Static stack squares: keyed on battle conditions (not paint-order cache). */
-  const combatUnitStackViews = useMemo(() => {
-    if (!battle || !catalog) {
-      return {} as Record<string, UnitStackView>
-    }
-    const out: Record<string, UnitStackView> = {}
-    for (const stack of battle.stacks) {
-      if (stack.qty > 0 && !isHeroStack(stack)) {
-        out[stack.id] = stackViewFromCombat(stack, catalog, siegeTownArtName)
-      }
-    }
-    return out
-  }, [battle, catalog, polymorphStacksKey, siegeTownArtName])
-
-  /** Dev + paint routing when conditions change (not each animation frame). */
-  useEffect(() => {
-    if (!battle || !catalog || battleSheetPreloadKey === 0) {
-      return
-    }
-    const paintNow = battlePaintNowRef.current
-    for (const stack of battle.stacks) {
-      if (stack.qty <= 0 || isHeroStack(stack)) {
-        continue
-      }
-      if (!stackHasPolymorphCondition(stack, catalog)) {
-        continue
-      }
-      const view = combatUnitStackViews[stack.id]
-      const paintPath = resolvePolymorphPaintPath(
-        stack,
-        catalog,
-        view,
-        unitBattleSheets,
-        polymorphBattleSheet,
-        stackBattleVisuals[stack.id],
-        paintNow,
-        battleSheetPreloadKey > 0,
-      )
-      devLogPolymorphPaintOnce(
-        stack,
-        catalog,
-        paintPath,
-        polymorphBattleSheet,
-      )
-    }
-  }, [
-    battle,
-    catalog,
-    polymorphStacksKey,
-    combatUnitStackViews,
-    battleSheetPreloadKey,
-    polymorphBattleSheet,
-    unitBattleSheets,
-    stackBattleVisuals,
-  ])
 
   /** Load polymorph sheets when any stack gains Polymorph (incl. mid-battle). */
   useEffect(() => {
@@ -3364,14 +3698,88 @@ export function CombatScreen({
   }, [battle, catalog, battleSheetPreloadKey])
 
   useEffect(() => {
+    if (!field || !catalog) {
+      combatFctSinkRef.current = null
+      setCombatFctSink(null)
+      return
+    }
+    const playableKeys = new Set(
+      field.anchors.map((row) => `${row.q},${row.r}`),
+    )
+    const settings = loadPlayerSettings()
+    const sink = createCombatFctSink({
+      catalog,
+      config: loadCombatFctConfig(catalog),
+      enabled: settings.showCombatText,
+      anchors: field.anchors,
+      hexPx: field.hexPx,
+      playableKeys,
+      stacksForPlacement: () => {
+        const view = attackDisplayBattleRef.current ?? battleRef.current
+        return view?.stacks ?? []
+      },
+      onBadgeQty: (updates) =>
+        setBadgeQtyOverrides((prev) => ({ ...prev, ...updates })),
+      paintNowMs: () => battlePaintNowMsRef.current,
+    })
+    combatFctSinkRef.current = sink
+    bindBattleLeakFct(() => sink?._leakCounts?.() ?? { lines: 0, dom: 0, columns: 0 })
+    setCombatFctSink(sink)
+    setCoverSwapFctEmitter((_stackId, events) => {
+      const stacksNow = battleRef.current?.stacks ?? []
+      const bundles = events.map((ev) => ({
+        targetId: ev.stackId,
+        events: [ev],
+      }))
+      emitCombatDisplay(combatFctSinkRef.current, stacksNow, bundles)
+      const badges: Record<string, number> = {}
+      for (const ev of events) {
+        badges[ev.stackId] = ev.badgeQty
+      }
+      setBadgeQtyOverrides((prev) => ({ ...prev, ...badges }))
+    })
+    return () => {
+      setCoverSwapFctEmitter(null)
+      clearCoverSwapDeferredFct()
+      sink?.clear()
+      bindBattleLeakFct(null)
+      combatFctSinkRef.current = null
+      setCombatFctSink(null)
+    }
+  }, [field, catalog])
+
+  useLayoutEffect(() => {
+    const view = attackDisplayBattle ?? battle
+    if (!catalog || !view || summary) {
+      return
+    }
+    syncIconLineFromDisplayStacks(
+      view.stacks,
+      catalog,
+      view,
+      combatHeroes,
+    )
+  }, [attackDisplayBattle, battle, catalog, combatHeroes, summary])
+
+  useEffect(() => {
     if (!battle || summary) {
+      clearCoverRuntimes()
+      coverShownRef.current = new Map()
+      clearIconLineRegistry()
       resetBattleStackPaintOrderCache()
+      combatFctSinkRef.current?.clear()
+      setBadgeQtyOverrides({})
       return
     }
     let raf = 0
     const loop = () => {
+      if (battleLeakFrameFrozen()) {
+        raf = requestAnimationFrame(loop)
+        return
+      }
       const now = performance.now()
-      battlePaintNowRef.current = now
+      battlePaintNowMsRef.current = now
+      advanceBattlePaintClock(now)
       const liveBattle = battleRef.current
       const cat = catalogRef.current
       if (
@@ -3387,12 +3795,44 @@ export function CombatScreen({
           now,
         )
       }
-      setBattlePaintSeq((n) => (n + 1) % 1_000_000)
+      combatFctSinkRef.current?._tick?.(now)
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
   }, [battle, summary])
+
+  const leakCountersOn = useSyncExternalStore(
+    subscribeBattleLeakCounters,
+    battleLeakCountersEnabled,
+    battleLeakCountersEnabled,
+  )
+  useEffect(() => {
+    if (!battle || summary || !devToolsEnabled() || !leakCountersOn) {
+      return
+    }
+    const uninstallRaf = installBattleLeakRafCounter()
+    const emit = () => {
+      if (!battleLeakCountersEnabled()) {
+        return
+      }
+      appendBattleAnimCombatLog(
+        formatBattleLeakSample({
+          battle: battleRef.current,
+          transcriptLines: combatTranscriptRef.current.length,
+          battleLogLines: logRef.current?.lines.length ?? 0,
+          visuals: Object.keys(stackBattleVisualsRef.current).length,
+          vanish: vanishPaintRef.current,
+        }),
+      )
+    }
+    emit()
+    const timer = window.setInterval(emit, 10_000)
+    return () => {
+      window.clearInterval(timer)
+      uninstallRaf()
+    }
+  }, [battle, summary, leakCountersOn])
 
   useEffect(() => {
     if (!battle || !catalog || battleSheetPreloadKey === 0) {
@@ -3836,6 +4276,8 @@ export function CombatScreen({
     onLiveLogLines?.([...combatTranscriptRef.current])
     setBattle(created)
     setStackBattleVisuals({})
+    clearCoverRuntimes()
+    coverShownRef.current = new Map(created.stacks.map((row) => [row.id, row]))
     setUnitBattleSheets(new Map())
     battleUnitArtInflightRef.current = new Set()
     setBattleSheetPreloadKey((key) => key + 1)
@@ -3920,7 +4362,6 @@ export function CombatScreen({
         return
       }
       if (
-        stack.forcedRetreatPending ||
         isFeared(stack, catalog) ||
         isStunned(stack, catalog) ||
         isConfused(stack, catalog) ||
@@ -4191,14 +4632,27 @@ export function CombatScreen({
         groups: [{ keys: tick.hitKeys, color: 'red' }],
       })
     }
-    const next = { ...regen.battle, moatStartKey: key }
-    setBattle(next)
-    applyOutcomeIfOver(next)
-    const still = regen.battle.stacks.find((row) => row.id === stack.id)
-    queueBattleLog({
-      lines,
-      holdTurn: still != null && still.qty > 0,
-    })
+    noteBattleMoving(true, 'turn-start-hazards')
+    movingRef.current = true
+    setMoving(true)
+    void (async () => {
+      await emitFctWithCover(regen.battle.stacks, [
+        ...(tick.displayBundles ?? []),
+        ...(growth.displayBundles ?? []),
+        ...(regen.displayBundles ?? []),
+      ])
+      const next = { ...regen.battle, moatStartKey: key }
+      setBattle(next)
+      applyOutcomeIfOver(next)
+      const still = regen.battle.stacks.find((row) => row.id === stack.id)
+      queueBattleLog({
+        lines,
+        holdTurn: still != null && still.qty > 0,
+      })
+      noteBattleMoving(false, 'turn-start-hazards-end')
+      movingRef.current = false
+      setMoving(false)
+    })()
   }, [
     battle,
     catalog,
@@ -4329,7 +4783,6 @@ export function CombatScreen({
     const playerActs =
       unitTakesTurns(unit) &&
       !unitAutoTarget(unit) &&
-      !stack.forcedRetreatPending &&
       !isFeared(stack, catalog) &&
       !isStunned(stack, catalog) &&
       !isConfused(stack, catalog) &&
@@ -4340,243 +4793,6 @@ export function CombatScreen({
     }
     const timer = window.setTimeout(() => {
       if (tryAiHeroAbilityRef.current()) {
-        return
-      }
-      if (stack.forcedRetreatPending) {
-        const name = unit?.name ?? 'Unknown'
-        const cleared: CombatBattle = {
-          ...battle,
-          stacks: battle.stacks.map((row) =>
-            row.id === stack.id
-              ? { ...row, forcedRetreatPending: undefined }
-              : row,
-          ),
-        }
-        const steps = pickRetreatSteps(stack, cleared, catalog, field.tiles)
-        if (steps.length === 0) {
-          presentTurnEndRef.current(
-            cleared,
-            stack.id,
-            [`${stack.qty} ${name} cannot retreat farther.`],
-            false,
-            true,
-            true,
-          )
-          return
-        }
-        const gen = (walkGenRef.current += 1)
-        noteBattleMoving(true, 'forced-retreat')
-        setMoving(true)
-        void (async () => {
-          let latest = cleared
-          const trapLines: string[] = []
-          const hazardAcc = emptyWalkHazardAcc()
-          let stepsDone = 0
-          {
-            const walker = latest.stacks.find((row) => row.id === stack.id)
-            if (walker) {
-              const left = tryLeaveGroundEffectOnMoveOrigin(
-                latest,
-                stack.id,
-                catalog,
-                { q: walker.q, r: walker.r },
-                field.tiles,
-              )
-              latest = left.battle
-              trapLines.push(...left.lines)
-              if (left.tiles && left.tiles !== field.tiles) {
-                setField((prev) =>
-                  prev ? { ...prev, tiles: left.tiles! } : prev,
-                )
-                field.tiles.splice(0, field.tiles.length, ...left.tiles)
-              }
-            }
-          }
-          const moveSettings = battleAnimSettings(catalog)
-          const pathMoveUnit = unitById(catalog, stack.unitId)
-          const pathMoveSecPerHex = battleMoveSecPerHexForUnit(
-            pathMoveUnit,
-            catalog,
-          )
-          const pathStartStack = latest.stacks.find((row) => row.id === stack.id)
-          const pathStartQ = pathStartStack?.q ?? stack.q
-          const pathStartR = pathStartStack?.r ?? stack.r
-          const pathFeet = buildBattleMovePathFeet(
-            field.anchors,
-            field.hexPx,
-            moveSettings.footOffsetPct,
-            combatStackFootprint(stack, catalog),
-            stack.side,
-            pathStartQ,
-            pathStartR,
-            steps,
-          )
-          const pathAnimSet = unitBattleSheetsRef.current.get(stack.unitId)
-          const pathUseMoveSheet =
-            stackUsesBattleAnim(
-          stack,
-          catalog,
-          unitBattleSheetsRef.current,
-          polymorphBattleSheetRef.current,
-        ) &&
-            Boolean(pathAnimSet?.sheets.Move)
-          const pathSession = await beginBattleMovePathPresentation({
-            stack,
-            catalog,
-            pathFeet,
-            settings: moveSettings,
-            moveSecPerHex: pathMoveSecPerHex,
-            moveStem: pathUseMoveSheet ? pathAnimSet!.stem : null,
-            movePartnerStem: pathAnimSet?.partnerSoundStem ?? null,
-            useMoveSheet: pathUseMoveSheet,
-            moveFrameCount: pathAnimSet?.sheets.Move?.frames.length ?? 1,
-            idleFrameCount: pathAnimSet?.sheets.Idle?.frames.length ?? 1,
-            setStackVisuals: setStackBattleVisuals,
-            isCancelled: () => walkGenRef.current !== gen,
-          })
-          const endPathVisual = () =>
-            endBattleMovePathPresentation(
-              pathSession,
-              pathFeet,
-              catalog,
-              () => walkGenRef.current !== gen,
-            )
-          let waypointIndex = 0
-          for (const step of steps) {
-            if (walkGenRef.current !== gen) {
-              await endPathVisual()
-              return
-            }
-            waypointIndex += 1
-            await awaitBattleMovePathPresentationWaypoint(
-              pathSession,
-              waypointIndex,
-              () => walkGenRef.current !== gen,
-            )
-            if (walkGenRef.current !== gen) {
-              await endPathVisual()
-              return
-            }
-            latest = moveStack(latest, stack.id, step.q, step.r)
-            {
-              const left = tryLeaveGroundEffectOnMoveStep(
-                latest,
-                stack.id,
-                catalog,
-                step,
-                field.tiles,
-              )
-              latest = left.battle
-              trapLines.push(...left.lines)
-              if (left.tiles && left.tiles !== field.tiles) {
-                setField((prev) =>
-                  prev ? { ...prev, tiles: left.tiles! } : prev,
-                )
-                field.tiles.splice(0, field.tiles.length, ...left.tiles)
-              }
-            }
-            stepsDone += 1
-            const boom = tryTriggerGroundEffectsOnEnter(
-              latest,
-              stack.id,
-              catalog,
-              field.tiles,
-              combatHeroesRef.current,
-              Math.random,
-              { isFinalMoveStep: waypointIndex >= steps.length },
-            )
-            latest = boom.battle
-            trapLines.push(...boom.lines)
-            const hazard = applyStandingHazards(
-              latest,
-              stack.id,
-              catalog,
-              field.tiles,
-              combatHeroesRef.current,
-            )
-            latest = hazard.battle
-            absorbWalkHazard(hazardAcc, hazard)
-            const flashKeys = [...boom.hitKeys, ...hazard.hitKeys]
-            if (flashKeys.length > 0) {
-              setHitFlash({
-                n: Date.now(),
-                groups: [{ keys: flashKeys, color: 'red' }],
-              })
-            }
-            setBattle(latest)
-            const walker = latest.stacks.find((row) => row.id === stack.id)
-            if (!walker || walker.qty <= 0) {
-              if (walkGenRef.current !== gen) {
-                await endPathVisual()
-                return
-              }
-              await endPathVisual()
-              noteBattleMoving(false, 'forced-retreat-wipe')
-              setMoving(false)
-              presentTurnEndRef.current(
-                latest,
-                stack.id,
-                [
-                  `${stack.qty} ${name} are forced to retreat.`,
-                  ...trapLines,
-                  ...walkHazardLogLines(hazardAcc, name),
-                  movementLogLine(stack, catalog, stepsDone),
-                ],
-                false,
-                false,
-                true,
-                true,
-              )
-              return
-            }
-            if (isStunned(walker, catalog)) {
-              if (walkGenRef.current !== gen) {
-                await endPathVisual()
-                return
-              }
-              await endPathVisual()
-              noteBattleMoving(false, 'forced-retreat-stun')
-              setMoving(false)
-              const stunId = stunConditionId(catalog)
-              presentTurnEndRef.current(
-                applyConsumedCondition(latest, stack.id, stunId),
-                stack.id,
-                [
-                  `${stack.qty} ${name} are forced to retreat.`,
-                  ...trapLines,
-                  ...walkHazardLogLines(hazardAcc, name),
-                  movementLogLine(stack, catalog, stepsDone),
-                  `${walker.qty} ${name} are stunned and can act no further.`,
-                ],
-                false,
-                false,
-                true,
-                true,
-              )
-              return
-            }
-          }
-          await endPathVisual()
-          if (walkGenRef.current !== gen) {
-            return
-          }
-          noteBattleMoving(false, 'forced-retreat-end')
-          setMoving(false)
-          presentTurnEndRef.current(
-            latest,
-            stack.id,
-            [
-              `${stack.qty} ${name} are forced to retreat.`,
-              ...trapLines,
-              ...walkHazardLogLines(hazardAcc, name),
-              movementLogLine(stack, catalog, stepsDone),
-            ],
-            false,
-            false,
-            true,
-            true,
-          )
-        })()
         return
       }
       if (isPolymorphed(stack, catalog)) {
@@ -4821,6 +5037,10 @@ export function CombatScreen({
                 groups: [{ keys: flashKeys, color: 'red' }],
               })
             }
+            await emitFctWithCover(latest.stacks, [
+              ...(boom.displayBundles ?? []),
+              ...(hazard.displayBundles ?? []),
+            ], { isCancelled: () => walkGenRef.current !== gen })
             setBattle(latest)
             const walker = latest.stacks.find((row) => row.id === stack.id)
             if (!walker || walker.qty <= 0) {
@@ -5123,7 +5343,6 @@ export function CombatScreen({
     const playerActs =
       unitTakesTurns(unit) &&
       !unitAutoTarget(unit) &&
-      !stack.forcedRetreatPending &&
       !isFeared(stack, catalog) &&
       !isStunned(stack, catalog) &&
       !isConfused(stack, catalog) &&
@@ -5278,6 +5497,7 @@ export function CombatScreen({
         return
       }
       app = instance
+      setBattleLeakPixiApp(instance)
       canvasHost.replaceChildren(instance.canvas)
       const hexTerrainTextures = await loadHexTerrainTextures(catalog.terrain)
       const townName = siege
@@ -5295,10 +5515,32 @@ export function CombatScreen({
       }
       const fills = new Graphics()
       const strokes = new Graphics()
-      const reach = new Graphics()
       const auraMark = new Graphics()
-      const activeMark = new Graphics()
-      const targetMark = new Graphics()
+      const reachGoldFill = new Graphics()
+      const reachGoldStroke = new Graphics()
+      const reachFaintFill = new Graphics()
+      const reachFaintStroke = new Graphics()
+      const reachRedFill = new Graphics()
+      const reachRedStroke = new Graphics()
+      const reachLayer = new Container()
+      reachLayer.addChild(
+        reachGoldFill,
+        reachGoldStroke,
+        reachFaintFill,
+        reachFaintStroke,
+        reachRedFill,
+        reachRedStroke,
+      )
+      const activeFill = new Graphics()
+      const activeStroke = new Graphics()
+      const activeLayer = new Container()
+      activeLayer.addChild(activeFill, activeStroke)
+      activeLayer.visible = false
+      const targetFill = new Graphics()
+      const targetStroke = new Graphics()
+      const targetLayer = new Container()
+      targetLayer.addChild(targetFill, targetStroke)
+      targetLayer.visible = false
       const deckArtLayer = new Container()
       const landFillLayer = new Container()
       const waterStripLayer = new Container()
@@ -5770,9 +6012,9 @@ export function CombatScreen({
         strokes,
         navalMaskLayer,
         auraMark,
-        reach,
-        activeMark,
-        targetMark,
+        reachLayer,
+        activeLayer,
+        targetLayer,
       )
       instance.stage.addChild(world)
       navalMaskApiRef.current = {
@@ -5788,54 +6030,72 @@ export function CombatScreen({
         }
       })
 
+      const hexOutlinePoints = (hex: Hex) =>
+        hex.corners.map((corner) => ({
+          x: corner.x + offsetX,
+          y: corner.y + offsetY,
+        }))
+
+      const highlightKeysSignature = (keys: string[]) =>
+        keys.length === 0 ? '' : [...keys].sort().join('|')
+
+      const paintHexFills = (
+        layer: Graphics,
+        keys: string[],
+        color: number,
+        alpha: number,
+      ) => {
+        layer.clear()
+        for (const key of keys) {
+          const hex = hexByKey.get(key)
+          if (!hex) {
+            continue
+          }
+          layer.poly(hexOutlinePoints(hex))
+          layer.fill({ color, alpha })
+        }
+      }
+
+      const paintHexStrokes = (
+        layer: Graphics,
+        keys: string[],
+        color: number,
+        width: number,
+        alpha: number,
+      ) => {
+        layer.clear()
+        for (const key of keys) {
+          const hex = hexByKey.get(key)
+          if (!hex) {
+            continue
+          }
+          layer.poly(hexOutlinePoints(hex))
+          layer.stroke({ width, color, alpha })
+        }
+      }
+
+      let reachSig = ''
       const drawReach = (
         goldKeys: string[],
         redKeys: string[] = [],
         faintRedKeys: string[] = [],
       ) => {
-        reach.clear()
-        for (const key of goldKeys) {
-          const hex = hexByKey.get(key)
-          if (!hex) {
-            continue
-          }
-          reach.poly(
-            hex.corners.map((corner) => ({
-              x: corner.x + offsetX,
-              y: corner.y + offsetY,
-            })),
-          )
-          reach.fill({ color: 0xffeb3b, alpha: 0.38 })
-          reach.stroke({ width: 2, color: 0xfbc02d })
+        const sig = `${highlightKeysSignature(goldKeys)}|${highlightKeysSignature(redKeys)}|${highlightKeysSignature(faintRedKeys)}`
+        if (sig === reachSig) {
+          return
         }
-        for (const key of faintRedKeys) {
-          const hex = hexByKey.get(key)
-          if (!hex) {
-            continue
-          }
-          reach.poly(
-            hex.corners.map((corner) => ({
-              x: corner.x + offsetX,
-              y: corner.y + offsetY,
-            })),
-          )
-          reach.fill({ color: 0xe53935, alpha: 0.14 })
-          reach.stroke({ width: 1, color: 0xc62828, alpha: 0.35 })
-        }
-        for (const key of redKeys) {
-          const hex = hexByKey.get(key)
-          if (!hex) {
-            continue
-          }
-          reach.poly(
-            hex.corners.map((corner) => ({
-              x: corner.x + offsetX,
-              y: corner.y + offsetY,
-            })),
-          )
-          reach.fill({ color: 0xe53935, alpha: 0.4 })
-          reach.stroke({ width: 2, color: 0xc62828 })
-        }
+        reachSig = sig
+        paintHexFills(reachGoldFill, goldKeys, 0xffeb3b, 0.38)
+        paintHexStrokes(reachGoldStroke, goldKeys, 0xfbc02d, 2, 1)
+        paintHexFills(reachFaintFill, faintRedKeys, 0xe53935, 0.14)
+        paintHexStrokes(reachFaintStroke, faintRedKeys, 0xc62828, 1, 0.35)
+        paintHexFills(reachRedFill, redKeys, 0xe53935, 0.4)
+        paintHexStrokes(reachRedStroke, redKeys, 0xc62828, 2, 1)
+        const any =
+          goldKeys.length > 0 ||
+          faintRedKeys.length > 0 ||
+          redKeys.length > 0
+        reachLayer.visible = any
       }
       reachApiRef.current = { draw: drawReach }
 
@@ -5866,75 +6126,74 @@ export function CombatScreen({
       }
 
       let activeHexKeys: string[] = []
+      let activeSig = ''
+      const rebuildActiveHighlight = () => {
+        paintHexFills(activeFill, activeHexKeys, 0x1565c0, 1)
+        paintHexStrokes(activeStroke, activeHexKeys, 0x0d47a1, 5, 1)
+        activeFill.alpha = 1
+        activeStroke.alpha = 1
+        activeLayer.visible = activeHexKeys.length > 0
+      }
       activeApiRef.current = {
         setKeys(next) {
+          const sig = highlightKeysSignature(next)
+          if (sig === activeSig) {
+            return
+          }
+          activeSig = sig
           activeHexKeys = next
+          rebuildActiveHighlight()
         },
       }
       const pulseActive = () => {
-        activeMark.clear()
         if (activeHexKeys.length === 0) {
+          activeLayer.visible = false
           return
         }
         const pulse = (Math.sin(performance.now() / 140) + 1) / 2
-        for (const key of activeHexKeys) {
-          const hex = hexByKey.get(key)
-          if (!hex) {
-            continue
-          }
-          activeMark.poly(
-            hex.corners.map((corner) => ({
-              x: corner.x + offsetX,
-              y: corner.y + offsetY,
-            })),
-          )
-          activeMark.fill({ color: 0x1565c0, alpha: 0.1 + 0.22 * pulse })
-          activeMark.stroke({
-            width: 5,
-            color: 0x0d47a1,
-            alpha: 0.7 + 0.3 * pulse,
-          })
-        }
+        activeFill.alpha = 0.1 + 0.22 * pulse
+        activeStroke.alpha = 0.7 + 0.3 * pulse
       }
       instance.ticker.add(pulseActive)
 
       let targetOutline: { keys: string[]; color: 'red' | 'green' } | null =
         null
-      targetApiRef.current = {
-        set(outline) {
-          targetOutline = outline
-        },
-      }
-      const pulseTarget = () => {
-        targetMark.clear()
+      let targetSig = ''
+      const rebuildTargetHighlight = () => {
         if (!targetOutline || targetOutline.keys.length === 0) {
+          targetLayer.visible = false
           return
         }
-        const pulse = (Math.sin(performance.now() / 140) + 1) / 2
         const enemy = targetOutline.color === 'red'
         const fillTint = enemy ? 0xc62828 : 0x43a047
         const strokeTint = enemy ? 0xb71c1c : 0x2e7d32
-        for (const key of targetOutline.keys) {
-          const hex = hexByKey.get(key)
-          if (!hex) {
-            continue
+        paintHexFills(targetFill, targetOutline.keys, fillTint, 1)
+        paintHexStrokes(targetStroke, targetOutline.keys, strokeTint, 5, 1)
+        targetFill.alpha = 1
+        targetStroke.alpha = 1
+        targetLayer.visible = true
+      }
+      targetApiRef.current = {
+        set(outline) {
+          const sig = outline
+            ? `${outline.color}:${highlightKeysSignature(outline.keys)}`
+            : ''
+          if (sig === targetSig) {
+            return
           }
-          targetMark.poly(
-            hex.corners.map((corner) => ({
-              x: corner.x + offsetX,
-              y: corner.y + offsetY,
-            })),
-          )
-          targetMark.fill({
-            color: fillTint,
-            alpha: 0.1 + 0.22 * pulse,
-          })
-          targetMark.stroke({
-            width: 5,
-            color: strokeTint,
-            alpha: 0.7 + 0.3 * pulse,
-          })
+          targetSig = sig
+          targetOutline = outline
+          rebuildTargetHighlight()
+        },
+      }
+      const pulseTarget = () => {
+        if (!targetOutline || targetOutline.keys.length === 0) {
+          targetLayer.visible = false
+          return
         }
+        const pulse = (Math.sin(performance.now() / 140) + 1) / 2
+        targetFill.alpha = 0.1 + 0.22 * pulse
+        targetStroke.alpha = 0.7 + 0.3 * pulse
       }
       instance.ticker.add(pulseTarget)
 
@@ -6124,7 +6383,6 @@ export function CombatScreen({
         if (
           !stack ||
           stack.hasActedThisRound ||
-          stack.forcedRetreatPending ||
           isFeared(stack, currentCatalog) ||
           isStunned(stack, currentCatalog) ||
           isConfused(stack, currentCatalog) ||
@@ -6399,6 +6657,7 @@ export function CombatScreen({
       battlePropPaintCtxRef.current = null
       fieldRef.current = null
       if (app) {
+        setBattleLeakPixiApp(null)
         releaseCombatPixiApp(app)
       }
       canvasHost.replaceChildren()
@@ -6580,7 +6839,8 @@ export function CombatScreen({
               </div>
             ) : null}
             {field && battle && battleFieldPaintReady
-              ? (() => {
+              ? <BattlePaintFrame>
+                  {(paintNow) => {
                   const viewBattle = attackDisplayBattle ?? battle
                   const atkSample =
                     viewBattle.stacks.find((row) => row.side === 'atk') ?? null
@@ -6620,7 +6880,26 @@ export function CombatScreen({
                     attackDisplayBattle ?? battle,
                     viewerSide,
                   )
-                  const paintNow = battlePaintNowRef.current
+                  const combatUnitStackViews: Record<string, UnitStackView> =
+                    catalog
+                      ? Object.fromEntries(
+                          viewBattle.stacks
+                            .filter(
+                              (row) => row.qty > 0 && !isHeroStack(row),
+                            )
+                            .map((row) => [
+                              row.id,
+                              stackViewFromCombat(
+                                row,
+                                catalog,
+                                siegeTownArtName,
+                                stackBattleVisuals[row.id],
+                                polymorphBattleSheet,
+                                paintNow,
+                              ),
+                            ]),
+                        )
+                      : {}
                   const aboveUnitsGroundEffects = zones
                     .filter(
                       (zone) => (zone.layer ?? 'below_units') === 'above_units',
@@ -6697,7 +6976,6 @@ export function CombatScreen({
                                 hexPx={field.hexPx}
                                 catalog={catalog}
                                 paintNowMs={paintNow}
-                                paintSeq={battlePaintSeq}
                                 placementId={`${zone.id}:${key}`}
                               />
                             </div>
@@ -6773,7 +7051,9 @@ export function CombatScreen({
                           sheetsPreloadActive={battleSheetPreloadKey > 0}
                           vanishPaint={vanishPaintRef.current}
                           aboveUnitsGroundEffects={aboveUnitsGroundEffects}
-                          paintSeq={battlePaintSeq}
+                          iconLinePaint={iconLinePaint}
+                          stackIconLineSnaps={stackIconLineSnaps}
+                          combatHeroes={combatHeroes}
                         />
                       ) : null}
                       {catalog ? (
@@ -6792,9 +7072,12 @@ export function CombatScreen({
                           unitSheets={unitBattleSheets}
                           stackVisuals={stackBattleVisuals}
                           dieFallbackEffects={dieFallbackEffects}
+                          coverEffects={coverEffects}
+                          polymorphBattleSheet={polymorphBattleSheet}
                           paintNowMs={paintNow}
                         />
                       ) : null}
+                      <CombatFctLayer sink={combatFctSink} />
                       {stacksPaintOrder.map((paintStack) => {
                   const stack =
                     battle.stacks.find((row) => row.id === paintStack.id) ??
@@ -7009,13 +7292,16 @@ export function CombatScreen({
                         ...appearStyle,
                       }}
                     >
-                      {hero || isHeroStack(stack) ? (
+                      {!iconLinePaint && (hero || isHeroStack(stack)) ? (
                         <HeroStackStatus acted={stack.hasActedThisRound} />
-                      ) : (
+                      ) : !iconLinePaint ? (
                         <span className="combat-stack-qty">
-                          {formatAmount(view!.qty)}
+                          {formatAmount(
+                            badgeQtyOverrides[stack.id] ??
+                              (view?.qty ?? stack.qty),
+                          )}
                         </span>
-                      )}
+                      ) : null}
                     </div>
                   )
                   return riseFootClip ? (
@@ -7032,7 +7318,8 @@ export function CombatScreen({
                       })}
                     </>
                   )
-                })()
+                  }}
+                </BattlePaintFrame>
               : null}
             {field && hitFlash && catalog && (attackDisplayBattle ?? battle)
               ? hitFlash.groups.flatMap((group) => {
@@ -7140,7 +7427,26 @@ export function CombatScreen({
                     if (!hero) {
                       return null
                     }
-                    const tipText = heroTooltipText(catalog, hero, session)
+                    const tipFontPx = battleTipFontPx(catalog)
+                    const fct = loadCombatFctConfig(catalog)
+                    const effectColors = {
+                      good: fct?.types.buff.color ?? '#9fdf9f',
+                      bad: fct?.types.debuff.color ?? '#df9f9f',
+                    }
+                    const heroTipMeta = countHeroBattleHoverTipLines(
+                      catalog,
+                      hero,
+                    )
+                    const tipEstimatePx = estimateBattleHoverTipHeightPx(
+                      tipFontPx,
+                      heroTipMeta.lines,
+                      heroTipMeta.hasDivider,
+                      estimateHeroBattleHoverPassiveWrapLines(
+                        tipFontPx,
+                        heroTipMeta.passive,
+                        220,
+                      ),
+                    )
                     const mountArt = heroMountBattleArt.get(stack.id) ?? null
                     const box =
                       mountArt != null
@@ -7151,7 +7457,6 @@ export function CombatScreen({
                             battleHeroMountFootprint(catalog),
                           )
                         : heroBattlePortraitArtBox(pos, field.hexPx, stack.side)
-                    const tipEstimatePx = 10 + tipText.split('\n').length * 17
                     const placeBelow = box.top - 4 - tipEstimatePx < 0
                     return (
                       <CombatHoverTip
@@ -7162,15 +7467,13 @@ export function CombatScreen({
                             : box.top - 4
                         }
                         placeBelow={placeBelow}
+                        battleTipFontPx={tipFontPx}
                       >
-                        {tipText.split('\n').map((line, index) => (
-                          <div
-                            key={`${index}:${line}`}
-                            className="combat-stack-hover-row"
-                          >
-                            <span>{line || '\u00a0'}</span>
-                          </div>
-                        ))}
+                        <HeroBattleHoverTipBody
+                          catalog={catalog}
+                          hero={hero}
+                          effectColors={effectColors}
+                        />
                       </CombatHoverTip>
                     )
                   }
@@ -7209,12 +7512,23 @@ export function CombatScreen({
                   ) {
                     viewerSide = 'def'
                   }
-                  const rows = inspectHoverRows(
+                  const tipFontPx = battleTipFontPx(catalog)
+                  const fct = loadCombatFctConfig(catalog)
+                  const effectColors = {
+                    good: fct?.types.buff.color ?? '#9fdf9f',
+                    bad: fct?.types.debuff.color ?? '#df9f9f',
+                  }
+                  const unitTipMeta = countUnitBattleHoverTipLines(
                     stack,
                     catalog,
                     viewerSide,
                     battle,
                     combatHeroes,
+                  )
+                  const tipEstimatePx = estimateBattleHoverTipHeightPx(
+                    tipFontPx,
+                    unitTipMeta.lines,
+                    unitTipMeta.hasDivider,
                   )
                   const box = stackArtBox(
                     pos,
@@ -7222,7 +7536,6 @@ export function CombatScreen({
                     combatStackFootprint(stack, catalog),
                     stack.side,
                   )
-                  const tipEstimatePx = 10 + rows.length * 17
                   const placeBelow = box.top - 4 - tipEstimatePx < 0
                   return (
                     <CombatHoverTip
@@ -7233,16 +7546,16 @@ export function CombatScreen({
                           : box.top - 4
                       }
                       placeBelow={placeBelow}
+                      battleTipFontPx={tipFontPx}
                     >
-                      {rows.map((row) => (
-                        <div
-                          key={`${row.label}:${row.value}`}
-                          className="combat-stack-hover-row"
-                        >
-                          <span>{row.label}</span>
-                          {row.value ? <span>{row.value}</span> : null}
-                        </div>
-                      ))}
+                      <UnitBattleHoverTipBody
+                        stack={stack}
+                        catalog={catalog}
+                        viewerSide={viewerSide}
+                        battle={battle}
+                        heroes={combatHeroes}
+                        effectColors={effectColors}
+                      />
                     </CombatHoverTip>
                   )
                 })()

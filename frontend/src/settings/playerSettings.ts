@@ -14,6 +14,7 @@ export type PlayerSettings = {
   volumeUi: number
   combatEndTimerSec: number | null
   combatLogTimerSec: number | null
+  showCombatText: boolean
   fullscreenPreferred: boolean
   hexScale: string | null
 }
@@ -39,6 +40,8 @@ function defaultFromCatalog(): PlayerSettings {
     ),
     combatEndTimerSec: null,
     combatLogTimerSec: null,
+    showCombatText:
+      appConfigNumber(catalog, 'setting_show_combat_text', 1) !== 0,
     fullscreenPreferred: false,
     hexScale: null,
   }

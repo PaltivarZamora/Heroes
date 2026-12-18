@@ -3,13 +3,18 @@ import { unitAttackShape, unitById } from '../town/catalog'
 import { applyStackHeal } from './attack'
 import type { CombatBattle } from './battle'
 import { isHeroStack, stackMaxHealth } from './battle'
+import { healStackBundle } from './combatDisplayBuilders'
 
 /** Start of stack's own turn: heal front creature by % of missing HP. */
 export function applyUnitRegenAtTurnStart(
   battle: CombatBattle,
   stackId: string,
   catalog: ReferenceCatalog,
-): { battle: CombatBattle; lines: string[] } {
+): {
+  battle: CombatBattle
+  lines: string[]
+  displayBundles?: import('./combatDisplayEvent').HitDisplayBundle[]
+} {
   const stack = battle.stacks.find((row) => row.id === stackId)
   if (!stack || stack.qty <= 0 || isHeroStack(stack)) {
     return { battle, lines: [] }
@@ -35,5 +40,6 @@ export function applyUnitRegenAtTurnStart(
   return {
     battle: { ...battle, stacks },
     lines: [`${name} regenerates ${healed.healed} HP.`],
+    displayBundles: [healStackBundle(healed.stack, healed.healed)],
   }
 }

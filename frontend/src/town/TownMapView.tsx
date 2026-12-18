@@ -24,7 +24,7 @@ import {
 } from '../hex/terrainTextures'
 import { parseCssHexColor } from '../hex/terrainTransition'
 import { loadPropTexture, layoutWorldMapPropSprite } from '../hex/propTextures'
-import { strokeRoadSegments } from '../hex/roadRender'
+import { ROAD_STROKE_COLOR, strokeRoadSegments } from '../hex/roadRender'
 import { heroMoveSheetStem } from '../hex/flightTransport'
 import { isMoveSheetImageFile } from '../hex/moveSheetStems'
 import { heroTravelSprite, loadTravelTexture } from '../hex/heroTravelSprite'
@@ -75,7 +75,7 @@ function cellSpan(cell: TownMapCell): { width: number; height: number } {
 }
 
 const SIGN_ALPHA = 0.4
-const ROAD_COLOR = 0x00e5ff
+const ROAD_COLOR = ROAD_STROKE_COLOR
 
 type TipState = { text: string; x: number; y: number }
 

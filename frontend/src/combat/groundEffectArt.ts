@@ -10,6 +10,11 @@ import {
 export const GROUND_EFFECT_ART_DIR = '/assets/effects'
 
 const sheetCache = new Map<string, BattleUnitAnimSheet | null>()
+
+/** BR S13-93 temporary. */
+export function groundEffectSheetCacheSize(): number {
+  return sheetCache.size
+}
 const sheetInflight = new Map<string, Promise<BattleUnitAnimSheet | null>>()
 const idleFailCache = new Map<string, { url: string; reason: string }>()
 const warnedGroundEffect = new Set<string>()

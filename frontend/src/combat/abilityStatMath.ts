@@ -72,16 +72,16 @@ export function multiBoltCount(
   )
 }
 
-/** floor(resourceStat / hit_count_stat_div). */
+/** max(1, floor(ability resource stat ÷ hit_count_stat_div)). */
 export function hitCountFromStatDiv(
-  resource: number,
+  resourceStat: number,
   stats: Record<string, unknown>,
 ): number | null {
   const hitDiv = statDiv(stats, 'hit_count_stat_div')
-  if (hitDiv == null) {
+  if (hitDiv == null || hitDiv <= 0) {
     return null
   }
-  return Math.max(0, Math.floor(resource / hitDiv))
+  return Math.max(1, Math.floor(resourceStat / hitDiv))
 }
 
 /** Barrage combined second-attack % — base + scaled flat. */
@@ -436,7 +436,7 @@ export function chargeSpeedBuff(
   return Math.max(0, Math.floor(heroSpeed * factor))
 }
 
-/** Mutation magnitude — floor(INT × delta_all_stats_stat). */
+/** Mutation magnitude — floor(INT × delta_all_stats_stat), at least 1. */
 export function mutationStatDelta(
   intel: number,
   stats: Record<string, unknown>,
@@ -445,7 +445,7 @@ export function mutationStatDelta(
   if (factor == null) {
     return null
   }
-  return Math.max(0, Math.floor(intel * factor))
+  return Math.max(1, Math.floor(intel * factor))
 }
 
 /**

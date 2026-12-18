@@ -1,0 +1,921 @@
+{
+ "frames": {
+  "Rez_Flames_000": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_001": {
+   "frame": {
+    "x": 348,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_002": {
+   "frame": {
+    "x": 696,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_003": {
+   "frame": {
+    "x": 1044,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_004": {
+   "frame": {
+    "x": 1392,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_005": {
+   "frame": {
+    "x": 1740,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_006": {
+   "frame": {
+    "x": 0,
+    "y": 384,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_007": {
+   "frame": {
+    "x": 348,
+    "y": 384,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_008": {
+   "frame": {
+    "x": 696,
+    "y": 384,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_009": {
+   "frame": {
+    "x": 1044,
+    "y": 384,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_010": {
+   "frame": {
+    "x": 1392,
+    "y": 384,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_011": {
+   "frame": {
+    "x": 1740,
+    "y": 384,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_012": {
+   "frame": {
+    "x": 0,
+    "y": 768,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_013": {
+   "frame": {
+    "x": 348,
+    "y": 768,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_014": {
+   "frame": {
+    "x": 696,
+    "y": 768,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_015": {
+   "frame": {
+    "x": 1044,
+    "y": 768,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_016": {
+   "frame": {
+    "x": 1392,
+    "y": 768,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_017": {
+   "frame": {
+    "x": 1740,
+    "y": 768,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_018": {
+   "frame": {
+    "x": 0,
+    "y": 1152,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_019": {
+   "frame": {
+    "x": 348,
+    "y": 1152,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_020": {
+   "frame": {
+    "x": 696,
+    "y": 1152,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_021": {
+   "frame": {
+    "x": 1044,
+    "y": 1152,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_022": {
+   "frame": {
+    "x": 1392,
+    "y": 1152,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_023": {
+   "frame": {
+    "x": 1740,
+    "y": 1152,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_024": {
+   "frame": {
+    "x": 0,
+    "y": 1536,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_025": {
+   "frame": {
+    "x": 348,
+    "y": 1536,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_026": {
+   "frame": {
+    "x": 696,
+    "y": 1536,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_027": {
+   "frame": {
+    "x": 1044,
+    "y": 1536,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_028": {
+   "frame": {
+    "x": 1392,
+    "y": 1536,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_029": {
+   "frame": {
+    "x": 1740,
+    "y": 1536,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_030": {
+   "frame": {
+    "x": 0,
+    "y": 1920,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_031": {
+   "frame": {
+    "x": 348,
+    "y": 1920,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_032": {
+   "frame": {
+    "x": 696,
+    "y": 1920,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_033": {
+   "frame": {
+    "x": 1044,
+    "y": 1920,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_034": {
+   "frame": {
+    "x": 1392,
+    "y": 1920,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  },
+  "Rez_Flames_035": {
+   "frame": {
+    "x": 1740,
+    "y": 1920,
+    "w": 348,
+    "h": 384
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 348,
+    "h": 384
+   },
+   "sourceSize": {
+    "w": 348,
+    "h": 384
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.504,
+    "y": 0.948
+   }
+  }
+ },
+ "meta": {
+  "app": "Heroes cover",
+  "image": "Rez_Flames.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2088,
+   "h": 2304
+  },
+  "scale": "1",
+  "fps": 20,
+  "cover": {
+   "x": 0.049,
+   "y": 0.398,
+   "w": 0.908,
+   "h": 0.547
+  }
+ }
+}

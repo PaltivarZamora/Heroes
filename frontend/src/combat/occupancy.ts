@@ -6,7 +6,6 @@ import { isHeroStack, type CombatSide, type CombatStack, type CombatTile } from 
 import {
   combatBlockingHexPart,
   combatGridRowAllowsBlocking,
-  COMBAT_GRID_BODY_MIN_ROW,
 } from './battlefield'
 import {
   footprintBlockingCode,
@@ -413,8 +412,8 @@ function tileOnField(
 /**
  * True if the stack can stand at `origin`. Blocking hexes (feet + body) obey the
  * battlefield row bands (see combatGridRowAllowsBlocking), must be landable, and
- * must be unoccupied. Heads do not occupy others; they may use grid rows 0–1 when
- * `tiles` is passed.
+ * must be unoccupied. Head hexes only must lie on a combat tile (S13-80: rows 0–1
+ * OK); they may overlap props, blockers, and units without enterCost or occupancy.
  */
 export function footprintFits(
   origin: Axial,
@@ -465,14 +464,7 @@ export function footprintFits(
   if (tiles) {
     for (const hex of footprintHeadHexes(origin, code, along)) {
       const tile = tileOnField(tiles, hex.q, hex.r)
-      const gridRow = tile?.row
-      if (gridRow == null) {
-        return false
-      }
-      if (gridRow <= COMBAT_GRID_BODY_MIN_ROW) {
-        continue
-      }
-      if (enterCost(hex.q, hex.r) == null) {
+      if (tile?.row == null) {
         return false
       }
     }

@@ -11,6 +11,7 @@ import {
 } from '../town/catalog'
 import { heroStatValueByStatId } from '../town/statCatalog'
 import { applyStackHeal } from './attack'
+import { healStackBundle } from './combatDisplayBuilders'
 import type { CombatBattle, CombatStack, CombatTile } from './battle'
 import { isHeroStack, stackMaxHealth } from './battle'
 import { occupancyKey } from './occupancy'
@@ -98,7 +99,12 @@ export function applyAreaAllyHealFromAttack(
   tiles: CombatTile[],
   hero: Hero | null | undefined,
   chargePathOrigin?: Axial | null,
-): { battle: CombatBattle; lines: string[]; healKeys: string[] } {
+): {
+  battle: CombatBattle
+  lines: string[]
+  healKeys: string[]
+  displayBundles?: import('./combatDisplayEvent').HitDisplayBundle[]
+} {
   const config = spec.areaAllyHeal
   if (!config) {
     return { battle, lines: [], healKeys: [] }
@@ -141,6 +147,8 @@ export function applyAreaAllyHealFromAttack(
   const atkName = stackName(catalog, attacker.unitId)
   const lines: string[] = []
   const healKeys: string[] = []
+  const displayBundles: import('./combatDisplayEvent').HitDisplayBundle[] =
+    []
   let stacks = battle.stacks
   for (const ally of allies) {
     const live = stacks.find((row) => row.id === ally.id) ?? ally
@@ -153,10 +161,12 @@ export function applyAreaAllyHealFromAttack(
     const allyName = stackName(catalog, live.unitId)
     lines.push(`${atkName} mends ${allyName}: +${healed.healed} HP`)
     healKeys.push(occupancyKey(live.q, live.r))
+    displayBundles.push(healStackBundle(healed.stack, healed.healed))
   }
   return {
     battle: { ...battle, stacks },
     lines,
     healKeys,
+    displayBundles,
   }
 }

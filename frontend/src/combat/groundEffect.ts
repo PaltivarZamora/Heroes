@@ -41,6 +41,10 @@ import { isSiegeEngineUnit, isWallSegmentUnit } from './siege'
 import { smokeBombEvasionPct } from './abilityStatMath'
 import type { DmgKind } from './attack'
 import { resolveGroundEffectTemplate } from './groundEffectCatalogResolve'
+import {
+  damageKillStackBundle,
+  stackDisplayBundle,
+} from './combatDisplayBuilders'
 
 export { zoneEvasionPctForStack, visibleGroundEffects } from './groundEvasion'
 
@@ -1349,6 +1353,7 @@ export type GroundTriggerResult = {
   battle: CombatBattle
   lines: string[]
   hitKeys: string[]
+  displayBundles?: import('./combatDisplayEvent').HitDisplayBundle[]
 }
 
 export type FireHazardResult = GroundTriggerResult & {
@@ -1443,6 +1448,10 @@ export function applyFireGroundDamage(
     random,
   )
   nextBattle = rez.battle
+  const after =
+    broken.stack ??
+    applied.stack ??
+    ({ ...stack, qty: 0, topHealth: 0 } as CombatStack)
   return {
     battle: nextBattle,
     lines: [`${line}.`, ...broken.lines, ...rez.lines],
@@ -1450,6 +1459,10 @@ export function applyFireGroundDamage(
     damage,
     killed: applied.killed,
     label,
+    displayBundles: [
+      damageKillStackBundle(after, damage, applied.killed),
+      ...(rez.displayBundles ?? []),
+    ],
   }
 }
 
@@ -1747,6 +1760,7 @@ function detonateUnitTrap(
   const lines: string[] = []
   const hitKeys: string[] = []
   const parts: string[] = []
+  const displayBundles: import('./combatDisplayEvent').HitDisplayBundle[] = []
 
   for (const target of [...stacks]) {
     if (target.qty <= 0 || isHeroStack(target) || target.indestructible) {
@@ -1769,6 +1783,11 @@ function detonateUnitTrap(
     const mit = mitigateIncoming(baseDmg, live, catalog, kind, defender)
     const full = stackMaxHealth(live, catalog)
     const applied = applyStackDamage(live, mit.damage, full)
+    const after =
+      applied.stack ?? ({ ...live, qty: 0, topHealth: 0 } as CombatStack)
+    displayBundles.push(
+      damageKillStackBundle(after, mit.damage, applied.killed),
+    )
     stacks = stacks.map((row) =>
       row.id === live.id ? (applied.stack ?? { ...live, qty: 0 }) : row,
     )
@@ -1797,7 +1816,7 @@ function detonateUnitTrap(
     { ...nextBattle, stacks },
     catalog,
   )
-  return { battle: nextBattle, lines, hitKeys }
+  return { battle: nextBattle, lines, hitKeys, displayBundles }
 }
 
 function detonateTrap(
@@ -1825,6 +1844,7 @@ function detonateTrap(
   const lines: string[] = []
   const hitKeys: string[] = []
   const fuseParts: string[] = []
+  const displayBundles: import('./combatDisplayEvent').HitDisplayBundle[] = []
   if (logKind !== 'fuse') {
     lines.push(`${zone.name} detonates!`)
   }
@@ -1858,6 +1878,11 @@ function detonateTrap(
     )
     const full = stackMaxHealth(live, catalog)
     const applied = applyStackDamage(live, mit.damage, full)
+    const afterHit =
+      applied.stack ?? ({ ...live, qty: 0, topHealth: 0 } as CombatStack)
+    displayBundles.push(
+      damageKillStackBundle(afterHit, mit.damage, applied.killed),
+    )
     stacks = stacks.map((row) =>
       row.id === live.id ? (applied.stack ?? { ...live, qty: 0 }) : row,
     )
@@ -1912,6 +1937,11 @@ function detonateTrap(
           row.id === afterDmg.id ? stunned.stack : row,
         )
         lines.push(...stunned.lines)
+        if (stunned.fctLines.length > 0) {
+          displayBundles.push(
+            stackDisplayBundle(stunned.stack, stunned.fctLines),
+          )
+        }
       }
     }
   }
@@ -1929,5 +1959,5 @@ function detonateTrap(
     { ...nextBattle, stacks },
     catalog,
   )
-  return { battle: nextBattle, lines, hitKeys }
+  return { battle: nextBattle, lines, hitKeys, displayBundles }
 }

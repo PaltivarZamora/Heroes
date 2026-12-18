@@ -19,6 +19,7 @@ import {
   deathKnightShadowDamageBonusPct,
   necromancerShadowDamageBonusPct,
 } from './shadow'
+import { polymorphConditionName, vanishConditionId } from './condition'
 import { visibleGroundEffects } from './groundEvasion'
 import { occupancyKey, stackFootprint } from './occupancy'
 import type { ReferenceCatalog, UnitCombatAbilities, UnitRetaliation } from '../town/catalog'
@@ -177,7 +178,7 @@ export function inspectConditions(
       const unit = extra?.hitTick
         ? 'hit'
         : extra?.roundTick
-          ? 'round'
+          ? 'turn'
           : extra?.untilOwnNextTurn
             ? 'activation'
             : 'turn'
@@ -622,9 +623,6 @@ export function inspectActiveEffects(
   if (stack.exposed) {
     rows.push(effect('Expose', 'stats revealed'))
   }
-  if (stack.forcedRetreatPending) {
-    rows.push(effect('Forced Retreat', 'returns next turn'))
-  }
   if (stack.fervor) {
     const streak =
       stack.fervor.streak != null && stack.fervor.streak > 0
@@ -666,6 +664,151 @@ export function inspectActiveEffects(
   rows.push(...zones)
 
   return rows
+}
+
+/** Hover tip effects: inspectActiveEffects without ground zones under the stack. */
+export function inspectActiveEffectsForHover(
+  stack: CombatStack,
+  catalog: ReferenceCatalog,
+  viewerSide?: CombatSide | null,
+  battle?: CombatBattle,
+  heroes?: CombatHeroes,
+): InspectRow[] {
+  const rows = inspectActiveEffects(
+    stack,
+    catalog,
+    viewerSide,
+    battle,
+    heroes,
+  )
+  const zoneLabels = new Set(
+    groundZonesUnderStack(stack, catalog, battle, viewerSide).map((row) =>
+      row.label.trim(),
+    ),
+  )
+  return rows.filter((row) => !zoneLabels.has(row.label.trim()))
+}
+
+/** Icon line: same rows as inspectActiveEffects, minus Polymorph, Vanish, ground zones. */
+export function inspectActiveEffectsForIconLine(
+  stack: CombatStack,
+  catalog: ReferenceCatalog,
+  viewerSide?: CombatSide | null,
+  battle?: CombatBattle,
+  heroes?: CombatHeroes,
+): InspectRow[] {
+  const rows = inspectActiveEffects(
+    stack,
+    catalog,
+    viewerSide,
+    battle,
+    heroes,
+  )
+  const zoneLabels = new Set(
+    groundZonesUnderStack(stack, catalog, battle, viewerSide).map((row) =>
+      row.label.trim(),
+    ),
+  )
+  const poly = polymorphConditionName(catalog).trim().toLowerCase()
+  const vanishName = conditionName(catalog, vanishConditionId(catalog))
+    .trim()
+    .toLowerCase()
+  return rows.filter((row) => {
+    const lower = row.label.trim().toLowerCase()
+    if (lower === poly || lower === vanishName) {
+      return false
+    }
+    if (zoneLabels.has(row.label.trim())) {
+      return false
+    }
+    return true
+  })
+}
+
+/** Battle hover unit block (full stats + non-zone effects). */
+export function unitBattleHoverContent(
+  stack: CombatStack,
+  catalog: ReferenceCatalog,
+  viewerSide?: CombatSide | null,
+  battle?: CombatBattle,
+  heroes?: CombatHeroes,
+): {
+  title: string
+  scoutLimited: boolean
+  qty: string
+  topHp: string
+  speed: string
+  dmg: string
+  defRes: string
+  effects: InspectRow[]
+} {
+  const unit = unitById(catalog, stack.unitId)
+  const title = unit?.name ?? `unit ${stack.unitId}`
+  if (!canInspectFullStats(stack, catalog, viewerSide)) {
+    return {
+      title,
+      scoutLimited: true,
+      qty: String(stack.qty),
+      topHp: '',
+      speed: '',
+      dmg: '',
+      defRes: '',
+      effects: inspectActiveEffectsForHover(
+        stack,
+        catalog,
+        viewerSide,
+        battle,
+        heroes,
+      ),
+    }
+  }
+  const mit = stack.mitigationPct
+  const { minDmg, maxDmg } = inspectDamageRange(
+    stack,
+    catalog,
+    battle,
+    heroes,
+  )
+  const maxHp = stackMaxHealth(stack, catalog)
+  const defVal = formatMitStatWithShred(
+    stackDefense(stack, catalog),
+    mit?.defense ?? 0,
+    stack,
+    catalog,
+    'defense',
+  )
+  const resVal = formatMitStatWithShred(
+    stackResistance(stack, catalog),
+    mit?.resistance ?? 0,
+    stack,
+    catalog,
+    'resistance',
+  )
+  const speedVal =
+    unit?.speed == null
+      ? '—'
+      : formatInspectStatWithShred(
+          stackCombatSpeed(stack, catalog) ?? unit.speed,
+          stack,
+          catalog,
+          'speed',
+        )
+  return {
+    title,
+    scoutLimited: false,
+    qty: `${stack.qty} / ${stack.startingQty}`,
+    topHp: `${stack.topHealth} / ${maxHp}`,
+    speed: speedVal,
+    dmg: formatInspectDamageRangeWithShred(minDmg, maxDmg, stack, catalog),
+    defRes: `${defVal} / ${resVal}`,
+    effects: inspectActiveEffectsForHover(
+      stack,
+      catalog,
+      viewerSide,
+      battle,
+      heroes,
+    ),
+  }
 }
 
 /** Compact mouseover tip (Expose / ally / debug_see_enemy_stats). */

@@ -23,6 +23,8 @@ import {
   type CombatStack,
 } from './battle'
 import { frozenTownStackCount } from './heroArmyPassives'
+import { healStackBundle } from './combatDisplayBuilders'
+import { tombReviveDisplayBundle } from './coverSwapDisplay'
 import {
   frozenFactionStackCount,
   isUnitOfHeroFaction,
@@ -35,8 +37,7 @@ import { occupancyKey } from './occupancy'
 import { isCreatureArmyUnit } from './siege'
 import {
   nearestReviveAnchorForTombstone,
-  removeTombstone,
-  stackFromTombstone,
+  applyTombToLivingStack,
   syncTombstonesFromWipes,
 } from './tombstone'
 
@@ -285,7 +286,11 @@ function fullResurrectTempleStack(
   battle: CombatBattle,
   catalog: ReferenceCatalog,
   opening: ClericOpeningStack,
-): { battle: CombatBattle; lines: string[] } {
+): {
+  battle: CombatBattle
+  lines: string[]
+  displayBundles?: import('./combatDisplayEvent').HitDisplayBundle[]
+} {
   const fullHp = Math.max(1, unitById(catalog, opening.unitId)?.health ?? 1)
   const name = unitById(catalog, opening.unitId)?.name ?? 'unit'
   const live = battle.stacks.find((row) => row.id === opening.id)
@@ -324,23 +329,37 @@ function fullResurrectTempleStack(
         lines: [`Cleric: no room to resurrect ${name}.`],
       }
     }
-    const raised = stackFromTombstone(tomb, catalog, opening.qty)
+    const raisedResult = applyTombToLivingStack(
+      battle,
+      tomb,
+      catalog,
+      opening.qty,
+      anchor,
+    )
     const restored: CombatStack = {
-      ...raised,
-      q: anchor.q,
-      r: anchor.r,
+      ...raisedResult.stack,
       qty: opening.qty,
       topHealth: fullHp,
       startingQty: Math.max(tomb.startingQty, opening.qty),
       hasActedThisRound: true,
     }
-    let next = removeTombstone(battle, tomb.id)
-    next = { ...next, stacks: [...next.stacks, restored] }
+    const next: CombatBattle = {
+      ...raisedResult.battle,
+      stacks: raisedResult.battle.stacks.map((row) =>
+        row.id === restored.id ? restored : row,
+      ),
+    }
+    const tombBundle = tombReviveDisplayBundle(
+      catalog,
+      restored,
+      opening.qty,
+    )
     return {
       battle: next,
       lines: [
         `Cleric: fully resurrected ${opening.qty} ${name} from the fallen.`,
       ],
+      ...(tombBundle ? { displayBundles: [tombBundle] } : {}),
     }
   }
   const restored: CombatStack = {
@@ -507,7 +526,12 @@ export function applyHighPriestessHealOnKill(
   stacks: CombatStack[],
   attacker: CombatStack,
   catalog: ReferenceCatalog,
-): { stacks: CombatStack[]; lines: string[]; healKeys: string[] } {
+): {
+  stacks: CombatStack[]
+  lines: string[]
+  healKeys: string[]
+  displayBundles?: import('./combatDisplayEvent').HitDisplayBundle[]
+} {
   const candidates = stacks
     .filter(
       (row) =>
@@ -548,6 +572,7 @@ export function applyHighPriestessHealOnKill(
     ),
     lines: [`High Priestess: ${healed.stack.qty} ${name} heal to full.`],
     healKeys: [occupancyKey(target.q, target.r)],
+    displayBundles: [healStackBundle(healed.stack, healed.healed)],
   }
 }
 

@@ -781,6 +781,92 @@ export function combatMovementReachable(
   )
 }
 
+/** Unbounded walk/hover/fly budget for deploy / prop escape checks. */
+const UNBOUNDED_PATH_BUDGET = 1_000_000
+
+function axialFromKey(key: string): Axial | null {
+  const [qs, rs] = key.split(',')
+  const q = Number(qs)
+  const r = Number(rs)
+  if (!Number.isFinite(q) || !Number.isFinite(r)) {
+    return null
+  }
+  return { q, r }
+}
+
+/**
+ * True when the mover can path (full footprint, real combat rules) from `from`
+ * or an optional blink hop to any hex in `targetKeys`. Targets may be occupied
+ * (enemy body hexes): same dest-occupied trimming as {@link combatPathSteps}.
+ */
+export function combatCanReachAnyTargetHex(
+  from: Axial,
+  targetKeys: ReadonlySet<string>,
+  tiles: CombatTile[],
+  kind: MoveKind,
+  fixtureOccupied: ReadonlySet<string>,
+  spec?: FootprintSpec,
+  passableMoatKeys?: ReadonlySet<string>,
+  stopOnlyKeys?: ReadonlySet<string>,
+  movementBlockKeys?: ReadonlySet<string>,
+  blinkMovement?: boolean,
+  losStacks?: CombatStack[],
+  catalog?: ReferenceCatalog,
+): boolean {
+  if (targetKeys.size === 0) {
+    return true
+  }
+  const landOccupied = fixtureOccupied
+  const origins: Axial[] = [from]
+  if (blinkMovement && catalog && losStacks) {
+    const blink = combatBlinkReachable(
+      from,
+      tiles,
+      kind,
+      fixtureOccupied,
+      losStacks,
+      catalog,
+      spec,
+      passableMoatKeys,
+      landOccupied,
+      true,
+      movementBlockKeys,
+    )
+    for (const key of blink.keys()) {
+      const pos = axialFromKey(key)
+      if (pos && (pos.q !== from.q || pos.r !== from.r)) {
+        origins.push(pos)
+      }
+    }
+  }
+  for (const origin of origins) {
+    for (const targetKey of targetKeys) {
+      const to = axialFromKey(targetKey)
+      if (!to) {
+        continue
+      }
+      const steps = combatPathSteps(
+        origin,
+        to,
+        UNBOUNDED_PATH_BUDGET,
+        tiles,
+        kind,
+        fixtureOccupied,
+        spec,
+        passableMoatKeys,
+        stopOnlyKeys,
+        landOccupied,
+        undefined,
+        movementBlockKeys,
+      )
+      if (steps.length > 0) {
+        return true
+      }
+    }
+  }
+  return false
+}
+
 export function canCombatStep(
   stack: CombatStack,
   battle: CombatBattle,

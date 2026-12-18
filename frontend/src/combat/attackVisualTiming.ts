@@ -9,7 +9,6 @@ import type {
 import { unitAttackShape, unitById } from '../town/catalog'
 import { basicPartnerForAdvanced } from '../town/unitUpgrade'
 import { parseFootprint, footprintExtent } from './footprint'
-import { unitFootprint } from '../town/catalog'
 import {
   actionOriginFootprintHex,
   closestHexOnTargetFootprint,
@@ -17,7 +16,10 @@ import {
 import type { CombatStack } from './battle'
 import { appendBattleAnimCombatLog } from './battleAnimLogBridge'
 import { computeProjectileFlightStart, unitProjectileRow } from './battleProjectile'
-import { stackArtBox, stackArtBoxFoot } from './combatStackArtBox'
+import type { BattleAnimSettings } from './battleAnimConfig'
+import type { BattleUnitSheetSet } from './battleUnitSheet'
+import type { StackBattleVisual } from './combatUnitAnimVisual'
+import { unitDrawnBox } from './unitDrawnBox'
 const SHAPE_VISUAL_SHAPES: ReadonlySet<AttackShapeKind> = new Set([
   'breath',
   'pulse',
@@ -258,6 +260,11 @@ export function shapeVisualPlacement(opts: {
   anchors: HexAnchor[]
   hexPx: number
   footOffsetPct: number
+  settings: BattleAnimSettings
+  unitSheets: Map<number, BattleUnitSheetSet | null>
+  polymorphBattleSheet?: BattleUnitSheetSet | null
+  stackVisual?: StackBattleVisual
+  paintNowMs?: number
   projectileRow?: ProjectileRow | null
 }): {
   x: number
@@ -266,21 +273,25 @@ export function shapeVisualPlacement(opts: {
   flipY: boolean
   rotate: boolean
 } {
-  const footprint = unitFootprint(unitById(opts.catalog, opts.striker.unitId))
   const strikerAnchor = opts.anchors.find(
     (row) => row.q === opts.striker.q && row.r === opts.striker.r,
   )
   if (opts.mode === 'pulse' && strikerAnchor) {
-    const box = stackArtBox(
-      strikerAnchor,
-      opts.hexPx,
-      footprint,
-      opts.striker.side,
-    )
-    const foot = stackArtBoxFoot(box, opts.hexPx, opts.footOffsetPct)
+    const drawn = unitDrawnBox({
+      stack: opts.striker,
+      anchor: strikerAnchor,
+      catalog: opts.catalog,
+      hexPx: opts.hexPx,
+      footOffsetPct: opts.footOffsetPct,
+      settings: opts.settings,
+      unitSheets: opts.unitSheets,
+      polymorphBattleSheet: opts.polymorphBattleSheet,
+      visual: opts.stackVisual,
+      nowMs: opts.paintNowMs,
+    })
     return {
-      x: foot.footX,
-      y: foot.footY - box.height * 0.35,
+      x: drawn.footX,
+      y: drawn.footY - drawn.height * 0.35,
       angleDeg: 0,
       flipY: false,
       rotate: false,
@@ -329,6 +340,12 @@ export function shapeVisualPlacement(opts: {
       hexPx: opts.hexPx,
       footOffsetPct: opts.footOffsetPct,
       row: opts.projectileRow,
+      unitSheets: opts.unitSheets,
+      polymorphBattleSheet: opts.polymorphBattleSheet,
+      stackVisuals: opts.stackVisual
+        ? { [opts.striker.id]: opts.stackVisual }
+        : undefined,
+      paintNowMs: opts.paintNowMs,
     })
     if (mouth) {
       x = mouth.x

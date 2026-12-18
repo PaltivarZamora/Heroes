@@ -214,6 +214,16 @@ export function SettingsScreen({
               Confirm mass upgrades
             </label>
             <label>
+              <input
+                type="checkbox"
+                checked={settings.showCombatText}
+                onChange={(e) =>
+                  persist({ showCombatText: e.target.checked })
+                }
+              />
+              Show combat text
+            </label>
+            <label>
               Battle results popup (sec, 0=off, 99=until closed)
               <input
                 type="number"

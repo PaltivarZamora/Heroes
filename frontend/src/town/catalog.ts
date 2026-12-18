@@ -123,6 +123,8 @@ export type UnitRow = {
   move_sec_per_hex: number | null
   /** Idle sheet frames per second; null = anim_config.battle_idle_fps. Advanced uses its own row. */
   idle_fps: number | null
+  /** When true, own Idle sheet loops continuously; when false, play once then stand pause cycle. */
+  idle_loop: boolean
   /** Battle/world sprite scale vs global anim_config; null = 100. Advanced uses its own row. */
   sprite_scale_pct: number | null
   /** Attack sheet loop range [start, end] (0-based) for charge_line spin during travel. */
@@ -215,6 +217,10 @@ export type UnitCombatAbilities = {
   resistStat: 'resistance' | 'defense' | null
   /** Forced turns remaining when the condition lands. */
   conditionDuration: number
+  /** Same as hero ability breaks_on_damage → conditionExtra on inflict. */
+  breaksOnDamage: boolean
+  /** Same as hero ability break_chance_pct_stat (× target Res per round). */
+  breakChancePctStat: number | null
   /** Mud Golem: split qty before acting (after first turn). */
   autoSplitOnTurn: boolean
   /** Finger of Death / Assassin: overflow kills an extra creature. */
@@ -472,6 +478,8 @@ export const DEFAULT_UNIT_ABILITIES: UnitCombatAbilities = {
   inflictsCondition: null,
   resistStat: null,
   conditionDuration: 1,
+  breaksOnDamage: false,
+  breakChancePctStat: null,
   autoSplitOnTurn: false,
   killOnOverflow: false,
   chancePct: null,
@@ -827,6 +835,12 @@ export type AbilityTargetRow = {
   value: string
 }
 
+export type ConditionRow = AbilityTargetRow & {
+  is_buff?: boolean
+  /** Icon-line basename (Icon_{icon}.png); null = no icon-line slot. */
+  icon?: string | null
+}
+
 export type AbilityTypeRow = {
   id: number
   value: string
@@ -912,7 +926,7 @@ export type ReferenceCatalog = {
   ability_target: AbilityTargetRow[]
   ability_type: AbilityTypeRow[]
   unit_tag: AbilityTargetRow[]
-  condition: AbilityTargetRow[]
+  condition: ConditionRow[]
   discipline: DisciplineRow[]
   ability_level: AbilityLevelRow[]
   hero_discipline: HeroDisciplineRow[]
@@ -2508,6 +2522,7 @@ const ABILITY_BOOL_STAT_KEYS = [
   'resorts_remaining_initiative',
   'reveals_enemy_stats',
   'forces_return_to_start',
+  'return_to_start',
   'persists_on_summon',
   'duplicates_target',
   'places_on_nearest_open_hex',
@@ -3163,19 +3178,19 @@ function fillDesignedAbilities(
       }
     }
     if (row.name === 'Forced Retreat' || row.name === 'Retreat') {
-      const enemySingle =
+      const allSingle =
         targets.find(
           (entry) =>
-            entry.value.trim().toLowerCase().replaceAll(' ', '_') === 'enemy_single',
-        )?.id ?? 4
+            entry.value.trim().toLowerCase().replaceAll(' ', '_') === 'all_single',
+        )?.id ?? 7
       const debuffType =
         types.find((entry) => entry.value.trim().toLowerCase() === 'debuff')?.id ?? 3
       return {
         ...row,
-        target_id: row.target_id ?? enemySingle,
+        target_id: row.target_id ?? allSingle,
         ability_type_id: row.ability_type_id ?? debuffType,
         stats: {
-          forces_return_to_start: true,
+          return_to_start: true,
           ...(row.stats ?? {}),
         },
       }
@@ -4153,6 +4168,69 @@ function asAbilityCooldowns(rows: unknown): AbilityCooldownRow[] {
     .sort((a, b) => a.id - b.id)
 }
 
+function asConditions(rows: unknown): ConditionRow[] {
+  if (!Array.isArray(rows)) {
+    return []
+  }
+  return rows
+    .map((row) => {
+      const rec = row as Record<string, unknown>
+      const value =
+        typeof rec.value === 'string'
+          ? rec.value.trim()
+          : typeof rec.name === 'string'
+            ? rec.name.trim()
+            : ''
+      const isBuff =
+        rec.is_buff === true ||
+        rec.is_buff === 1 ||
+        String(rec.is_buff ?? '').trim() === '1'
+      const iconRaw = rec.icon
+      const icon =
+        iconRaw == null
+          ? null
+          : typeof iconRaw === 'string'
+            ? iconRaw.trim() || null
+            : null
+      return {
+        id: asInt(rec.id),
+        value,
+        ...(isBuff ? { is_buff: true } : {}),
+        ...(icon != null ? { icon } : { icon: null }),
+      }
+    })
+    .filter((row) => row.id > 0 && row.value.length > 0)
+    .sort((a, b) => a.id - b.id)
+}
+
+export function conditionIcon(
+  catalog: ReferenceCatalog | null | undefined,
+  conditionId: number,
+): string | null {
+  const row = catalog?.condition.find((entry) => entry.id === conditionId)
+  const icon = row?.icon
+  if (icon == null || !String(icon).trim()) {
+    return null
+  }
+  return String(icon).trim()
+}
+
+export function abilityStatsIcon(
+  catalog: ReferenceCatalog | null | undefined,
+  abilityId: number,
+): string | null {
+  const row = catalog?.ability.find((entry) => entry.id === abilityId)
+  const stats = row?.stats
+  if (!stats || typeof stats !== 'object') {
+    return null
+  }
+  const raw = stats.icon
+  if (typeof raw !== 'string' || !raw.trim()) {
+    return null
+  }
+  return raw.trim()
+}
+
 function asNamedValues(rows: unknown): { id: number; value: string }[] {
   if (!Array.isArray(rows)) {
     return []
@@ -4569,6 +4647,11 @@ function asUnitCombatAbilities(value: unknown): UnitCombatAbilities {
       rec?.debuff_duration ?? rec?.duration,
       DEFAULT_UNIT_ABILITIES.conditionDuration,
     ),
+    breaksOnDamage: rec?.breaks_on_damage === true,
+    breakChancePctStat: (() => {
+      const n = Number(rec?.break_chance_pct_stat)
+      return Number.isFinite(n) && n > 0 ? n : null
+    })(),
     autoSplitOnTurn: rec?.auto_split_on_turn === true,
     killOnOverflow: rec?.kill_on_overflow === true,
     chancePct:
@@ -4936,6 +5019,7 @@ export async function fetchCatalog(): Promise<ReferenceCatalog> {
       projectile_id?: unknown
       move_sec_per_hex?: unknown
       idle_fps?: unknown
+      idle_loop?: unknown
       sprite_scale_pct?: unknown
       charge_loop_frames?: unknown
       attack_strike_pct?: unknown
@@ -5056,6 +5140,7 @@ export async function fetchCatalog(): Promise<ReferenceCatalog> {
         projectileId != null && projectileId > 0 ? projectileId : null,
       move_sec_per_hex: moveSecPerHex,
       idle_fps: idleFps,
+      idle_loop: asBoolFlag(extra.idle_loop),
       sprite_scale_pct: spriteScalePct,
       charge_loop_frames: chargeLoopFrames,
       attack_strike_pct: attackStrikePct,
@@ -5139,7 +5224,7 @@ export async function fetchCatalog(): Promise<ReferenceCatalog> {
       (payload as { unit_tag?: unknown }).unit_tag,
     ),
     condition: (() => {
-      const rows = asNamedValues(
+      const rows = asConditions(
         (payload as { condition?: unknown }).condition,
       )
       // BR S7-4: Slow (id 12) — keep a local label if Rod's SQL hasn't landed yet.
@@ -5580,6 +5665,14 @@ export function conditionName(
   const row = catalog.condition.find((entry) => entry.id === conditionId)
   const label = row?.value?.trim() ?? ''
   return label.length > 0 ? label : `condition ${conditionId}`
+}
+
+export function conditionIsBuff(
+  catalog: ReferenceCatalog,
+  conditionId: number,
+): boolean {
+  const row = catalog.condition.find((entry) => entry.id === conditionId)
+  return row?.is_buff === true
 }
 
 export function shapeIsUntargeted(shape: AttackShapeKind): boolean {

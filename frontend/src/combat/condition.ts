@@ -12,7 +12,11 @@ import type { CombatBattle, CombatStack, CombatTile } from './battle'
 import { isHeroStack, stackMoveSpeed, stackDefense, stackResistance, scaleBySignedPct } from './battle'
 import { chanceRollLog, rollChancePct } from './combatLog'
 import { polymorphBreakChancePct } from './abilityStatMath'
-import { devLogPolymorphConditionGained } from './polymorphDevLog'
+import {
+  fctConditionLine,
+  fctResistedConditionLine,
+  type FctLine,
+} from './combatDisplayEvent'
 import {
   combatReachable,
   footprintSpecFor,
@@ -31,6 +35,8 @@ export const CONFUSE_CONDITION_ID = 3
 export const SILENCE_CONDITION_ID = 4
 export const BLIND_CONDITION_ID = 5
 export const TAUNT_CONDITION_ID = 6
+/** Self-taunt / Intimidate — bait on afflicted stack (catalog id 11 when seeded). */
+export const INTIMIDATE_CONDITION_ID = 11
 export const VANISH_CONDITION_ID = 9
 /** BR S7-4: Slow — Speed −33% while active (duration from source ability). */
 export const SLOW_CONDITION_ID = 12
@@ -43,7 +49,10 @@ export const BLIND_MISS_PCT = 50
 export const SLOW_SPEED_REDUCTION_PCT = 33
 
 export type ConditionExtra = {
+  /** Duration ticks down at the end of this stack's own turn (hero + unit inflicts). */
   roundTick?: boolean
+  /** Inflicted mid-activation: skip the first turn-end tick (count from next turn). */
+  skipNextTurnEndTick?: boolean
   /** Vanish from vanish_on_move_no_attack: cleared when this stack's turn begins. */
   untilOwnNextTurn?: boolean
   /** Decrement duration once per hit taken (Taunt), not per round. */
@@ -58,6 +67,8 @@ export type InflictSpec = {
   duration: number
   requiredTag?: number | null
   extra?: ConditionExtra
+  /** Target is currently activating — first turn-end tick is deferred. */
+  deferFirstTurnEndTick?: boolean
 }
 
 export function conditionRemaining(
@@ -303,13 +314,30 @@ export function tauntConditionId(catalog: ReferenceCatalog): number {
   return named?.id ?? TAUNT_CONDITION_ID
 }
 
-/** True while this stack is the active Taunt bait (condition on the taunter). */
+export function intimidateConditionId(catalog: ReferenceCatalog): number {
+  const named = catalog.condition.find(
+    (row) => row.value.trim().toLowerCase() === 'intimidate',
+  )
+  return named?.id ?? INTIMIDATE_CONDITION_ID
+}
+
+/** True while this stack is attack bait (Taunt or Intimidate on the stack). */
 export function isTaunting(
   stack: CombatStack,
   catalog?: ReferenceCatalog,
 ): boolean {
-  const id = catalog ? tauntConditionId(catalog) : TAUNT_CONDITION_ID
-  return conditionRemaining(stack, id) > 0
+  if (!catalog) {
+    return (
+      conditionRemaining(stack, TAUNT_CONDITION_ID) > 0 ||
+      conditionRemaining(stack, INTIMIDATE_CONDITION_ID) > 0
+    )
+  }
+  const tauntId = tauntConditionId(catalog)
+  const intimidateId = intimidateConditionId(catalog)
+  return (
+    (tauntId > 0 && conditionRemaining(stack, tauntId) > 0) ||
+    (intimidateId > 0 && conditionRemaining(stack, intimidateId) > 0)
+  )
 }
 
 /**
@@ -326,6 +354,23 @@ export function findTauntingStack(
     }
   }
   return null
+}
+
+/** True when Taunt/Intimidate bait forces this enemy target off-limits. */
+export function attackBlockedByTauntBait(
+  attacker: CombatStack,
+  target: CombatStack,
+  battle: CombatBattle,
+  catalog: ReferenceCatalog,
+): boolean {
+  if (target.side === attacker.side) {
+    return false
+  }
+  const bait = findTauntingStack(
+    battle.stacks.filter((row) => row.qty > 0 && row.side !== attacker.side),
+    catalog,
+  )
+  return bait != null && target.id !== bait.id
 }
 
 export function polymorphConditionId(catalog: ReferenceCatalog): number {
@@ -389,6 +434,7 @@ export function applyConsumedCondition(
 export function clearCondition(
   stack: CombatStack,
   conditionId: number,
+  _catalog?: ReferenceCatalog | null,
 ): CombatStack {
   const conditions = { ...(stack.conditions ?? {}) }
   delete conditions[conditionId]
@@ -444,7 +490,7 @@ export function clearNegativeConditions(
       continue
     }
     cleared.push(conditionName(catalog, id))
-    next = clearCondition(next, id)
+    next = clearCondition(next, id, catalog)
   }
   return { stack: next, cleared }
 }
@@ -452,10 +498,11 @@ export function clearNegativeConditions(
 export function consumeCondition(
   stack: CombatStack,
   conditionId: number,
+  catalog?: ReferenceCatalog | null,
 ): CombatStack {
   const left = conditionRemaining(stack, conditionId) - 1
   if (left <= 0) {
-    return clearCondition(stack, conditionId)
+    return clearCondition(stack, conditionId, catalog)
   }
   return {
     ...stack,
@@ -500,14 +547,29 @@ function canReceiveCondition(
   return true
 }
 
+function normalizeInflictConditionExtra(spec: InflictSpec): ConditionExtra {
+  const merged: ConditionExtra = { ...(spec.extra ?? {}) }
+  if (spec.deferFirstTurnEndTick) {
+    merged.skipNextTurnEndTick = true
+  }
+  if (merged.hitTick) {
+    merged.roundTick = undefined
+    return merged
+  }
+  if (!merged.untilOwnNextTurn && Math.max(1, spec.duration) > 0) {
+    merged.roundTick = true
+  }
+  return merged
+}
+
 export function tryInflictSpec(
   target: CombatStack,
   catalog: ReferenceCatalog,
   spec: InflictSpec,
   random: () => number = Math.random,
-): { stack: CombatStack; lines: string[] } {
+): { stack: CombatStack; lines: string[]; fctLines: FctLine[] } {
   if (spec.conditionId <= 0 || !canReceiveCondition(target, catalog, spec.requiredTag)) {
-    return { stack: target, lines: [] }
+    return { stack: target, lines: [], fctLines: [] }
   }
   const name = unitById(catalog, target.unitId)?.name ?? 'Unknown'
   const label = conditionName(catalog, spec.conditionId)
@@ -523,6 +585,7 @@ export function tryInflictSpec(
       lines: [
         `${target.qty} ${name} shrug off ${label} (Hyper Focus${left > 0 ? ` — ${left} left` : ''}).`,
       ],
+      fctLines: [],
     }
   }
   // Iron Will: round-based immunity to conditions (does not consume on block).
@@ -532,6 +595,7 @@ export function tryInflictSpec(
       lines: [
         `${target.qty} ${name} shrug off ${label} (Iron Will).`,
       ],
+      fctLines: [],
     }
   }
   if (spec.resistStat) {
@@ -542,6 +606,7 @@ export function tryInflictSpec(
         lines: [
           `${target.qty} ${name}: ${chance}% ${spec.resistStat} vs ${label} — resisted!`,
         ],
+        fctLines: [fctResistedConditionLine(catalog, spec.conditionId)],
       }
     }
   }
@@ -550,24 +615,43 @@ export function tryInflictSpec(
     ...target,
     conditions: { ...(target.conditions ?? {}), [spec.conditionId]: duration },
   }
-  if (spec.extra) {
-    next = {
-      ...next,
-      conditionExtra: {
-        ...(target.conditionExtra ?? {}),
-        [spec.conditionId]: spec.extra,
-      },
-    }
-  }
-  if (
-    spec.conditionId === POLYMORPH_CONDITION_ID ||
-    spec.conditionId === polymorphConditionId(catalog)
-  ) {
-    devLogPolymorphConditionGained(next, catalog)
+  next = {
+    ...next,
+    conditionExtra: {
+      ...(target.conditionExtra ?? {}),
+      [spec.conditionId]: normalizeInflictConditionExtra(spec),
+    },
   }
   return {
     stack: next,
     lines: [`${target.qty} ${name} are afflicted with ${label}.`],
+    fctLines: [fctConditionLine(catalog, spec.conditionId)],
+  }
+}
+
+/** Hero-spell parity for unit on-hit conditions (turn-end tick + optional break keys). */
+export function conditionExtraFromAttackAbilities(
+  abilities: ReturnType<typeof unitAttackShape>,
+): ConditionExtra {
+  const extra: ConditionExtra = { roundTick: true }
+  if (abilities.breaksOnDamage) {
+    extra.breaksOnDamage = true
+  }
+  if (abilities.breakChancePctStat != null) {
+    extra.breakChancePctStat = abilities.breakChancePctStat
+  }
+  return extra
+}
+
+function inflictSpecFromUnitAttack(
+  abilities: ReturnType<typeof unitAttackShape>,
+  conditionId: number,
+): InflictSpec {
+  return {
+    conditionId,
+    resistStat: abilities.resistStat,
+    duration: abilities.conditionDuration,
+    extra: conditionExtraFromAttackAbilities(abilities),
   }
 }
 
@@ -576,20 +660,27 @@ export function tryInflictCondition(
   target: CombatStack,
   catalog: ReferenceCatalog,
   random: () => number = Math.random,
-): { stack: CombatStack; lines: string[] } {
-  const spec = unitAttackShape(unitById(catalog, striker.unitId))
-  const conditionId = spec.inflictsCondition
+  battle?: CombatBattle,
+): { stack: CombatStack; lines: string[]; fctLines: FctLine[] } {
+  const abilities = unitAttackShape(unitById(catalog, striker.unitId))
+  const conditionId = abilities.inflictsCondition
   if (conditionId == null || conditionId <= 0) {
-    return { stack: target, lines: [] }
+    return { stack: target, lines: [], fctLines: [] }
+  }
+  const activeId = battle?.order[battle.activeIndex]
+  const inflictSpec: InflictSpec = {
+    ...inflictSpecFromUnitAttack(abilities, conditionId),
+    deferFirstTurnEndTick:
+      activeId != null && activeId.length > 0 && activeId === target.id,
   }
   // Weeping Angel / similar: chance_pct gates the condition when it is not an
   // Assassin-style extra-attack roll (extra_attack_on_attack_only).
   if (
-    !spec.extraAttackOnAttackOnly &&
-    spec.chancePct != null &&
-    spec.chancePct < 100
+    !abilities.extraAttackOnAttackOnly &&
+    abilities.chancePct != null &&
+    abilities.chancePct < 100
   ) {
-    const chance = spec.chancePct
+    const chance = abilities.chancePct
     const triggered = rollChancePct(chance, random)
     const label = conditionName(catalog, conditionId)
     const rollLine = chanceRollLog(
@@ -599,33 +690,16 @@ export function tryInflictCondition(
       { action: `to inflict ${label}` },
     )
     if (!triggered) {
-      return { stack: target, lines: [rollLine] }
+      return { stack: target, lines: [rollLine], fctLines: [] }
     }
-    const inflicted = tryInflictSpec(
-      target,
-      catalog,
-      {
-        conditionId,
-        resistStat: spec.resistStat,
-        duration: spec.conditionDuration,
-      },
-      random,
-    )
+    const inflicted = tryInflictSpec(target, catalog, inflictSpec, random)
     return {
       stack: inflicted.stack,
       lines: [rollLine, ...inflicted.lines],
+      fctLines: inflicted.fctLines,
     }
   }
-  return tryInflictSpec(
-    target,
-    catalog,
-    {
-      conditionId,
-      resistStat: spec.resistStat,
-      duration: spec.conditionDuration,
-    },
-    random,
-  )
+  return tryInflictSpec(target, catalog, inflictSpec, random)
 }
 
 export function applyBreaksOnDamage(
@@ -646,7 +720,7 @@ export function applyBreaksOnDamage(
     const name = unitById(catalog, next.unitId)?.name ?? 'Unknown'
     const label = conditionName(catalog, conditionId)
     lines.push(`${next.qty} ${name} break free of ${label}.`)
-    next = clearCondition(next, conditionId)
+    next = clearCondition(next, conditionId, catalog)
   }
   return { stack: next, lines }
 }
@@ -668,7 +742,7 @@ export function applyHitTickConditions(
       continue
     }
     const before = conditionRemaining(next, conditionId)
-    next = consumeCondition(next, conditionId)
+    next = consumeCondition(next, conditionId, catalog)
     if (before > 0 && conditionRemaining(next, conditionId) <= 0) {
       const name = unitById(catalog, next.unitId)?.name ?? 'Unknown'
       const label = conditionName(catalog, conditionId)
@@ -678,56 +752,113 @@ export function applyHitTickConditions(
   return { stack: next, lines }
 }
 
+/** Round-start hook retained for future global ticks; duration uses turn-end ticks. */
 export function tickRoundConditions(
   stacks: CombatStack[],
-  catalog: ReferenceCatalog,
-  random: () => number,
+  _catalog: ReferenceCatalog,
+  _random: () => number,
 ): { stacks: CombatStack[]; lines: string[] } {
+  return { stacks, lines: [] }
+}
+
+/** break_chance_pct_stat at the start of this stack's turn, before it acts. */
+export function tryConditionBreakRollsAtTurnStart(
+  stack: CombatStack,
+  catalog: ReferenceCatalog,
+  random: () => number = Math.random,
+): { stack: CombatStack; lines: string[] } {
   const lines: string[] = []
-  const next = stacks.map((stack) => {
-    let live = stack
-    for (const [rawId, spec] of Object.entries(stack.conditionExtra ?? {})) {
-      if (!spec?.roundTick) {
-        continue
-      }
-      const conditionId = Number(rawId)
-      if (!Number.isInteger(conditionId) || conditionRemaining(live, conditionId) <= 0) {
-        continue
-      }
-      const name = unitById(catalog, live.unitId)?.name ?? 'Unknown'
-      const label = conditionName(catalog, conditionId)
-      if (spec.breakChancePctStat != null) {
-        const chance =
-          polymorphBreakChancePct(liveResistance(live, catalog, 'resistance'), {
-            break_chance_pct_stat: spec.breakChancePctStat,
-          }) ?? 0
-        if (chance > 0) {
-          const triggered = Math.floor(random() * 100) < chance
-          lines.push(
-            chanceRollLog(`${live.qty} ${name}`, chance, triggered, {
-              action: `to break free of ${label}`,
-            }),
-          )
-          if (triggered) {
-            live = clearCondition(live, conditionId)
-            continue
-          }
-        }
-      }
-      const left = conditionRemaining(live, conditionId) - 1
-      if (left <= 0) {
-        lines.push(`${label} fades from ${live.qty} ${name}.`)
-        live = clearCondition(live, conditionId)
-      } else {
-        live = {
-          ...live,
-          conditions: { ...(live.conditions ?? {}), [conditionId]: left },
-        }
-      }
+  let live = stack
+  const name = unitById(catalog, live.unitId)?.name ?? 'Unknown'
+  for (const [rawId, spec] of Object.entries(stack.conditionExtra ?? {})) {
+    if (!spec?.roundTick || spec.breakChancePctStat == null) {
+      continue
     }
-    return live
-  })
-  return { stacks: next, lines }
+    const conditionId = Number(rawId)
+    if (!Number.isInteger(conditionId) || conditionRemaining(live, conditionId) <= 0) {
+      continue
+    }
+    const label = conditionName(catalog, conditionId)
+    const chance =
+      polymorphBreakChancePct(liveResistance(live, catalog, 'resistance'), {
+        break_chance_pct_stat: spec.breakChancePctStat,
+      }) ?? 0
+    if (chance <= 0) {
+      continue
+    }
+    const triggered = Math.floor(random() * 100) < chance
+    lines.push(
+      chanceRollLog(`${live.qty} ${name}`, chance, triggered, {
+        action: `to break free of ${label}`,
+      }),
+    )
+    if (triggered) {
+      live = clearCondition(live, conditionId, catalog)
+    }
+  }
+  return { stack: live, lines }
+}
+
+/** −1 duration charge at the end of this stack's own turn (acted or skipped). */
+export function tickTurnEndConditions(
+  stack: CombatStack,
+  catalog: ReferenceCatalog,
+): { stack: CombatStack; lines: string[] } {
+  const lines: string[] = []
+  let live = stack
+  const name = unitById(catalog, live.unitId)?.name ?? 'Unknown'
+  for (const [rawId, spec] of Object.entries(stack.conditionExtra ?? {})) {
+    if (!spec?.roundTick) {
+      continue
+    }
+    const conditionId = Number(rawId)
+    if (!Number.isInteger(conditionId) || conditionRemaining(live, conditionId) <= 0) {
+      continue
+    }
+    if (spec.skipNextTurnEndTick) {
+      const { skipNextTurnEndTick: _skip, ...rest } = spec
+      live = {
+        ...live,
+        conditionExtra: {
+          ...(live.conditionExtra ?? {}),
+          [conditionId]: rest,
+        },
+      }
+      continue
+    }
+    const label = conditionName(catalog, conditionId)
+    const before = conditionRemaining(live, conditionId)
+    live = consumeCondition(live, conditionId, catalog)
+    if (before > 0 && conditionRemaining(live, conditionId) <= 0) {
+      lines.push(`${label} fades from ${live.qty} ${name}.`)
+    }
+  }
+  return { stack: live, lines }
+}
+
+export function applyTurnStartConditionHooks(
+  battle: CombatBattle,
+  stackId: string,
+  catalog: ReferenceCatalog,
+  random: () => number = Math.random,
+): { battle: CombatBattle; lines: string[] } {
+  const stack = battle.stacks.find((row) => row.id === stackId)
+  if (!stack || stack.qty <= 0) {
+    return { battle, lines: [] }
+  }
+  const broke = tryConditionBreakRollsAtTurnStart(stack, catalog, random)
+  if (broke.lines.length === 0 && broke.stack === stack) {
+    return { battle, lines: [] }
+  }
+  return {
+    battle: {
+      ...battle,
+      stacks: battle.stacks.map((row) =>
+        row.id === stackId ? broke.stack : row,
+      ),
+    },
+    lines: broke.lines,
+  }
 }
 
 /** Random legal flee path, or empty if boxed in. Shooter-style pick-from-pool. */
@@ -816,67 +947,3 @@ export function pickNearestUnitAnySide(
   return candidates[i] ?? null
 }
 
-/**
- * Forced Retreat: path toward battle-start hex with no Speed budget.
- * If the exact start is unreachable, land as close as possible.
- */
-export function pickRetreatSteps(
-  stack: CombatStack,
-  battle: CombatBattle,
-  catalog: ReferenceCatalog,
-  tiles: CombatTile[],
-): Axial[] {
-  const start = stack.startHex
-  const unit = unitById(catalog, stack.unitId)
-  if (!start || !unit || unitIsStationary(unit) || isHeroStack(stack)) {
-    return []
-  }
-  if (stack.q === start.q && stack.r === start.r) {
-    return []
-  }
-  const kind = moveKindForUnit(unit, catalog)
-  const tombs = tombstoneOccupancyBodies(battle.tombstones, catalog)
-  const occupied = occupiedForMover(battle.stacks, catalog, stack.id, kind)
-  const landOccupied = landingOccupiedForMover(
-    battle.stacks,
-    catalog,
-    stack.id,
-    tombs,
-  )
-  // Ignore normal movement points — walk the full path this turn.
-  const REACH_BUDGET = 999
-  const reachable = combatReachable(
-    { q: stack.q, r: stack.r },
-    REACH_BUDGET,
-    tiles,
-    kind,
-    occupied,
-    footprintSpecFor(stack, catalog),
-    openBridgeMoatKeys(battle, catalog, tiles),
-    stopOnlyForMover(battle, catalog, tiles, kind),
-    landOccupied,
-  )
-  const startKey = hexKey(start.q, start.r)
-  const exact = reachable.get(startKey)
-  if (exact) {
-    return exact
-  }
-  let bestSteps: Axial[] = []
-  let bestDist = Infinity
-  let bestLen = Infinity
-  for (const [key, steps] of reachable) {
-    const comma = key.indexOf(',')
-    const q = Number(key.slice(0, comma))
-    const r = Number(key.slice(comma + 1))
-    if (!Number.isFinite(q) || !Number.isFinite(r)) {
-      continue
-    }
-    const dist = hexDistance({ q, r }, start)
-    if (dist < bestDist || (dist === bestDist && steps.length < bestLen)) {
-      bestDist = dist
-      bestLen = steps.length
-      bestSteps = steps
-    }
-  }
-  return bestSteps
-}

@@ -21,6 +21,15 @@ export class CombatVanishPaintController {
     this.lastTarget.clear()
   }
 
+  /** BR S13-93 temporary. */
+  leakMapSizes(): { factor: number; transition: number; lastTarget: number } {
+    return {
+      factor: this.factor.size,
+      transition: this.transition.size,
+      lastTarget: this.lastTarget.size,
+    }
+  }
+
   /** Snap every stack to its resolved vanish opacity (battle view rebuild). */
   snapAllStacks(
     stacks: CombatStack[],

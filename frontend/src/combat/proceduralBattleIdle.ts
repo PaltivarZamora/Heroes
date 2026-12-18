@@ -33,7 +33,7 @@ export function battleProceduralIdleStand(
   return null
 }
 
-function hashStackId(stackId: string): number {
+export function hashStackId(stackId: string): number {
   let h = 2166136261
   for (let i = 0; i < stackId.length; i += 1) {
     h ^= stackId.charCodeAt(i)

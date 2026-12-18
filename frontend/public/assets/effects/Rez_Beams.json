@@ -1,0 +1,921 @@
+{
+ "frames": {
+  "Rez_Beams_000": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_001": {
+   "frame": {
+    "x": 701,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_002": {
+   "frame": {
+    "x": 1402,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_003": {
+   "frame": {
+    "x": 2103,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_004": {
+   "frame": {
+    "x": 2804,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_005": {
+   "frame": {
+    "x": 3505,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_006": {
+   "frame": {
+    "x": 0,
+    "y": 380,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_007": {
+   "frame": {
+    "x": 701,
+    "y": 380,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_008": {
+   "frame": {
+    "x": 1402,
+    "y": 380,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_009": {
+   "frame": {
+    "x": 2103,
+    "y": 380,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_010": {
+   "frame": {
+    "x": 2804,
+    "y": 380,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_011": {
+   "frame": {
+    "x": 3505,
+    "y": 380,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_012": {
+   "frame": {
+    "x": 0,
+    "y": 760,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_013": {
+   "frame": {
+    "x": 701,
+    "y": 760,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_014": {
+   "frame": {
+    "x": 1402,
+    "y": 760,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_015": {
+   "frame": {
+    "x": 2103,
+    "y": 760,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_016": {
+   "frame": {
+    "x": 2804,
+    "y": 760,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_017": {
+   "frame": {
+    "x": 3505,
+    "y": 760,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_018": {
+   "frame": {
+    "x": 0,
+    "y": 1140,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_019": {
+   "frame": {
+    "x": 701,
+    "y": 1140,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_020": {
+   "frame": {
+    "x": 1402,
+    "y": 1140,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_021": {
+   "frame": {
+    "x": 2103,
+    "y": 1140,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_022": {
+   "frame": {
+    "x": 2804,
+    "y": 1140,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_023": {
+   "frame": {
+    "x": 3505,
+    "y": 1140,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_024": {
+   "frame": {
+    "x": 0,
+    "y": 1520,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_025": {
+   "frame": {
+    "x": 701,
+    "y": 1520,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_026": {
+   "frame": {
+    "x": 1402,
+    "y": 1520,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_027": {
+   "frame": {
+    "x": 2103,
+    "y": 1520,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_028": {
+   "frame": {
+    "x": 2804,
+    "y": 1520,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_029": {
+   "frame": {
+    "x": 3505,
+    "y": 1520,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_030": {
+   "frame": {
+    "x": 0,
+    "y": 1900,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_031": {
+   "frame": {
+    "x": 701,
+    "y": 1900,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_032": {
+   "frame": {
+    "x": 1402,
+    "y": 1900,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_033": {
+   "frame": {
+    "x": 2103,
+    "y": 1900,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_034": {
+   "frame": {
+    "x": 2804,
+    "y": 1900,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  },
+  "Rez_Beams_035": {
+   "frame": {
+    "x": 3505,
+    "y": 1900,
+    "w": 701,
+    "h": 380
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 701,
+    "h": 380
+   },
+   "sourceSize": {
+    "w": 701,
+    "h": 380
+   },
+   "duration": 50,
+   "anchor": {
+    "x": 0.526,
+    "y": 0.784
+   }
+  }
+ },
+ "meta": {
+  "app": "Heroes cover",
+  "image": "Rez_Beams.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 4206,
+   "h": 2280
+  },
+  "scale": "1",
+  "fps": 20,
+  "cover": {
+   "x": 0.307,
+   "y": 0.047,
+   "w": 0.448,
+   "h": 0.724
+  }
+ }
+}

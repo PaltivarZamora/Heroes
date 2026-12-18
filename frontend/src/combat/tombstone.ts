@@ -206,6 +206,40 @@ export function removeTombstone(
   }
 }
 
+export type TombToLivingResult = {
+  battle: CombatBattle
+  stack: CombatStack
+  revivedQty: number
+}
+
+/**
+ * Single entry: tomb removed, living stack placed (any revive-from-tomb path).
+ * Display cover/FCT is handled separately via `tombReviveDisplayBundle`.
+ */
+export function applyTombToLivingStack(
+  battle: CombatBattle,
+  tomb: CombatTombstone,
+  catalog: ReferenceCatalog,
+  qty: number,
+  anchor?: { q: number; r: number },
+): TombToLivingResult {
+  const raised = stackFromTombstone(tomb, catalog, qty)
+  if (anchor) {
+    raised.q = anchor.q
+    raised.r = anchor.r
+  }
+  const next = removeTombstone(battle, tomb.id)
+  const stacks = [
+    ...next.stacks.filter((row) => row.id !== raised.id),
+    raised,
+  ]
+  return {
+    battle: { ...next, stacks },
+    stack: raised,
+    revivedQty: raised.qty,
+  }
+}
+
 /** Rebuild a living stack from a tombstone at the revive qty. */
 export function stackFromTombstone(
   tomb: CombatTombstone,

@@ -21,6 +21,9 @@ import {
   layerValueForTarget,
   syncPermanentLayersBuff,
 } from './combatStatLayer'
+import { fctStatDeltaLine, type FctLine } from './combatDisplayEvent'
+import { stackDisplayBundle } from './combatDisplayBuilders'
+import type { HitDisplayBundle } from './combatDisplayEvent'
 import { targetLabel } from './statShredLabels'
 
 function stackName(catalog: ReferenceCatalog, unitId: number): string {
@@ -81,6 +84,22 @@ type BuffApplyResult = {
   stack: CombatStack
   lines: string[]
   delta: number
+  fctLines: FctLine[]
+}
+
+function buffFctLine(
+  catalog: ReferenceCatalog,
+  targetStat: UnitStatShredConfig['targetStat'],
+  before: number,
+  after: number,
+): FctLine | null {
+  const key =
+    targetStat === 'max_hp'
+      ? 'maxHp'
+      : targetStat === 'phys_dmg' || targetStat === 'magic_dmg'
+        ? targetStat
+        : targetStat
+  return fctStatDeltaLine(catalog, key, before, after)
 }
 
 function applyBuffToStack(
@@ -99,14 +118,14 @@ function applyBuffToStack(
 
   if (config.targetStat === 'phys_dmg' || config.targetStat === 'magic_dmg') {
     if (!unit) {
-      return { stack, lines: [], delta: 0 }
+      return { stack, lines: [], delta: 0, fctLines: [] }
     }
     const magic = isMagicDmgType(unit.dmg_type)
     if (
       (config.targetStat === 'phys_dmg' && magic) ||
       (config.targetStat === 'magic_dmg' && !magic)
     ) {
-      return { stack, lines: [], delta: 0 }
+      return { stack, lines: [], delta: 0, fctLines: [] }
     }
     const beforeMin = layerFieldValue(stack, catalog, 'minDmg')
     const beforeMax = layerFieldValue(stack, catalog, 'maxDmg')
@@ -118,8 +137,11 @@ function applyBuffToStack(
     })
     const delta = afterMin - beforeMin
     if (delta <= 0 && afterMax <= beforeMax) {
-      return { stack, lines: [], delta: 0 }
+      return { stack, lines: [], delta: 0, fctLines: [] }
     }
+    const fct =
+      buffFctLine(catalog, config.targetStat, beforeMin, afterMin) ??
+      buffFctLine(catalog, config.targetStat, beforeMax, afterMax)
     return {
       stack: next,
       lines: quiet
@@ -134,6 +156,7 @@ function applyBuffToStack(
             ),
           ],
       delta: Math.max(delta, afterMax - beforeMax),
+      fctLines: fct ? [fct] : [],
     }
   }
 
@@ -147,8 +170,11 @@ function applyBuffToStack(
     })
     const delta = Math.max(afterPct - before.pct, afterAmt - before.amt)
     if (delta <= 0) {
-      return { stack, lines: [], delta: 0 }
+      return { stack, lines: [], delta: 0, fctLines: [] }
     }
+    const fct =
+      buffFctLine(catalog, config.targetStat, before.pct, afterPct) ??
+      buffFctLine(catalog, config.targetStat, before.amt, afterAmt)
     return {
       stack: next,
       lines: quiet
@@ -163,18 +189,19 @@ function applyBuffToStack(
             ),
           ],
       delta,
+      fctLines: fct ? [fct] : [],
     }
   }
 
   if (config.targetStat === 'max_hp') {
     if (!unit) {
-      return { stack, lines: [], delta: 0 }
+      return { stack, lines: [], delta: 0, fctLines: [] }
     }
     const before = layerFieldValue(stack, catalog, 'maxHp')
     const after = layerAfterBuff(before, buffPct, 1, minGain)
     const delta = after - before
     if (delta <= 0) {
-      return { stack, lines: [], delta: 0 }
+      return { stack, lines: [], delta: 0, fctLines: [] }
     }
     let next = syncPermanentLayersBuff(stack, { maxHp: after })
     next = {
@@ -184,6 +211,7 @@ function applyBuffToStack(
         next.topHealth + delta,
       ),
     }
+    const fct = buffFctLine(catalog, config.targetStat, before, after)
     return {
       stack: next,
       lines: quiet
@@ -198,6 +226,7 @@ function applyBuffToStack(
             ),
           ],
       delta,
+      fctLines: fct ? [fct] : [],
     }
   }
 
@@ -208,7 +237,7 @@ function applyBuffToStack(
     hero,
   )
   if (before == null) {
-    return { stack, lines: [], delta: 0 }
+    return { stack, lines: [], delta: 0, fctLines: [] }
   }
   const floor =
     config.targetStat === 'speed'
@@ -219,7 +248,7 @@ function applyBuffToStack(
   const after = layerAfterBuff(before, buffPct, floor, minGain)
   const delta = after - before
   if (delta <= 0) {
-    return { stack, lines: [], delta: 0 }
+    return { stack, lines: [], delta: 0, fctLines: [] }
   }
   const patch: Partial<CombatStack['statBuff']> = {}
   if (config.targetStat === 'speed') {
@@ -230,6 +259,7 @@ function applyBuffToStack(
     patch.resistance = after
   }
   const next = syncPermanentLayersBuff(stack, patch)
+  const fct = buffFctLine(catalog, config.targetStat, before, after)
   return {
     stack: next,
     lines: quiet
@@ -244,6 +274,7 @@ function applyBuffToStack(
           ),
         ],
     delta,
+    fctLines: fct ? [fct] : [],
   }
 }
 
@@ -277,10 +308,10 @@ export function tryApplySelfBuffFromHit(
   attacker: CombatStack,
   config: UnitStatShredConfig,
   attackerHero: Hero | null | undefined,
-): { stack: CombatStack; lines: string[] } {
+): { stack: CombatStack; lines: string[]; fctLines: FctLine[] } {
   const buffPct = buffPctFromConfig(catalog, attackerHero, config)
   if (buffPct <= 0) {
-    return { stack: attacker, lines: [] }
+    return { stack: attacker, lines: [], fctLines: [] }
   }
   const applied = applyBuffToStack(
     catalog,
@@ -290,7 +321,11 @@ export function tryApplySelfBuffFromHit(
     attackerHero,
     {},
   )
-  return { stack: applied.stack, lines: applied.lines }
+  return {
+    stack: applied.stack,
+    lines: applied.lines,
+    fctLines: applied.fctLines,
+  }
 }
 
 function pickRandomAlly(
@@ -315,18 +350,23 @@ function tryApplyAdjacentAlliesBuff(
   config: UnitAllyBuffConfig,
   attackerHero: Hero | null | undefined,
   heroForStack: (stack: CombatStack) => Hero | null | undefined,
-): { stacks: CombatStack[]; lines: string[] } {
+): {
+  stacks: CombatStack[]
+  lines: string[]
+  displayBundles: HitDisplayBundle[]
+} {
   const buffPct = buffPctFromConfig(catalog, attackerHero, config)
   if (buffPct <= 0) {
-    return { stacks, lines: [] }
+    return { stacks, lines: [], displayBundles: [] }
   }
   const allies = adjacentFriendlyStacks(attacker, stacks, catalog)
   if (allies.length === 0) {
-    return { stacks, lines: [] }
+    return { stacks, lines: [], displayBundles: [] }
   }
   let nextStacks = stacks
   let inspireDelta = 0
   let any = false
+  const displayBundles: HitDisplayBundle[] = []
   for (const ally of allies) {
     const live = nextStacks.find((row) => row.id === ally.id) ?? ally
     const blessed = applyBuffToStack(
@@ -342,13 +382,16 @@ function tryApplyAdjacentAlliesBuff(
       if (inspireDelta === 0) {
         inspireDelta = blessed.delta
       }
+      if (blessed.fctLines.length > 0) {
+        displayBundles.push(stackDisplayBundle(blessed.stack, blessed.fctLines))
+      }
       nextStacks = nextStacks.map((row) =>
         row.id === ally.id ? blessed.stack : row,
       )
     }
   }
   if (!any) {
-    return { stacks, lines: [] }
+    return { stacks, lines: [], displayBundles: [] }
   }
   const atkName = stackName(catalog, attacker.unitId)
   const label = inspireStatLabel(catalog, config.targetStat)
@@ -357,6 +400,7 @@ function tryApplyAdjacentAlliesBuff(
     lines: [
       `${atkName} inspires adjacent allies: ${label} +${inspireDelta}`,
     ],
+    displayBundles,
   }
 }
 
@@ -368,7 +412,11 @@ export function tryApplyAllyBuffFromHit(
   attackerHero: Hero | null | undefined,
   heroForStack: (stack: CombatStack) => Hero | null | undefined,
   random: () => number,
-): { stacks: CombatStack[]; lines: string[] } {
+): {
+  stacks: CombatStack[]
+  lines: string[]
+  displayBundles: HitDisplayBundle[]
+} {
   if (config.target === 'adjacent_allies') {
     return tryApplyAdjacentAlliesBuff(
       catalog,
@@ -381,11 +429,11 @@ export function tryApplyAllyBuffFromHit(
   }
   const ally = pickRandomAlly(stacks, attacker, random)
   if (!ally) {
-    return { stacks, lines: [] }
+    return { stacks, lines: [], displayBundles: [] }
   }
   const buffPct = buffPctFromConfig(catalog, attackerHero, config)
   if (buffPct <= 0) {
-    return { stacks, lines: [] }
+    return { stacks, lines: [], displayBundles: [] }
   }
   const blesserName = stackName(catalog, attacker.unitId)
   const blessed = applyBuffToStack(
@@ -400,10 +448,15 @@ export function tryApplyAllyBuffFromHit(
     },
   )
   if (blessed.lines.length === 0) {
-    return { stacks, lines: [] }
+    return { stacks, lines: [], displayBundles: [] }
   }
+  const displayBundles: HitDisplayBundle[] =
+    blessed.fctLines.length > 0
+      ? [stackDisplayBundle(blessed.stack, blessed.fctLines)]
+      : []
   return {
     stacks: stacks.map((row) => (row.id === ally.id ? blessed.stack : row)),
     lines: blessed.lines,
+    displayBundles,
   }
 }

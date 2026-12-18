@@ -23,6 +23,7 @@ import {
   isSiegeEngineWallTarget,
   isUntargetableStack,
 } from './siege'
+import { attackBlockedByTauntBait } from './condition'
 import { isVanished } from './condition'
 
 function stackName(catalog: ReferenceCatalog, unitId: number): string {
@@ -159,11 +160,16 @@ export function pullLandingPreviewKeys(
 export function isValidPullAttackTarget(
   attacker: CombatStack,
   target: CombatStack,
+  battle: CombatBattle,
   catalog: ReferenceCatalog,
   tiles: CombatTile[],
-  stacks: CombatStack[],
 ): boolean {
   if (attacker.id === target.id || attacker.side === target.side) {
+    return false
+  }
+  if (
+    attackBlockedByTauntBait(attacker, target, battle, catalog)
+  ) {
     return false
   }
   if (!canBePullTarget(target, catalog)) {
@@ -176,7 +182,7 @@ export function isValidPullAttackTarget(
     attacker,
     { q: target.q, r: target.r },
     tiles,
-    stacks,
+    battle.stacks,
     catalog,
   )
 }

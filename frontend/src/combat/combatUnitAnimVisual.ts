@@ -7,6 +7,10 @@ import type { FootprintCode } from './footprint'
 import { stackArtBox, stackArtBoxFoot } from './combatStackArtBox'
 import type { BattleUnitAnimKind, BattleUnitSheetSet } from './battleUnitSheet'
 import { frameAtProgress } from './battleUnitSheet'
+import {
+  frameAtOwnIdleSheet,
+  type OwnIdleSheetPlayback,
+} from './battleIdleSheetPlayback'
 import { chargeAttackFrameIndex } from './chargeAttackPlayback'
 import type { ProceduralHitMotion } from './proceduralBattleHit'
 import type { DieFallbackFxSchedule } from './battleDieFallbackEffect'
@@ -67,6 +71,8 @@ export type StackBattleVisual = {
   corpseBody?: boolean
   /** charge_line: wind-up / loop / recover Attack frame phases (display only). */
   chargeAttack?: import('./chargeAttackPlayback').ChargeAttackVisual
+  /** BR G22-3 cover-and-swap (display-only art transition). */
+  coverSwap?: import('./battleCoverSwap').CoverSwapRuntime
   /** Blink movement (G14-27): display-only alpha fade between hexes. */
   blinkFade?: {
     phase: 'out' | 'hidden' | 'in'
@@ -349,6 +355,7 @@ export function pickVisualFrame(
   settings: BattleAnimSettings,
   now = performance.now(),
   idleFps = settings.idleFps,
+  ownIdlePlayback?: OwnIdleSheetPlayback | null,
 ): { frame: ReturnType<typeof frameAtProgress>; sheetKind: BattleUnitAnimKind } | null {
   const kind: BattleUnitAnimKind =
     visual.kind === 'idle' ? 'Idle' : (visual.kind as BattleUnitAnimKind)
@@ -403,13 +410,22 @@ export function pickVisualFrame(
   }
   if (visual.slide && visual.kind === 'idle') {
     const idleSheet = set.sheets.Idle ?? sheet
-    const frame = frameAtProgress(
-      idleSheet,
-      0,
-      idleFps,
-      visual.startedMs,
-      visual.frameOffset,
-    )
+    const frame = ownIdlePlayback
+      ? frameAtOwnIdleSheet(
+          idleSheet,
+          idleFps,
+          visual.startedMs,
+          now,
+          visual.frameOffset,
+          { ...ownIdlePlayback, allowPause: false },
+        )
+      : frameAtProgress(
+          idleSheet,
+          0,
+          idleFps,
+          visual.startedMs,
+          visual.frameOffset,
+        )
     return { frame, sheetKind: 'Idle' }
   }
   let progress = 0
@@ -445,13 +461,26 @@ export function pickVisualFrame(
   }
   const sheetFps =
     kind === 'Idle' ? idleFps : battleUnitSheetFps(settings, kind)
-  let frame = frameAtProgress(
-    sheet,
-    progress,
-    sheetFps,
-    visual.startedMs,
-    visual.frameOffset,
-  )
+  let frame =
+    kind === 'Idle' &&
+    visual.kind === 'idle' &&
+    battleUnitHasIdleSheet(set) &&
+    ownIdlePlayback
+      ? frameAtOwnIdleSheet(
+          sheet,
+          idleFps,
+          visual.startedMs,
+          now,
+          visual.frameOffset,
+          ownIdlePlayback,
+        )
+      : frameAtProgress(
+          sheet,
+          progress,
+          sheetFps,
+          visual.startedMs,
+          visual.frameOffset,
+        )
   if (kind === 'Die' && visual.dieHoldFrame && !sheet.loop && progress >= 1) {
     const loopFrames = sheet.frames
     if (loopFrames.length > 0) {

@@ -85,6 +85,15 @@ import {
   type ChargeLoopFrames,
 } from './chargeAttackPlayback'
 import type { DieFallbackEffectSheet } from './battleDieFallbackEffect'
+import {
+  coverEffectDurationMs,
+  loadCoverEffect,
+} from './battleCoverSwap'
+import {
+  coverRezPhoenixConfig,
+  selfRezCorpseSec,
+} from './battleCoverSwapConfig'
+import type { CoverEffectSheet } from './battleCoverSwap'
 import type { ReferenceCatalog } from '../town/catalog'
 import { unitAttackShape, unitById } from '../town/catalog'
 import { closestHexOnTargetFootprint } from './actionOrigin'
@@ -115,6 +124,8 @@ export type AttackExchange = {
   chargeWaypoints?: import('../hex/hero').Axial[]
   chargeHitStackIds?: string[]
   chargeHitPauseLegs?: number[]
+  hitBundles?: Record<string, import('./combatDisplayEvent').HitDisplayBundle>
+  strikeMomentExtras?: import('./combatDisplayEvent').HitDisplayBundle[]
 }
 
 type HexAnchor = { q: number; r: number; x: number; y: number }
@@ -205,6 +216,12 @@ export function buildAttackExchanges(
         : undefined,
       chargeHitPauseLegs: phase.chargeHitPauseLegs
         ? [...phase.chargeHitPauseLegs]
+        : undefined,
+      hitBundles: phase.hitBundles
+        ? { ...phase.hitBundles }
+        : undefined,
+      strikeMomentExtras: phase.strikeMomentExtras
+        ? [...phase.strikeMomentExtras]
         : undefined,
     })
     prev = phase.strikeStacks
@@ -540,7 +557,12 @@ export async function runAttackBeatPresentation(opts: {
   catalog: ReferenceCatalog
   settings: BattleAnimSettings
   sheets: Map<number, BattleUnitSheetSet | null>
+  polymorphBattleSheet?: BattleUnitSheetSet | null
   dieFallbackEffects: Map<string, DieFallbackEffectSheet | null>
+  coverEffects: Map<string, CoverEffectSheet | null>
+  stackVisualsRef?: import('react').RefObject<
+    Record<string, import('./combatUnitAnimVisual').StackBattleVisual>
+  >
   anchors: HexAnchor[]
   hexPx: number
   hitColor: HitFlashColor
@@ -557,6 +579,20 @@ export async function runAttackBeatPresentation(opts: {
   /** Resolved zones to paint on first offensive strike (display only). */
   offensiveStrikeGroundEffects?: CombatGroundEffect[] | null
   retreatAfterAttack?: RetreatAfterAttackPresentation | null
+  onHitDisplay?: (
+    bundle: import('./combatDisplayEvent').HitDisplayBundle,
+    afterStacks?: CombatStack[],
+  ) => void | Promise<void>
+  onStrikeMomentExtras?: (
+    bundles: import('./combatDisplayEvent').HitDisplayBundle[],
+  ) => void | Promise<void>
+  selfRezDisplayStackIds?: string[]
+  livingStacks?: CombatStack[]
+  onPhoenixFctAtSwap?: (stack: CombatStack) => void
+  onPresentCover?: (
+    stacks: CombatStack[],
+    bundles: import('./combatDisplayEvent').HitDisplayBundle[],
+  ) => void | Promise<void>
 }): Promise<void> {
   let display = opts.display
   const beatListStartedMs = performance.now()
@@ -564,6 +600,24 @@ export async function runAttackBeatPresentation(opts: {
   const pushDisplay = (next: CombatBattle) => {
     display = next
     opts.onDisplayChange(next)
+  }
+  const targetBeatCoverOpts = {
+    selfRezDisplayStackIds: opts.selfRezDisplayStackIds,
+    livingStacks: opts.livingStacks,
+    onPhoenixFctAtSwap: opts.onPhoenixFctAtSwap,
+    onPresentCover: opts.onPresentCover,
+    onRestoreLivingStack: (stack: CombatStack) => {
+      pushDisplay({
+        ...display,
+        stacks: [
+          ...display.stacks.filter((row) => row.id !== stack.id),
+          { ...stack },
+        ],
+        tombstones: (display.tombstones ?? []).filter(
+          (row) => row.id !== stack.id,
+        ),
+      })
+    },
   }
 
   const waitClip = async (ms: number) => {
@@ -900,6 +954,10 @@ export async function runAttackBeatPresentation(opts: {
               footOffsetPct: opts.settings.footOffsetPct,
               row: flightRow,
               settings: opts.settings,
+              unitSheets: opts.sheets,
+              polymorphBattleSheet: opts.polymorphBattleSheet,
+              stackVisuals: opts.stackVisualsRef?.current,
+              paintNowMs: performance.now(),
             })
           : null
       const toFp = targetFootPx(
@@ -1142,6 +1200,11 @@ export async function runAttackBeatPresentation(opts: {
         anchors: opts.anchors,
         hexPx: opts.hexPx,
         footOffsetPct: opts.settings.footOffsetPct,
+        settings: opts.settings,
+        unitSheets: opts.sheets,
+        polymorphBattleSheet: opts.polymorphBattleSheet,
+        stackVisual: opts.stackVisualsRef?.current?.[striker.id],
+        paintNowMs: performance.now(),
         projectileRow: effectiveRow,
       })
       const box = shapeVisualBoxPx(
@@ -1230,11 +1293,24 @@ export async function runAttackBeatPresentation(opts: {
     }
 
     let displayPushed = false
-    const pushStrikeDisplayOnce = () => {
+    let strikeExtrasEmitted = false
+    const emitStrikeMomentExtras = async () => {
+      if (
+        strikeExtrasEmitted ||
+        !exchange.strikeMomentExtras ||
+        exchange.strikeMomentExtras.length === 0
+      ) {
+        return
+      }
+      strikeExtrasEmitted = true
+      await opts.onStrikeMomentExtras?.(exchange.strikeMomentExtras)
+    }
+    const pushStrikeDisplayOnce = async () => {
       if (displayPushed) {
         return
       }
       displayPushed = true
+      await emitStrikeMomentExtras()
       let nextDisplay = applyStrikeToDisplay(
         display,
         exchange.strikeStacks,
@@ -1351,7 +1427,16 @@ export async function runAttackBeatPresentation(opts: {
       } else if (args.chainHop) {
         pushChainHopStrikeDisplay(args.targetId)
       } else {
-        pushStrikeDisplayOnce()
+        await pushStrikeDisplayOnce()
+      }
+      const hitBundle =
+        args.extraShot?.hitBundle ??
+        exchange.hitBundles?.[args.targetId]
+      if (hitBundle) {
+        if (args.chainHop || args.extraShot) {
+          await emitStrikeMomentExtras()
+        }
+        await opts.onHitDisplay?.(hitBundle, strikeStacksForHit)
       }
       await runTargetBeat({
         stackId: args.targetId,
@@ -1362,6 +1447,7 @@ export async function runAttackBeatPresentation(opts: {
         settings: opts.settings,
         sheets: opts.sheets,
         dieFallbackEffects: opts.dieFallbackEffects,
+        coverEffects: opts.coverEffects,
         setStackVisuals: opts.setStackVisuals,
         beatMs,
         onDieStart: (tomb) => {
@@ -1373,6 +1459,10 @@ export async function runAttackBeatPresentation(opts: {
         attackerFootY: attackerFoot.y,
         targetFoot: tFoot,
         hitOrigin: { x: attackerFoot.x, y: attackerFoot.y },
+        afterTarget:
+          exchange.strikeStacks.find((row) => row.id === args.targetId) ??
+          null,
+        ...targetBeatCoverOpts,
       })
       if (args.extraShot && wiped) {
         opts.onWipeAnimated?.(args.targetId)
@@ -1752,7 +1842,7 @@ export async function runAttackBeatPresentation(opts: {
             isCancelled: opts.isCancelled,
           })
         }
-        pushStrikeDisplayOnce()
+        await pushStrikeDisplayOnce()
         for (const targetId of exchange.targetIds) {
           const before = stackRow(exchange.beforeStacks, targetId)
           const wiped = isWipedTarget(
@@ -1779,6 +1869,7 @@ export async function runAttackBeatPresentation(opts: {
             settings: opts.settings,
             sheets: opts.sheets,
             dieFallbackEffects: opts.dieFallbackEffects,
+            coverEffects: opts.coverEffects,
             setStackVisuals: opts.setStackVisuals,
             beatMs,
             onDieStart: (tomb) => {
@@ -1790,6 +1881,10 @@ export async function runAttackBeatPresentation(opts: {
             attackerFootY: attackerFoot.y,
             targetFoot: tFoot,
             hitOrigin: { x: attackerFoot.x, y: attackerFoot.y },
+            afterTarget:
+              exchange.strikeStacks.find((row) => row.id === targetId) ??
+              null,
+            ...targetBeatCoverOpts,
           })
         }
       })()
@@ -1904,7 +1999,7 @@ export async function runAttackBeatPresentation(opts: {
       !legacyPerTargetRanged &&
       !catalogPerTargetFlight
     if (immediateMeleeDisplay) {
-      pushStrikeDisplayOnce()
+      await pushStrikeDisplayOnce()
     }
 
     const strikerClipWait = (async () => {
@@ -1963,6 +2058,7 @@ export async function runAttackBeatPresentation(opts: {
         settings: opts.settings,
         sheets: opts.sheets,
         dieFallbackEffects: opts.dieFallbackEffects,
+        coverEffects: opts.coverEffects,
         setStackVisuals: opts.setStackVisuals,
         beatMs,
         onDieStart: (tombstone) => {
@@ -1974,6 +2070,9 @@ export async function runAttackBeatPresentation(opts: {
         attackerFootY: attackerFoot.y,
         targetFoot: tFoot,
         hitOrigin: { x: attackerFoot.x, y: attackerFoot.y },
+        afterTarget:
+          exchange.strikeStacks.find((row) => row.id === tomb.id) ?? null,
+        ...targetBeatCoverOpts,
       })
       opts.onWipeAnimated?.(tomb.id)
     }
@@ -2003,7 +2102,8 @@ export async function runAttackBeatPresentation(opts: {
   opts.setStackVisuals((prev) => {
     const next = { ...prev }
     for (const stack of idleStacks) {
-      next[stack.id] = idleVisual(stack, opts.sheets, opts.catalog)
+      const idle = idleVisual(stack, opts.sheets, opts.catalog)
+      next[stack.id] = idle
     }
     for (const tomb of display.tombstones ?? []) {
       const vis = next[tomb.id]
@@ -2016,6 +2116,21 @@ export async function runAttackBeatPresentation(opts: {
   opts.setProjectiles([])
   opts.setImpacts([])
   opts.setShapeVisuals([])
+}
+
+async function sleepUntil(
+  targetMs: number,
+  isCancelled?: () => boolean,
+): Promise<void> {
+  while (performance.now() < targetMs) {
+    if (isCancelled?.()) {
+      return
+    }
+    await sleepMs(
+      Math.max(0, Math.min(32, targetMs - performance.now())),
+      isCancelled,
+    )
+  }
 }
 
 async function runTargetBeat(
@@ -2041,6 +2156,7 @@ async function runTargetBeatBody(opts: {
   settings: BattleAnimSettings
   sheets: Map<number, BattleUnitSheetSet | null>
   dieFallbackEffects: Map<string, DieFallbackEffectSheet | null>
+  coverEffects: Map<string, CoverEffectSheet | null>
   setStackVisuals: Dispatch<SetStateAction<Record<string, StackBattleVisual>>>
   beatMs: () => number
   onDieStart: (tomb: CombatTombstone | null) => void
@@ -2050,6 +2166,15 @@ async function runTargetBeatBody(opts: {
   attackerFootY: number
   targetFoot: { x: number; y: number }
   hitOrigin: { x: number; y: number }
+  selfRezDisplayStackIds?: string[]
+  livingStacks?: CombatStack[]
+  onRestoreLivingStack?: (stack: CombatStack) => void
+  afterTarget: CombatStack | null
+  onPhoenixFctAtSwap?: (stack: CombatStack) => void
+  onPresentCover?: (
+    stacks: CombatStack[],
+    bundles: import('./combatDisplayEvent').HitDisplayBundle[],
+  ) => void | Promise<void>
 }): Promise<void> {
   const unitId =
     opts.before?.unitId ??
@@ -2099,7 +2224,12 @@ async function runTargetBeatBody(opts: {
       unitName,
       strikeKill: opts.before != null,
       proceduralHit,
-      onDieStart: () => opts.onDieStart(tomb),
+      onDieStart: () => {
+        if (opts.selfRezDisplayStackIds?.includes(opts.stackId)) {
+          return
+        }
+        opts.onDieStart(tomb)
+      },
       dieFxAnchor: opts.before
         ? {
             q: opts.before.q,
@@ -2116,6 +2246,37 @@ async function runTargetBeatBody(opts: {
             }
           : undefined,
     })
+    if (opts.selfRezDisplayStackIds?.includes(opts.stackId)) {
+      const holdMs = selfRezCorpseSec(opts.catalog) * 1000
+      await sleepMs(holdMs, opts.isCancelled)
+      const startedMs = performance.now()
+      const pair = coverRezPhoenixConfig(opts.catalog)
+      const sheet = pair ? await loadCoverEffect(pair.effectName) : null
+      const durationMs = sheet ? coverEffectDurationMs(sheet) : 800
+      const swapAtMs =
+        startedMs + durationMs * ((pair?.swapPct ?? 40) / 100)
+      const living = opts.livingStacks?.find((row) => row.id === opts.stackId)
+      if (living) {
+        await opts.onPresentCover?.([living], [
+          {
+            targetId: living.id,
+            events: [
+              {
+                stackId: living.id,
+                lines: [],
+                badgeQty: living.qty,
+              },
+            ],
+          },
+        ])
+      }
+      await sleepUntil(swapAtMs, opts.isCancelled)
+      if (living) {
+        opts.onPhoenixFctAtSwap?.(living)
+        opts.onRestoreLivingStack?.(living)
+      }
+      await sleepUntil(startedMs + durationMs, opts.isCancelled)
+    }
     return
   }
 

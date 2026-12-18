@@ -13,16 +13,48 @@ import { heroBattlePortraitArtBox } from './combatHeroMountArt'
 export function CombatBattleStackStaticArt({
   view,
   catalog,
+  drawnWidth,
+  drawnHeight,
 }: {
   view: UnitStackView
   catalog: ReferenceCatalog
+  /** Battle-scaled layout box (rest height + width cap, incl. unit sprite %). */
+  drawnWidth?: number
+  drawnHeight?: number
 }) {
+  const battleScaled =
+    drawnWidth != null &&
+    drawnHeight != null &&
+    drawnWidth > 0 &&
+    drawnHeight > 0
+  if (battleScaled) {
+    return (
+      <div
+        className="combat-stack-static-art combat-stack-static-art--drawn-box"
+        style={{
+          width: drawnWidth,
+          height: drawnHeight,
+          maxWidth: 'none',
+          maxHeight: 'none',
+          display: 'flex',
+          alignItems: 'flex-end',
+          justifyContent: 'center',
+        }}
+      >
+        <UnitStaticArtImg
+          filename={view.filename}
+          townName={view.townName}
+          catalog={catalog}
+          unitId={view.unitId}
+          preferFilename={view.preferFilename}
+          className="combat-stack-static-art-img-contained"
+        />
+      </div>
+    )
+  }
   const unit =
     view.unitId != null ? unitById(catalog, view.unitId) : null
-  const drawScale =
-    view.preferFilename || !unit
-      ? 1
-      : unitSpriteScalePct(unit) / 100
+  const drawScale = !unit ? 1 : unitSpriteScalePct(unit) / 100
   return (
     <div
       className="combat-stack-static-art"
@@ -54,6 +86,8 @@ export function CombatBattleFootboxedLivingArt({
   height,
   view,
   catalog,
+  drawnWidth,
+  drawnHeight,
   motionStyle,
   paintOpacity = 1,
 }: {
@@ -63,6 +97,8 @@ export function CombatBattleFootboxedLivingArt({
   height: number
   view: UnitStackView
   catalog: ReferenceCatalog
+  drawnWidth?: number
+  drawnHeight?: number
   motionStyle?: CSSProperties
   paintOpacity?: number
 }) {
@@ -84,7 +120,12 @@ export function CombatBattleFootboxedLivingArt({
         ...motionStyle,
       }}
     >
-      <CombatBattleStackStaticArt view={view} catalog={catalog} />
+      <CombatBattleStackStaticArt
+        view={view}
+        catalog={catalog}
+        drawnWidth={drawnWidth}
+        drawnHeight={drawnHeight}
+      />
     </div>
   )
 }

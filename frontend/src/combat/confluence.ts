@@ -14,6 +14,7 @@ import { placeStormOnHexKeys, resolveUnitGroundEffectChancePct, STORM_GROUND_EFF
 import { occupancyKey, stackFootprint } from './occupancy'
 import { hexDisk } from './shapes'
 import { syncTombstonesFromWipes } from './tombstone'
+import { growthStackBundle } from './combatDisplayBuilders'
 
 export type ConfluenceHeroes = { atk?: Hero; def?: Hero }
 
@@ -33,7 +34,11 @@ export function applyTerrainGrowth(
   stackId: string,
   catalog: ReferenceCatalog,
   tiles: CombatTile[],
-): { battle: CombatBattle; lines: string[] } {
+): {
+  battle: CombatBattle
+  lines: string[]
+  displayBundles?: import('./combatDisplayEvent').HitDisplayBundle[]
+} {
   const stack = battle.stacks.find((row) => row.id === stackId)
   if (!stack || stack.qty <= 0 || isHeroStack(stack) || stack.indestructible) {
     return { battle, lines: [] }
@@ -66,6 +71,7 @@ export function applyTerrainGrowth(
     startingQty: stack.startingQty + gain,
   }
   const name = unitById(catalog, stack.unitId)?.name ?? 'Unknown'
+  const growthBundle = growthStackBundle(next, gain)
   return {
     battle: {
       ...battle,
@@ -74,6 +80,7 @@ export function applyTerrainGrowth(
     lines: [
       `${name}: +${gain} from terrain growth (now ${next.qty}).`,
     ],
+    ...(growthBundle ? { displayBundles: [growthBundle] } : {}),
   }
 }
 
@@ -167,9 +174,16 @@ export function applySelfRezThenTombstones(
   catalog: ReferenceCatalog,
   heroes: ConfluenceHeroes | undefined,
   random: () => number = Math.random,
-): { battle: CombatBattle; lines: string[] } {
+): {
+  battle: CombatBattle
+  lines: string[]
+  displayBundles?: import('./combatDisplayEvent').HitDisplayBundle[]
+  selfRezDisplayStackIds?: string[]
+} {
   const stillLive = new Set(after.stacks.map((row) => row.id))
   const lines: string[] = []
+  const displayBundles: import('./combatDisplayEvent').HitDisplayBundle[] = []
+  const selfRezDisplayStackIds: string[] = []
   let stacks = [...after.stacks]
   let roundDeaths = { ...(after.roundUnitDeaths ?? before.roundUnitDeaths ?? {}) }
   let unitDeaths = { ...(after.unitDeaths ?? before.unitDeaths ?? {}) }
@@ -221,6 +235,7 @@ export function applySelfRezThenTombstones(
     }
     stacks.push(restored)
     stillLive.add(stack.id)
+    selfRezDisplayStackIds.push(stack.id)
     lines.push(`${name}: risen (${restored.qty})!`)
   }
 
@@ -233,6 +248,8 @@ export function applySelfRezThenTombstones(
   return {
     battle: syncTombstonesFromWipes(before, withStacks, catalog),
     lines,
+    ...(displayBundles.length > 0 ? { displayBundles } : {}),
+    ...(selfRezDisplayStackIds.length > 0 ? { selfRezDisplayStackIds } : {}),
   }
 }
 

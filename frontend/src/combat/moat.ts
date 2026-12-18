@@ -9,11 +9,12 @@ import { syncTombstonesFromWipes } from './tombstone'
 import { hexKey, moveKindForUnit } from './movement'
 import { occupancyKey, stackFootprint } from './occupancy'
 import { isSiegeEngineUnit, isWallSegmentUnit, openBridgeMoatKeys } from './siege'
-
+import { damageKillStackBundle } from './combatDisplayBuilders'
 export type MoatTick = {
   battle: CombatBattle
   lines: string[]
   hitKeys: string[]
+  displayBundles?: import('./combatDisplayEvent').HitDisplayBundle[]
 }
 
 function noop(battle: CombatBattle): MoatTick {
@@ -86,9 +87,16 @@ export function applyMoatEntryDamage(
     nextBattle = noteUnitDeaths(nextBattle, stack.unitId, applied.killed)
   }
   nextBattle = syncTombstonesFromWipes(battle, nextBattle, catalog)
+  const after =
+    broken.stack ??
+    applied.stack ??
+    ({ ...stack, qty: 0, topHealth: 0 } as import('./battle').CombatStack)
   return {
     battle: nextBattle,
     lines: [`${line}.`, ...broken.lines],
     hitKeys: [hexKey(stack.q, stack.r)],
+    displayBundles: [
+      damageKillStackBundle(after, damage, applied.killed),
+    ],
   }
 }

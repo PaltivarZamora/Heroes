@@ -62,6 +62,7 @@ import {
 } from './actionOrigin'
 import { deathKnightShadowMoveAdjust } from './shadow'
 import { isHealAllyTarget } from './factory'
+import { findTauntingStack } from './condition'
 import { tombstoneOccupancyBodies } from './tombstone'
 import {
   beamClippedPathFromCommit,
@@ -471,7 +472,7 @@ export function pickChargeLineAttackStand(
       return
     }
     const ghost = { ...attacker, q: stand.q, r: stand.r }
-    if (!attackTargetPolicyOk(ghost, target, catalog, allowFriendly)) {
+    if (!attackTargetPolicyOk(ghost, target, catalog, battle, allowFriendly)) {
       return
     }
     const aimHex = closestTargetFootprintHex(stand, attacker, target, catalog)
@@ -531,15 +532,12 @@ export function bestAttackStand(
   reachable: Map<string, Axial[]>,
   catalog: ReferenceCatalog,
   tiles: CombatTile[],
-  stacks: CombatStack[],
+  battle: CombatBattle,
   allowFriendly = false,
-  battle?: CombatBattle,
 ): Axial | null {
+  const stacks = battle.stacks
   const spec = unitAttackShape(unitById(catalog, attacker.unitId))
   if (spec.shape === 'charge_line') {
-    if (!battle) {
-      return null
-    }
     return (
       pickChargeLineAttackStand(
         attacker,
@@ -578,10 +576,8 @@ export function bestAttackStand(
         target,
         catalog,
         tiles,
-        stacks,
-        allowFriendly,
-        undefined,
         battle,
+        allowFriendly,
       )
     ) {
       return
@@ -702,13 +698,7 @@ export function canStrikeThisTurn(
   }
   if (spec.pullTarget) {
     return battle.stacks.some((row) =>
-      isValidPullAttackTarget(
-        attacker,
-        row,
-        catalog,
-        tiles,
-        battle.stacks,
-      ),
+      isValidPullAttackTarget(attacker, row, battle, catalog, tiles),
     )
   }
   if (shapeIsUntargeted(spec.shape)) {
@@ -768,16 +758,8 @@ export function canStrikeThisTurn(
   }
   return battle.stacks.some(
     (row) =>
-      bestAttackStand(
-        attacker,
-        row,
-        reachable,
-        catalog,
-        tiles,
-        battle.stacks,
-        false,
-        battle,
-      ) != null,
+      bestAttackStand(attacker, row, reachable, catalog, tiles, battle, false) !=
+      null,
   )
 }
 
@@ -992,14 +974,13 @@ function playerStandCanHit(
   aimHex: Axial,
   catalog: ReferenceCatalog,
   tiles: CombatTile[],
-  stacks: CombatStack[],
   allowFriendly: boolean,
   shape: UnitCombatAbilities,
   pointerWedge: number,
-  battle?: CombatBattle,
+  battle: CombatBattle,
 ): boolean {
   const ghost = { ...attacker, q: stand.q, r: stand.r }
-  if (!attackTargetPolicyOk(ghost, target, catalog, allowFriendly)) {
+  if (!attackTargetPolicyOk(ghost, target, catalog, battle, allowFriendly)) {
     return false
   }
   if (
@@ -1016,19 +997,15 @@ function playerStandCanHit(
     return false
   }
   if (shape.shape === 'charge_line') {
-    if (!battle) {
-      return false
-    }
     return attackCanHitTargetAtStand(
       stand,
       attacker,
       target,
       catalog,
       tiles,
-      stacks,
+      battle,
       allowFriendly,
       pointerWedge,
-      battle,
     )
   }
   return attackDeliveryOkFromStand(
@@ -1037,7 +1014,7 @@ function playerStandCanHit(
     ghost,
     catalog,
     tiles,
-    stacks,
+    battle.stacks,
     pointerWedge,
     battle,
   )
@@ -1055,17 +1032,14 @@ export function pickPlayerAttackStand(
   reachable: Map<string, Axial[]>,
   catalog: ReferenceCatalog,
   tiles: CombatTile[],
-  stacks: CombatStack[],
   allowFriendly: boolean,
-  battle?: CombatBattle,
+  battle: CombatBattle,
 ): { stand: Axial; steps: Axial[]; wedgeZone?: number } | null {
+  const stacks = battle.stacks
   const unit = unitById(catalog, attacker.unitId)
   const shape = unitAttackShape(unit)
   const minR = unit?.min_range ?? 0
   if (shape.shape === 'charge_line') {
-    if (!battle) {
-      return null
-    }
     const wedge =
       zone === 'center'
         ? undefined
@@ -1104,9 +1078,8 @@ export function pickPlayerAttackStand(
             reachable,
             catalog,
             tiles,
-            stacks,
-            allowFriendly,
             battle,
+            allowFriendly,
           )
     if (!stand) {
       return null
@@ -1147,7 +1120,6 @@ export function pickPlayerAttackStand(
         targetHoverHex,
         catalog,
         tiles,
-        stacks,
         allowFriendly,
         shape,
         wedge,
@@ -1184,9 +1156,8 @@ export function enumeratePlayerAttackStands(
   reachable: Map<string, Axial[]>,
   catalog: ReferenceCatalog,
   tiles: CombatTile[],
-  stacks: CombatStack[],
   allowFriendly: boolean,
-  battle?: CombatBattle,
+  battle: CombatBattle,
 ): { stand: Axial; steps: Axial[]; wedgeZone?: number }[] {
   const seen = new Set<string>()
   const out: { stand: Axial; steps: Axial[]; wedgeZone?: number }[] = []
@@ -1199,7 +1170,6 @@ export function enumeratePlayerAttackStands(
       reachable,
       catalog,
       tiles,
-      stacks,
       allowFriendly,
       battle,
     )
@@ -1304,8 +1274,15 @@ export function combatHover(
   ) {
     return null
   }
-  const enemy =
+  let enemy =
     occupant && !isSelf && occupant.side !== attacker.side ? occupant : null
+  const bait = findTauntingStack(
+    battle.stacks.filter((row) => row.qty > 0 && row.side !== attacker.side),
+    catalog,
+  )
+  if (bait && enemy && enemy.id !== bait.id) {
+    enemy = null
+  }
   const healAlly =
     occupant && !isSelf && isHealAllyTarget(attacker, occupant, catalog)
       ? occupant
@@ -1439,16 +1416,16 @@ export function combatHover(
     const pullNow = isValidPullAttackTarget(
       ghost,
       enemy,
+      battle,
       catalog,
       tiles,
-      battle.stacks,
     )
     const reachNow = targetInNormalAttackReach(
       ghost,
       enemy,
       catalog,
       tiles,
-      battle.stacks,
+      battle,
     )
     if (pullNow || reachNow) {
       const pulseKeys = impactPreview(
@@ -1581,7 +1558,6 @@ export function combatHover(
       reachable,
       catalog,
       tiles,
-      battle.stacks,
       healAlly != null,
       battle,
     )
@@ -1648,10 +1624,8 @@ export function combatHover(
                 enemy,
                 catalog,
                 tiles,
-                battle.stacks,
-                healAlly != null,
-                undefined,
                 battle,
+                healAlly != null,
               )
         if (inRange) {
           return combatStrikeIntentFromStand(
@@ -1729,9 +1703,8 @@ export function confusedAttackIntent(
     reachable,
     catalog,
     tiles,
-    battle.stacks,
-    true,
     battle,
+    true,
   )
   if (!stand) {
     return null
@@ -1766,12 +1739,20 @@ function autoActPolicyTargets(
   battle: CombatBattle,
   catalog: ReferenceCatalog,
 ): CombatStack[] {
-  return battle.stacks.filter((row) => {
+  const pool = battle.stacks.filter((row) => {
     if (row.qty <= 0) {
       return false
     }
-    return attackTargetPolicyOk(attacker, row, catalog, false)
+    return attackTargetPolicyOk(attacker, row, catalog, battle, false)
   })
+  const bait = findTauntingStack(
+    pool.filter((row) => row.side !== attacker.side),
+    catalog,
+  )
+  if (bait) {
+    return pool.filter((row) => row.id === bait.id)
+  }
+  return pool
 }
 
 function autoActRandomPick<T>(items: T[], random: () => number): T | null {
@@ -1884,15 +1865,7 @@ function planRandomEnemyAutoTurn(
   }
 
   const inRange = pool.filter((row) =>
-    isValidAttackTarget(
-      attacker,
-      row,
-      catalog,
-      tiles,
-      battle.stacks,
-      false,
-      battle,
-    ),
+    isValidAttackTarget(attacker, row, battle, catalog, tiles, false),
   )
   const now = autoActRandomPick(inRange, random)
   if (now) {
@@ -1905,16 +1878,7 @@ function planRandomEnemyAutoTurn(
 
   const reachable = autoActReachable(attacker, battle, catalog, tiles, heroes)
   const canHitAfterMove = pool.filter((target) =>
-    bestAttackStand(
-      attacker,
-      target,
-      reachable,
-      catalog,
-      tiles,
-      battle.stacks,
-      false,
-      battle,
-    ),
+    bestAttackStand(attacker, target, reachable, catalog, tiles, battle, false),
   )
   const moveAttackTarget = autoActRandomPick(canHitAfterMove, random)
   if (moveAttackTarget) {
@@ -1924,9 +1888,8 @@ function planRandomEnemyAutoTurn(
       reachable,
       catalog,
       tiles,
-      battle.stacks,
-      false,
       battle,
+      false,
     )
     if (stand) {
       const steps = reachable.get(hexKey(stand.q, stand.r)) ?? []

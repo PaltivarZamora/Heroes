@@ -7,6 +7,7 @@ import {
   type BattleAnimSettings,
 } from './battleAnimConfig'
 import { combatBattleUnitScaleForSheetSet, combatBattleUnitSpriteScale, stackArtBox, stackArtBoxFoot } from './combatStackArtBox'
+import { polymorphSheepBattleSpriteScale, unitDrawnBox } from './unitDrawnBox'
 import {
   battleUnitSheetForUnit,
   flipBattleUnitForSide,
@@ -34,7 +35,7 @@ import {
   CombatBattleShapeVisual,
   CombatBattleUnitArt,
 } from './CombatBattleUnitArt'
-import type { CombatBattle } from './battle'
+import type { CombatBattle, CombatStack } from './battle'
 import { isHeroStack } from './battle'
 import type { ReferenceCatalog } from '../town/catalog'
 import { unitById, unitFootprint, unitSpriteScalePct } from '../town/catalog'
@@ -56,16 +57,22 @@ import {
 } from './combatUnitAnimPlayback'
 import {
   clampPolymorphBattleVisual,
-  stackUsesPolymorphBattleArt,
 } from './polymorphBattleArt'
 import { advFallbackGlow } from '../town/unitArtFallback'
 import {
   dieFallbackCorpseBodyVisible,
-  dieFallbackEffectScale,
-  dieFallbackFxFrame,
-  dieFallbackFxOpacity,
   type DieFallbackEffectSheet,
 } from './battleDieFallbackEffect'
+import { paintCoverSwap, type CoverEffectSheet } from './battleCoverSwap'
+import {
+  stackPaintShowLivingUnit,
+  syncCoverSwapSwappedFlag,
+} from './combatStackCoverPaint'
+import {
+  resolveCoverPaintPicture,
+  resolvePaintAppearance,
+} from './coverStackPaint'
+import { getCoverRuntime, tickCoverRuntime } from './coverRuntimeRegistry'
 import { CombatBattleStaticCorpseBody } from './CombatBattleStaticCorpseBody'
 import {
   corpseBattleSpriteScale,
@@ -110,6 +117,13 @@ import {
   CombatBattleHeroPortraitArt,
   livingStaticArtBoxAtFoot,
 } from './CombatBattleLivingArt'
+import type { CombatHeroes } from './attack'
+import {
+  heroShowsMountArt,
+  stackIconLineBattleNode,
+  type IconLineBattleTheme,
+  type StackIconLineSnap,
+} from './iconLineBattlePaint'
 type HexAnchor = { q: number; r: number; x: number; y: number }
 
 type LayerProps = {
@@ -133,7 +147,9 @@ type LayerProps = {
   sheetsPreloadActive?: boolean
   vanishPaint?: CombatVanishPaintController | null
   aboveUnitsGroundEffects?: AboveUnitsGroundEffectPaint[]
-  paintSeq?: number
+  iconLinePaint?: IconLineBattleTheme | null
+  stackIconLineSnaps?: Record<string, StackIconLineSnap> | null
+  combatHeroes?: CombatHeroes
 }
 
 function resolveBattleUnitFlipX(
@@ -238,7 +254,12 @@ function paintCorpseNode(
   }
 
   const schedule = visual?.dieFallbackFx
-  if (schedule && !dieFallbackCorpseBodyVisible(schedule, now)) {
+  const dieCover = getCoverRuntime(id)
+  if (schedule && dieCover?.paintPair) {
+    if (now < dieCover.swapAtMs) {
+      return null
+    }
+  } else if (schedule && !dieFallbackCorpseBodyVisible(schedule, now)) {
     return null
   }
 
@@ -346,10 +367,17 @@ export function CombatBattleCorpseLayer({
   }
 
   for (const stack of battle.stacks) {
-    if (isHeroStack(stack) || stack.qty > 0) {
+    if (isHeroStack(stack)) {
       continue
     }
-    const visual = stackVisuals[stack.id]
+    let visual = stackVisuals[stack.id]
+    if (visual) {
+      visual = syncCoverSwapSwappedFlag(visual, now, stack.id)
+    }
+    const pic = resolveCoverPaintPicture(stack, catalog, visual, now)
+    if (!pic.showCorpse) {
+      continue
+    }
     if (painted.has(stack.id)) {
       continue
     }
@@ -423,11 +451,41 @@ export function CombatBattleLivingSpritesLayer({
   sheetsPreloadActive = false,
   vanishPaint = null,
   aboveUnitsGroundEffects = [],
-  paintSeq = 0,
+  iconLinePaint = null,
+  stackIconLineSnaps = null,
+  combatHeroes: _combatHeroes,
 }: LayerProps) {
   const settings = settingsProp ?? battleAnimSettings(catalog)
   const idleSettings = battleIdleSettings(catalog)
   const now = paintNowMs
+  const paintStackIconLine = (
+    stack: CombatStack,
+    stackVisual: StackBattleVisual | undefined,
+    paintOpacity: number,
+    motionStyle?: import('react').CSSProperties,
+  ) => {
+    if (!iconLinePaint || !stackIconLineSnaps) {
+      return null
+    }
+    const snap = stackIconLineSnaps[stack.id]
+    if (!snap) {
+      return null
+    }
+    return stackIconLineBattleNode({
+      stack,
+      catalog,
+      field,
+      settings,
+      stackVisual,
+      iconLinePaint,
+      heroShowsMount: heroShowsMountArt(stack, heroMountArt),
+      heroMountArt: heroMountArt?.get(stack.id) ?? null,
+      paintOpacity,
+      motionStyle,
+      paintNowMs: now,
+      snap,
+    })
+  }
   if (vanishPaint) {
     syncVanishPaintForBattle(vanishPaint, battle.stacks, catalog, now)
   }
@@ -478,7 +536,6 @@ export function CombatBattleLivingSpritesLayer({
             hexPx={field.hexPx}
             catalog={catalog}
             paintNowMs={now}
-            paintSeq={paintSeq}
             placementId={ge.placementId}
           />
         </div>,
@@ -489,7 +546,17 @@ export function CombatBattleLivingSpritesLayer({
     if (!stack) {
       continue
     }
-    const stackVisualEarly = stackVisuals[stack.id]
+    let stackVisualEarly = stackVisuals[stack.id]
+    if (stackVisualEarly) {
+      stackVisualEarly = syncCoverSwapSwappedFlag(
+        stackVisualEarly,
+        now,
+        stack.id,
+      )
+    }
+    if (!stackPaintShowLivingUnit(stack, stackVisualEarly, catalog, now)) {
+      continue
+    }
     const vanishFactor = stackUnitArtVanishFactor(
       stack,
       stackVisualEarly?.kind,
@@ -560,6 +627,12 @@ export function CombatBattleLivingSpritesLayer({
         const motionStyle = appearMotion
           ? { transform: `translateY(${appearMotion.offsetY}px)` }
           : undefined
+        const heroPortraitIcon = paintStackIconLine(
+          stack,
+          stackVisualEarly,
+          paintOpacity,
+          motionStyle,
+        )
         nodes.push(
           <CombatBattleHeroPortraitArt
             key={`hero-portrait:${stack.id}`}
@@ -570,6 +643,9 @@ export function CombatBattleLivingSpritesLayer({
             motionStyle={motionStyle}
           />,
         )
+        if (heroPortraitIcon) {
+          nodes.push(heroPortraitIcon)
+        }
         continue
       }
       const anchor = anchorAt(field.anchors, stack.q, stack.r)
@@ -605,7 +681,7 @@ export function CombatBattleLivingSpritesLayer({
             idleSettings,
           )
         : undefined
-      nodes.push(
+      const heroMountNode = (
         <CombatBattleUnitArt
           key={`hero-mount:${stack.id}`}
           frame={mountArt.frame}
@@ -615,8 +691,17 @@ export function CombatBattleLivingSpritesLayer({
           flipX={flipHeroMountBattleForSide(stack.side)}
           motionTransform={motionTransform}
           paintOpacity={paintOpacity}
-        />,
+        />
       )
+      const heroMountIcon = paintStackIconLine(
+        stack,
+        stackVisualEarly,
+        paintOpacity,
+      )
+      nodes.push(heroMountNode)
+      if (heroMountIcon) {
+        nodes.push(heroMountIcon)
+      }
       continue
     }
     const useBattleSprites = stackShowsBattleSprites(
@@ -641,7 +726,14 @@ export function CombatBattleLivingSpritesLayer({
           now,
         )
       ) {
-        const unitFootprint = combatStackFootprint(stack, catalog)
+        const appearanceStatic = resolvePaintAppearance(
+          stack,
+          catalog,
+          stackVisualEarly,
+          now,
+          polymorphBattleSheet,
+        )
+        const paintFootprint = appearanceStatic.footprint
         const anchor = anchorAt(field.anchors, stack.q, stack.r)
         if (anchor && view) {
           const visual = stackVisuals[stack.id]
@@ -649,7 +741,7 @@ export function CombatBattleLivingSpritesLayer({
             anchor,
             field.hexPx,
             settings.footOffsetPct,
-            unitFootprint,
+            paintFootprint,
             stack.side,
             undefined,
             now,
@@ -658,7 +750,7 @@ export function CombatBattleLivingSpritesLayer({
             anchor,
             field.hexPx,
             settings.footOffsetPct,
-            unitFootprint,
+            paintFootprint,
             stack.side,
             visual,
             now,
@@ -666,7 +758,7 @@ export function CombatBattleLivingSpritesLayer({
           const boxAt = livingStaticArtBoxAtFoot(
             anchor,
             field.hexPx,
-            unitFootprint,
+            paintFootprint,
             stack.side,
             foot.footX,
             foot.footY,
@@ -686,9 +778,11 @@ export function CombatBattleLivingSpritesLayer({
                   field.height,
                   appearRiseBodyHeightPx(
                     field.hexPx,
-                    unitFootprint,
+                    paintFootprint,
                     stack.side,
-                    set,
+                    appearanceStatic.picture.polymorphArt
+                      ? appearanceStatic.polymorphBattleSheet
+                      : set,
                     settings,
                     unitRow,
                   ),
@@ -713,6 +807,18 @@ export function CombatBattleLivingSpritesLayer({
             appearRow?.kind === 'rise' && appearMotion != null
               ? foot.footY
               : null
+          const drawnStatic = unitDrawnBox({
+            stack,
+            anchor,
+            catalog,
+            hexPx: field.hexPx,
+            footOffsetPct: settings.footOffsetPct,
+            settings,
+            unitSheets,
+            polymorphBattleSheet,
+            visual: stackVisualEarly,
+            nowMs: now,
+          })
           const staticArt = (
             <CombatBattleFootboxedLivingArt
               key={`static:${stack.id}`}
@@ -722,9 +828,17 @@ export function CombatBattleLivingSpritesLayer({
               height={boxAt.height}
               view={paintView}
               catalog={catalog}
+              drawnWidth={drawnStatic.width}
+              drawnHeight={drawnStatic.height}
               motionStyle={motionStyle}
               paintOpacity={paintOpacity}
             />
+          )
+          const staticIcon = paintStackIconLine(
+            stack,
+            visual,
+            paintOpacity,
+            motionStyle,
           )
           nodes.push(
             riseRestFootY != null ? (
@@ -734,25 +848,31 @@ export function CombatBattleLivingSpritesLayer({
                 style={appearRiseFootClipStyle(riseRestFootY)}
               >
                 {staticArt}
+                {staticIcon}
               </div>
             ) : (
-              staticArt
+              <>
+                {staticArt}
+                {staticIcon}
+              </>
             ),
           )
         }
       }
       continue
     }
-    const unitFootprint = combatStackFootprint(stack, catalog)
-    const polymorphActive = stackUsesPolymorphBattleArt(
+    const appearance = resolvePaintAppearance(
       stack,
       catalog,
+      stackVisualEarly,
+      now,
       polymorphBattleSheet,
     )
-    const footprint: FootprintCode = polymorphActive ? '1x1' : unitFootprint
-    const set = polymorphActive
-      ? polymorphBattleSheet
-      : sheetSetForUnit(stack.unitId, catalog, unitSheets)
+    const footprint = appearance.footprint
+    const polymorphActive = appearance.polymorphBattleSheet != null
+    const set =
+      appearance.polymorphBattleSheet ??
+      sheetSetForUnit(stack.unitId, catalog, unitSheets)
     if (!set?.animated) {
       continue
     }
@@ -772,17 +892,17 @@ export function CombatBattleLivingSpritesLayer({
       anchor,
       field.hexPx,
       settings.footOffsetPct,
-      unitFootprint,
+      footprint,
       stack.side,
       visual,
       now,
     )
     const appearRow = scheduled.find((row) => row.stackId === stack.id)
     const unit = unitById(catalog, stack.unitId)
-    const drawPct = polymorphActive ? 100 : unitSpriteScalePct(unit)
+    const drawPct = appearance.spriteDrawScalePct
     const riseBody = appearRiseBodyHeightPx(
       field.hexPx,
-      unitFootprint,
+      footprint,
       stack.side,
       set,
       settings,
@@ -837,6 +957,12 @@ export function CombatBattleLivingSpritesLayer({
             settings,
             now,
             battleIdleFpsForUnit(unit, settings),
+            {
+              stackId: stack.id,
+              unit,
+              catalog,
+              allowPause: true,
+            },
           )
     if (!picked?.frame) {
       continue
@@ -846,14 +972,30 @@ export function CombatBattleLivingSpritesLayer({
     if (!sheet) {
       continue
     }
-    const scale = combatBattleUnitScaleForSheetSet(
-      field.hexPx,
-      footprint,
-      stack.side,
-      set,
-      settings,
-      drawPct,
-    )
+    const scale = polymorphActive
+      ? polymorphSheepBattleSpriteScale(
+          {
+            stack,
+            anchor,
+            catalog,
+            hexPx: field.hexPx,
+            footOffsetPct: settings.footOffsetPct,
+            settings,
+            unitSheets,
+            polymorphBattleSheet,
+            visual,
+            nowMs: now,
+          },
+          set,
+        )
+      : combatBattleUnitScaleForSheetSet(
+          field.hexPx,
+          footprint,
+          stack.side,
+          set,
+          settings,
+          drawPct,
+        )
     let motionTransform: string | undefined
     let motionTransformOrigin: string | undefined
     let footX = drawFoot.footX
@@ -924,6 +1066,7 @@ export function CombatBattleLivingSpritesLayer({
         }
       />
     )
+    const animIcon = paintStackIconLine(stack, visual, paintOpacity)
     nodes.push(
       riseRestFootY != null ? (
         <div
@@ -932,9 +1075,13 @@ export function CombatBattleLivingSpritesLayer({
           style={appearRiseFootClipStyle(riseRestFootY)}
         >
           {art}
+          {animIcon}
         </div>
       ) : (
-        art
+        <>
+          {art}
+          {animIcon}
+        </>
       ),
     )
   }
@@ -1056,15 +1203,19 @@ export function CombatBattleBattlefieldFxLayer({
 
 type DieFxLayerProps = LayerProps & {
   dieFallbackEffects: Map<string, DieFallbackEffectSheet | null>
+  coverEffects: Map<string, CoverEffectSheet | null>
 }
 
-/** Shared die FX — above living battle sprites; never flipped. */
+/** Cover FX (die skull + G22-3 swaps) — above living battle sprites; never flipped. */
 export function CombatBattleDieFxLayer({
   battle,
   field,
   catalog,
+  unitSheets,
   stackVisuals,
   dieFallbackEffects,
+  coverEffects,
+  polymorphBattleSheet = null,
   settings: settingsProp,
   paintNowMs,
 }: DieFxLayerProps) {
@@ -1083,39 +1234,118 @@ export function CombatBattleDieFxLayer({
     if (seen.has(id)) {
       return
     }
-    const schedule = stackVisuals[id]?.dieFallbackFx
-    if (!schedule) {
+    const visual = stackVisuals[id]
+    tickCoverRuntime(id, now)
+    const coverRuntime = getCoverRuntime(id)
+    const schedule = visual?.dieFallbackFx
+    if (!coverRuntime && !schedule) {
       return
     }
     seen.add(id)
-    const sheet = dieFallbackEffects.get(schedule.effectName)
+    const effectName = coverRuntime?.effectName ?? schedule?.effectName
+    if (!effectName) {
+      return
+    }
+    const sheet =
+      coverEffects.get(effectName) ??
+      dieFallbackEffects.get(effectName) ??
+      null
     if (!sheet) {
-      return
-    }
-    const opacity = dieFallbackFxOpacity(schedule, catalog, settings, now)
-    if (opacity <= 0) {
-      return
-    }
-    const frame = dieFallbackFxFrame(sheet, schedule, settings, now)
-    if (!frame) {
       return
     }
     const anchor = anchorAt(field.anchors, q, r)
     if (!anchor) {
       return
     }
-    const box = stackArtBox(anchor, field.hexPx, footprint, side)
-    const foot = stackArtBoxFoot(box, field.hexPx, settings.footOffsetPct)
-    const scale = dieFallbackEffectScale(box.height, sheet.restHeight)
+    const living = battle.stacks.find((row) => row.id === id)
+    const tomb = battle.tombstones?.find((row) => row.id === id)
+    const unitId =
+      living?.unitId ?? tomb?.unitId ?? visual?.dieFxAnchor?.unitId
+    const paintStack: CombatStack | null =
+      living ??
+      (unitId != null
+        ? ({
+            id,
+            unitId,
+            q,
+            r,
+            side,
+            qty: 0,
+            slot: 0,
+            topHealth: 0,
+            startingQty: 0,
+            hasActedThisRound: false,
+            retaliationsLeft: 0,
+          } as CombatStack)
+        : null)
+    const paintFootprint = paintStack
+      ? combatStackFootprint(paintStack, catalog)
+      : footprint
+    const drawn = paintStack
+      ? unitDrawnBox({
+          stack: paintStack,
+          anchor,
+          catalog,
+          hexPx: field.hexPx,
+          footOffsetPct: settings.footOffsetPct,
+          settings,
+          unitSheets,
+          polymorphBattleSheet,
+          visual,
+          nowMs: now,
+        })
+      : null
+    const foot = drawn
+      ? { footX: drawn.footX, footY: drawn.footY }
+      : stackArtBoxFoot(
+          stackArtBox(anchor, field.hexPx, footprint, side),
+          field.hexPx,
+          settings.footOffsetPct,
+        )
+    const drawnHeight =
+      drawn?.height ??
+      stackArtBox(anchor, field.hexPx, paintFootprint, side).height
+    const runtime =
+      coverRuntime ??
+      (schedule
+        ? {
+            effectName: schedule.effectName,
+            step: 'die' as const,
+            startedMs: schedule.fadeInStartMs,
+            durationMs: schedule.sequenceEndMs - schedule.fadeInStartMs,
+            swapPct: 100,
+            swapAtMs: schedule.diePhaseStartMs,
+            swapped: now >= schedule.diePhaseStartMs,
+            growPct: 0,
+            fadePct: 0,
+            sizePct: 100,
+            timing: 'die' as const,
+            dieSchedule: schedule,
+          }
+        : null)
+    if (!runtime) {
+      return
+    }
+    const painted = paintCoverSwap(
+      runtime,
+      sheet as CoverEffectSheet,
+      catalog,
+      settings,
+      now,
+      drawnHeight,
+    )
+    if (!painted.active || !painted.frame || painted.opacity <= 0) {
+      return
+    }
     nodes.push(
       <div
         key={`die-fx:${id}`}
         className="combat-battle-die-fx-sprite"
-        style={{ opacity }}
+        style={{ opacity: painted.opacity }}
       >
         <CombatBattleUnitArt
-          frame={frame}
-          scale={scale}
+          frame={painted.frame}
+          scale={painted.scale}
           footX={foot.footX}
           footY={foot.footY}
           flipX={false}

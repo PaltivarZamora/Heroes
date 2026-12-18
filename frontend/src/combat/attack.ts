@@ -76,6 +76,7 @@ import {
   tryInflictCondition,
   applyConsumedCondition,
   stunConditionId,
+  attackBlockedByTauntBait,
 } from './condition'
 import {
   minFootprintHexDistance,
@@ -152,6 +153,14 @@ import {
   stackCritStatsFromShred,
   tryApplyStatShredFromHit,
 } from './statShred'
+import { buildStrikeHitDisplayBundle } from './combatStrikeDisplay'
+import {
+  damageKillStackBundle,
+  healStackBundle,
+  stackDisplayBundle,
+} from './combatDisplayBuilders'
+import type { FctInflictOutcome } from './combatDisplayInflict'
+import type { HitDisplayBundle } from './combatDisplayEvent'
 import {
   applyHighPriestessHealOnKill,
   auraExtraQty,
@@ -566,8 +575,12 @@ export function attackTargetPolicyOk(
   attacker: CombatStack,
   target: CombatStack,
   catalog: ReferenceCatalog,
+  battle: CombatBattle,
   allowFriendly: boolean,
 ): boolean {
+  if (attackBlockedByTauntBait(attacker, target, battle, catalog)) {
+    return false
+  }
   if (attacker.id === target.id) {
     return false
   }
@@ -710,13 +723,12 @@ export function attackCanHitTargetAtStand(
   target: CombatStack,
   catalog: ReferenceCatalog,
   tiles: CombatTile[],
-  stacks: CombatStack[],
+  battle: CombatBattle,
   allowFriendly = false,
   wedgeZone?: number | null,
-  battle?: CombatBattle,
 ): boolean {
   const ghost = { ...attacker, q: stand.q, r: stand.r }
-  if (!attackTargetPolicyOk(ghost, target, catalog, allowFriendly)) {
+  if (!attackTargetPolicyOk(ghost, target, catalog, battle, allowFriendly)) {
     return false
   }
   const commit = attackCommitForTarget(
@@ -733,7 +745,7 @@ export function attackCanHitTargetAtStand(
     attacker,
     catalog,
     tiles,
-    stacks,
+    battle.stacks,
     battle,
   )
 }
@@ -744,7 +756,7 @@ export function targetInNormalAttackReach(
   target: CombatStack,
   catalog: ReferenceCatalog,
   tiles: CombatTile[],
-  stacks: CombatStack[],
+  battle: CombatBattle,
 ): boolean {
   const spec = unitAttackShape(unitById(catalog, attacker.unitId))
   if (spec.shape === 'pulse') {
@@ -763,7 +775,7 @@ export function targetInNormalAttackReach(
     target,
     catalog,
     tiles,
-    stacks,
+    battle,
     true,
   )
 }
@@ -858,11 +870,10 @@ export function autoActSkipLogLine(
 export function isValidAttackTarget(
   attacker: CombatStack,
   target: CombatStack,
+  battle: CombatBattle,
   catalog: ReferenceCatalog,
   tiles: CombatTile[],
-  stacks: CombatStack[],
   allowFriendly = false,
-  battle?: CombatBattle,
 ): boolean {
   const stand = { q: attacker.q, r: attacker.r }
   return attackCanHitTargetAtStand(
@@ -871,10 +882,8 @@ export function isValidAttackTarget(
     target,
     catalog,
     tiles,
-    stacks,
-    allowFriendly,
-    undefined,
     battle,
+    allowFriendly,
   )
 }
 
@@ -885,15 +894,7 @@ function pickMostInjuredAllyTarget(
   tiles: CombatTile[],
 ): CombatStack | null {
   const pool = battle.stacks.filter((row) =>
-    isValidAttackTarget(
-      attacker,
-      row,
-      catalog,
-      tiles,
-      battle.stacks,
-      false,
-      battle,
-    ),
+    isValidAttackTarget(attacker, row, battle, catalog, tiles, false),
   )
   if (pool.length === 0) {
     return null
@@ -922,15 +923,7 @@ export function pickAutoAttackTarget(
     return pickMostInjuredAllyTarget(attacker, battle, catalog, tiles)
   }
   const pool = battle.stacks.filter((row) =>
-    isValidAttackTarget(
-      attacker,
-      row,
-      catalog,
-      tiles,
-      battle.stacks,
-      false,
-      battle,
-    ),
+    isValidAttackTarget(attacker, row, battle, catalog, tiles, false),
   )
   if (pool.length === 0) {
     return null
@@ -950,23 +943,9 @@ export function canAttackAnyone(
   }
   const spec = unitAttackShape(unitById(catalog, attacker.unitId))
   return battle.stacks.some((row) =>
-    isValidAttackTarget(
-      attacker,
-      row,
-      catalog,
-      tiles,
-      battle.stacks,
-      false,
-      battle,
-    ) ||
+    isValidAttackTarget(attacker, row, battle, catalog, tiles, false) ||
     (spec.pullTarget &&
-      isValidPullAttackTarget(
-        attacker,
-        row,
-        catalog,
-        tiles,
-        battle.stacks,
-      )),
+      isValidPullAttackTarget(attacker, row, battle, catalog, tiles)),
   )
 }
 
@@ -1175,11 +1154,19 @@ export function trySpeedSwapIfTargetFaster(
   return {
     striker: {
       ...striker,
-      speedLock: { value: defSpeed, roundsLeft: duration },
+      speedLock: {
+        value: defSpeed,
+        roundsLeft: duration,
+        casterSide: striker.side,
+      },
     },
     target: {
       ...target,
-      speedLock: { value: atkSpeed, roundsLeft: duration },
+      speedLock: {
+        value: atkSpeed,
+        roundsLeft: duration,
+        casterSide: striker.side,
+      },
     },
     lines: [
       `Temporal Bolt: ${atkName} (${atkSpeed}) and ${defName} (${defSpeed}) swap Speed for ${duration} round${duration === 1 ? '' : 's'}.`,
@@ -1269,6 +1256,7 @@ export function tryFlatSpeedDebuff(
       speedBoost: {
         amount: nextAmount,
         roundsLeft: Math.max(prev?.roundsLeft ?? 0, duration),
+        casterSide: striker.side,
       },
     },
     lines: [
@@ -1503,13 +1491,16 @@ function afterDamageTaken(
   kind: DmgKind,
   catalog: ReferenceCatalog,
   random: () => number,
+  battle?: CombatBattle,
 ): {
   defender: CombatStack
   attacker: CombatStack | null
   lines: string[]
   reflectDamage: number
+  fctByStack: import('./combatDisplayInflict').FctInflictOutcome[]
 } {
   const lines: string[] = []
+  const fctByStack: import('./combatDisplayInflict').FctInflictOutcome[] = []
   let def = defender
   let atk: CombatStack | null = attacker
   const hitTick = applyHitTickConditions(def, catalog)
@@ -1526,12 +1517,15 @@ function afterDamageTaken(
     lines.push(...bounced.lines)
     reflectDamage = bounced.damage
     if (atk && atk.qty > 0) {
-      const inf = tryInflictCondition(attacker, def, catalog, random)
+      const inf = tryInflictCondition(attacker, def, catalog, random, battle)
       def = inf.stack
       lines.push(...inf.lines)
+      if (inf.fctLines.length > 0) {
+        fctByStack.push({ stackId: def.id, lines: inf.fctLines })
+      }
     }
   }
-  return { defender: def, attacker: atk, lines, reflectDamage }
+  return { defender: def, attacker: atk, lines, reflectDamage, fctByStack }
 }
 
 type BlockLabel = 'Defense' | 'Resistance'
@@ -2095,12 +2089,14 @@ function applyKillChainDeathPulse(
   lines: string[]
   hitKeys: string[]
   unitDeaths: Record<number, number>
+  displayBundles: HitDisplayBundle[]
 } {
   const empty = {
     stacks,
     lines: [] as string[],
     hitKeys: [] as string[],
     unitDeaths: {} as Record<number, number>,
+    displayBundles: [] as HitDisplayBundle[],
   }
   if (deaths <= 0) {
     return empty
@@ -2151,6 +2147,7 @@ function applyKillChainDeathPulse(
   ).map((hex) => occupancyKey(hex.q, hex.r))
   let nextStacks = stacks
   let unitDeaths: Record<number, number> = {}
+  const displayBundles: HitDisplayBundle[] = []
   const pulseStriker: CombatStack = { ...dying, qty: Math.max(1, dying.qty) }
   const seen = new Set<string>()
   for (const hit of pulseHits) {
@@ -2205,8 +2202,14 @@ function applyKillChainDeathPulse(
     if (taken > 0 || applied.killed > 0) {
       hitKeys.push(occupancyKey(before.q, before.r))
     }
+    const after =
+      nextVictim ??
+      ({ ...before, qty: 0, topHealth: 0 } as CombatStack)
+    displayBundles.push(
+      damageKillStackBundle(after, taken, applied.killed),
+    )
   }
-  return { stacks: nextStacks, lines, hitKeys, unitDeaths }
+  return { stacks: nextStacks, lines, hitKeys, unitDeaths, displayBundles }
 }
 
 function hitLogLine(
@@ -2392,6 +2395,7 @@ function fireExtraShotsFromAttack(
           waveKind,
           catalog,
           random,
+          battle,
         )
         let defender = post.defender
         let striker = post.attacker
@@ -2420,11 +2424,26 @@ function fireExtraShotsFromAttack(
     if (!struck.missed && !struck.parried && struck.damage > 0) {
       shotHitKeys.push(occupancyKey(def.q, def.r))
     }
+    const extraTarget =
+      stacks.find((row) => row.id === def.id) ?? struck.stack ?? def
+    const extraBundle = buildStrikeHitDisplayBundle({
+      catalog,
+      targetId: def.id,
+      targetBefore: def,
+      targetAfter: extraTarget,
+      damage: struck.damage,
+      killed: struck.killed,
+      missed: struck.missed,
+      parried: struck.parried,
+      fortifyNegated: struck.fortifyNegated === true,
+      inflicts: [],
+    })
     animOut.push({
       targetStackId: def.id,
       hitKeys: shotHitKeys,
       strikeStacks: snap.strikeStacks.map((row) => ({ ...row })),
       strikeTombstones: (snap.strikeTombstones ?? []).map((row) => ({ ...row })),
+      hitBundle: extraBundle,
     })
   }
   return stacks
@@ -2516,7 +2535,7 @@ export function describeAttackResolveFailure(
       return `${name}: no target to attack.`
     }
     if (
-      !attackTargetPolicyOk(ghost, aimed, catalog, allowFriendly)
+      !attackTargetPolicyOk(ghost, aimed, catalog, battle, allowFriendly)
     ) {
       if (spec.shape === 'beam' || spec.shape === 'charge_line') {
         return `${name}: cannot attack that target after move.`
@@ -2536,6 +2555,7 @@ export type AttackExtraShotAnim = {
   hitKeys: string[]
   strikeStacks: CombatStack[]
   strikeTombstones: CombatTombstone[]
+  hitBundle?: import('./combatDisplayEvent').HitDisplayBundle
 }
 
 /** One attack/retaliation beat for battle anim (display-only — never setBattle). */
@@ -2556,6 +2576,10 @@ export type AttackAnimPhase = {
   chargeHitStackIds?: string[]
   /** charge_line: 1-based slide leg per victim (parallel to chargeHitStackIds). */
   chargeHitPauseLegs?: number[]
+  /** FCT + badge timing bundles keyed by target stack id at hit moment. */
+  hitBundles?: Record<string, import('./combatDisplayEvent').HitDisplayBundle>
+  /** Heals/buffs at first strike moment (area heal, priestess, etc.). */
+  strikeMomentExtras?: import('./combatDisplayEvent').HitDisplayBundle[]
 }
 
 /** Victim ids / hit keys touched during one presentation beat (resolve order). */
@@ -2651,6 +2675,7 @@ export function resolveAttack(
   extraShotAnim?: AttackExtraShotAnim[]
   midBattleAppears?: MidBattleAppearSlot[]
   midBattleLeaveFields?: MidBattleLeaveFieldSlot[]
+  selfRezDisplayStackIds?: string[]
 } | null {
   const before = battle.stacks.find((row) => row.id === attackerId)
   if (!before || before.qty <= 0) {
@@ -2737,19 +2762,13 @@ export function resolveAttack(
       const pullOk = isValidPullAttackTarget(
         attacker,
         aimed,
+        battle,
         catalog,
         tiles,
-        battle.stacks,
       )
       const reachOk =
         (allowFriendly || aimed.side !== attacker.side) &&
-        targetInNormalAttackReach(
-          attacker,
-          aimed,
-          catalog,
-          tiles,
-          battle.stacks,
-        )
+        targetInNormalAttackReach(attacker, aimed, catalog, tiles, battle)
       if (!pullOk && !reachOk) {
         return null
       }
@@ -2804,6 +2823,7 @@ export function resolveAttack(
             attacker,
             aimed,
             catalog,
+            battle,
             allowFriendly,
           )
         ) {
@@ -2973,13 +2993,7 @@ export function resolveAttack(
       }
       aimedForHits = pull.target ?? aimed
     } else if (
-      !targetInNormalAttackReach(
-        attacker,
-        aimed,
-        catalog,
-        tiles,
-        battle.stacks,
-      )
+      !targetInNormalAttackReach(attacker, aimed, catalog, tiles, battle)
     ) {
       return null
     }
@@ -3248,6 +3262,9 @@ export function resolveAttack(
       `Vampiric Strike: ${striker.qty} ${name} now ${next.stack.qty}/${next.stack.startingQty} (front ${next.stack.topHealth}/${full}).`,
     )
     healKeys.push(occupancyKey(striker.q, striker.r))
+    strikeMomentExtras.push(
+      healStackBundle(next.stack, next.healed, next.revived),
+    )
     return next.stack
   }
 
@@ -3280,6 +3297,9 @@ export function resolveAttack(
   let didRetaliate = false
   let primaryRetaliatorId: string | null = null
   const animPhases: AttackAnimPhase[] = []
+  const offensiveHitBundles = new Map<string, HitDisplayBundle>()
+  const retaliationHitBundles = new Map<string, HitDisplayBundle>()
+  const strikeMomentExtras: HitDisplayBundle[] = []
   const offensiveAnimVictims = createAttackPhaseAnimVictimTracker()
   let retaliationAnimVictims = createAttackPhaseAnimVictimTracker()
   const snapshotStrikeDisplay = (): {
@@ -3618,6 +3638,9 @@ export function resolveAttack(
             for (const [uid, n] of Object.entries(boom.unitDeaths)) {
               noteKill(Number(uid), n)
             }
+            for (const pb of boom.displayBundles) {
+              retaliationHitBundles.set(pb.targetId, pb)
+            }
             if (
               (struck.spellRedirected ? struck.stack?.id : defLive.id) ===
               attackerId
@@ -3629,6 +3652,8 @@ export function resolveAttack(
               nextRetaliator = withRetaliationBudget(refreshedRet)
             }
           }
+          let retalInflicts: FctInflictOutcome[] = []
+          let retalPostReflect = 0
           if (struck.stack && struck.damage > 0) {
             const damagedId =
               struck.spellRedirected && struck.stack
@@ -3642,6 +3667,7 @@ export function resolveAttack(
               damageKindOf(unitById(catalog, nextRetaliator.unitId)),
               catalog,
               random,
+              { ...battle, stacks },
             )
             stacks = writeStack(stacks, damagedId, post.defender)
             if (damagedId === attackerId) {
@@ -3651,6 +3677,8 @@ export function resolveAttack(
               ? withRetaliationBudget(post.attacker)
               : nextRetaliator
             lines.push(...post.lines)
+            retalInflicts = [...post.fctByStack]
+            retalPostReflect = post.reflectDamage
             if (post.lines.length > 0) {
               retaliationAnimVictims.noteStack(post.defender)
             }
@@ -3661,6 +3689,36 @@ export function resolveAttack(
               }
             }
           }
+          const retalTargetId = defLive.id
+          const retalTargetAfter =
+            live(
+              struck.spellRedirected && struck.stack
+                ? struck.stack.id
+                : defLive.id,
+            ) ??
+            struck.stack ??
+            before
+          const liveRetaliator = live(nextRetaliator.id) ?? nextRetaliator
+          retaliationHitBundles.set(
+            retalTargetId,
+            buildStrikeHitDisplayBundle({
+              catalog,
+              targetId: retalTargetId,
+              targetBefore: before,
+              targetAfter: retalTargetAfter,
+              damage: struck.damage,
+              killed: struck.killed,
+              missed: struck.missed,
+              parried: struck.parried,
+              fortifyNegated: struck.fortifyNegated === true,
+              attackerAfter: liveRetaliator,
+              reflectOnAttacker:
+                retalPostReflect > 0 && liveRetaliator
+                  ? { stack: liveRetaliator, damage: retalPostReflect }
+                  : null,
+              inflicts: retalInflicts,
+            }),
+          )
         }
         if (useCry && cry) {
           const left = cry.usesLeft - 1
@@ -3920,6 +3978,8 @@ export function resolveAttack(
         continue
       }
       const before = def
+      let growthGained = 0
+      const inflictOutcomes: FctInflictOutcome[] = []
       const struck = applyStrike(
         striker,
         def,
@@ -4046,6 +4106,12 @@ export function resolveAttack(
           if (shredded.lines.length > 0) {
             offensiveAnimVictims.noteStack(shredded.stack)
           }
+          if (shredded.fctLines.length > 0) {
+            inflictOutcomes.push({
+              stackId: victimId,
+              lines: shredded.fctLines,
+            })
+          }
         }
       }
       if (
@@ -4065,6 +4131,11 @@ export function resolveAttack(
           )
           stacks = writeStack(stacks, attackerId, buffed.stack)
           lines.push(...buffed.lines)
+          if (buffed.fctLines.length > 0) {
+            strikeMomentExtras.push(
+              stackDisplayBundle(buffed.stack, buffed.fctLines),
+            )
+          }
           const refreshed = live(attackerId)
           if (refreshed) {
             atk = refreshed
@@ -4091,6 +4162,7 @@ export function resolveAttack(
           )
           stacks = blessed.stacks
           lines.push(...blessed.lines)
+          strikeMomentExtras.push(...blessed.displayBundles)
         }
       }
       // Bouncy Bomb: deaths on THIS stack pulse min_dmg × deaths at enemies.
@@ -4114,6 +4186,9 @@ export function resolveAttack(
         )
         for (const [uid, n] of Object.entries(boom.unitDeaths)) {
           noteKill(Number(uid), n)
+        }
+        for (const pb of boom.displayBundles) {
+          offensiveHitBundles.set(pb.targetId, pb)
         }
         if (atk) {
           atk = live(attackerId)
@@ -4166,6 +4241,7 @@ export function resolveAttack(
               gained = struck.killed * grow
             }
             if (gained > 0) {
+              growthGained = gained
               atk = {
                 ...atk,
                 qty: atk.qty + gained,
@@ -4180,6 +4256,7 @@ export function resolveAttack(
           }
         }
       }
+      let postReflect = 0
       if (struck.damage > 0 && atk) {
         const damagedId =
           struck.spellRedirected && struck.stack ? struck.stack.id : def.id
@@ -4193,10 +4270,13 @@ export function resolveAttack(
               damageKindOf(unitById(catalog, atk.unitId)),
             catalog,
             random,
+            { ...battle, stacks },
           )
           let defender = post.defender
           atk = post.attacker
           lines.push(...post.lines)
+          inflictOutcomes.push(...post.fctByStack)
+          postReflect = post.reflectDamage
           if (defender.qty > 0 && atk) {
             const slow = tryFlatSpeedDebuff(
               atk,
@@ -4219,6 +4299,33 @@ export function resolveAttack(
           }
         }
       }
+      const damagedId =
+        struck.spellRedirected && struck.stack ? struck.stack.id : def.id
+      const targetAfter =
+        live(damagedId) ?? struck.stack ?? before
+      const liveAtk = atk ? live(attackerId) ?? atk : null
+      const bundle = buildStrikeHitDisplayBundle({
+        catalog,
+        targetId: def.id,
+        targetBefore: before,
+        targetAfter,
+        damage: struck.damage,
+        killed: struck.killed,
+        missed: struck.missed,
+        parried: struck.parried,
+        fortifyNegated: struck.fortifyNegated === true,
+        growthOnAttacker:
+          growthGained > 0 && liveAtk
+            ? { stack: liveAtk, amount: growthGained }
+            : null,
+        attackerAfter: liveAtk,
+        reflectOnAttacker:
+          postReflect > 0 && liveAtk
+            ? { stack: liveAtk, damage: postReflect }
+            : null,
+        inflicts: inflictOutcomes,
+      })
+      offensiveHitBundles.set(def.id, bundle)
     }
     return { pool, kills }
   }
@@ -4253,6 +4360,7 @@ export function resolveAttack(
     stacks = areaHeal.battle.stacks
     lines.push(...areaHeal.lines)
     healKeys.push(...areaHeal.healKeys)
+    strikeMomentExtras.push(...(areaHeal.displayBundles ?? []))
     noteAnimVictimsFromHitKeys(offensiveAnimVictims, areaHeal.healKeys, stacks)
     atk = live(attackerId)
   }
@@ -4432,6 +4540,7 @@ export function resolveAttack(
         stacks = healed.stacks
         lines.push(...healed.lines)
         healKeys.push(...healed.healKeys)
+        strikeMomentExtras.push(...(healed.displayBundles ?? []))
         noteAnimVictimsFromHitKeys(
           offensiveAnimVictims,
           healed.healKeys,
@@ -4492,6 +4601,10 @@ export function resolveAttack(
       hitKeys: offKeys.length > 0 ? [...offKeys] : offensiveHitKeys,
       strikeStacks: display.strikeStacks,
       strikeTombstones: display.strikeTombstones,
+      hitBundles: Object.fromEntries(offensiveHitBundles),
+      ...(strikeMomentExtras.length > 0
+        ? { strikeMomentExtras: [...strikeMomentExtras] }
+        : {}),
       ...(offensiveBeamPathHexes != null && offensiveBeamPathHexes.length > 0
         ? {
             beamPathHexes: offensiveBeamPathHexes.map((hex) => ({ ...hex })),
@@ -4506,6 +4619,7 @@ export function resolveAttack(
           }
         : {}),
     })
+    offensiveHitBundles.clear()
   }
 
   retaliationAnimVictims = createAttackPhaseAnimVictimTracker()
@@ -4523,7 +4637,9 @@ export function resolveAttack(
       strikeStacks: display.strikeStacks,
       strikeTombstones: display.strikeTombstones,
       isRetaliation: true,
+      hitBundles: Object.fromEntries(retaliationHitBundles),
     })
+    retaliationHitBundles.clear()
   }
 
   const extraShotAnim: AttackExtraShotAnim[] = []
@@ -4630,6 +4746,7 @@ export function resolveAttack(
     nextBattle = spiral.battle
     lines.push(...spiral.lines)
   }
+  let selfRezDisplayStackIds: string[] | undefined
   {
     const rez = applySelfRezThenTombstones(
       battle,
@@ -4640,6 +4757,9 @@ export function resolveAttack(
     )
     nextBattle = rez.battle
     lines.push(...rez.lines)
+    if (rez.selfRezDisplayStackIds && rez.selfRezDisplayStackIds.length > 0) {
+      selfRezDisplayStackIds = rez.selfRezDisplayStackIds
+    }
   }
   // S6-44 Tower passives — apply after all offensive waves (never retaliation).
   // BR S7-1 Druid: +1 Mana when a Grove stack attacks (any dmg type), once per
@@ -4782,5 +4902,6 @@ export function resolveAttack(
     ...(extraShotAnim.length > 0 ? { extraShotAnim } : {}),
     ...(midBattleAppears.length > 0 ? { midBattleAppears } : {}),
     ...(midBattleLeaveFields.length > 0 ? { midBattleLeaveFields } : {}),
+    ...(selfRezDisplayStackIds ? { selfRezDisplayStackIds } : {}),
   }
 }

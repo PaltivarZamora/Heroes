@@ -17,6 +17,11 @@ export type HeroMountBattleArt = {
 }
 
 const artCache = new Map<string, HeroMountBattleArt | null>()
+
+/** BR S13-93 temporary. */
+export function heroMountBattleArtCacheSize(): number {
+  return artCache.size
+}
 const warnedStem = new Set<string>()
 
 type RawFrame = {

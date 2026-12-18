@@ -8,7 +8,9 @@ import {
 } from '../town/catalog'
 import { siegeStructureStacks } from './siege'
 import {
+  applyTurnStartConditionHooks,
   tickRoundConditions,
+  tickTurnEndConditions,
   isSlowed,
   SLOW_SPEED_REDUCTION_PCT,
   type ConditionExtra,
@@ -37,6 +39,7 @@ import {
   applyShamanEndOfRoundNatureHeals,
 } from './summon'
 import { detonateFusedUnitTrapsAtRound } from './groundEffect'
+import { healStackBundle } from './combatDisplayBuilders'
 
 export type CombatSide = 'atk' | 'def'
 
@@ -119,6 +122,11 @@ export type CombatStack = {
   fromSummonOnKill?: boolean
   /** Remaining forced turns by catalog condition.id. */
   conditions?: Record<number, number>
+  /**
+   * Casting ability.id for spell-granted inspect rows (icon line stats.icon).
+   * Keys match inspect effect labels (e.g. "Fervor", "Guard").
+   */
+  effectSourceAbilityId?: Record<string, number>
   /** Polymorph-style extras keyed by condition.id. */
   conditionExtra?: Record<number, ConditionExtra>
   /** Hyper Focus: remaining condition-block attempts (any condition). */
@@ -147,9 +155,20 @@ export type CombatStack = {
   /** Floor for live Defense after % (Blood Lust). */
   defenseFloor?: number
   /** Blood Lust S7-10: divide live Defense by divisor, with floor, for N rounds. */
-  defenseDiv?: { divisor: number; floor: number; roundsLeft: number }
+  defenseDiv?: {
+    divisor: number
+    floor: number
+    roundsLeft: number
+    casterSide?: CombatSide
+    sourceAbilityId?: number
+  }
   /** Timed +% to physical/magic total damage (Blood Lust duration). */
-  timedDamagePct?: { pct: number; roundsLeft: number }
+  timedDamagePct?: {
+    pct: number
+    roundsLeft: number
+    casterSide?: CombatSide
+    sourceAbilityId?: number
+  }
   /** Rounds left for minDmgMult/maxDmgMult; omit = permanent. */
   dmgMultRoundsLeft?: number
   /** Signed % on live Resistance after base/flat (Druid Grove passive). */
@@ -188,25 +207,60 @@ export type CombatStack = {
   /** Battle Cry: override retaliation damage % for a use budget. */
   battleCryRetaliation?: { pct: number; usesLeft: number }
   /** Charge: temporary flat speed from caster hero Speed. */
-  speedBoost?: { amount: number; roundsLeft: number }
+  speedBoost?: {
+    amount: number
+    roundsLeft: number
+    casterSide?: CombatSide
+    sourceAbilityId?: number
+  }
   /** Guard: Defense multiplier for a number of rounds. */
-  defenseMult?: { mult: number; roundsLeft: number }
+  defenseMult?: {
+    mult: number
+    roundsLeft: number
+    casterSide?: CombatSide
+    sourceAbilityId?: number
+  }
   /** Guard S7-10: flat Defense bonus for a number of rounds. */
-  defenseBonus?: { amount: number; roundsLeft: number }
+  defenseBonus?: {
+    amount: number
+    roundsLeft: number
+    casterSide?: CombatSide
+    sourceAbilityId?: number
+  }
   /** Shield Wall: Resistance multiplier for a number of rounds. */
-  resistanceMult?: { mult: number; roundsLeft: number }
+  resistanceMult?: {
+    mult: number
+    roundsLeft: number
+    casterSide?: CombatSide
+    sourceAbilityId?: number
+  }
   /** Stoneskin S7-10: flat Resistance bonus for a number of rounds. */
-  resistanceBonus?: { amount: number; roundsLeft: number }
+  resistanceBonus?: {
+    amount: number
+    roundsLeft: number
+    casterSide?: CombatSide
+    sourceAbilityId?: number
+  }
   /** Immunity: remaining hits that deal zero damage (any source). */
   immunityHitsLeft?: number
   /** One-shot: this stack does not retaliate after the hit that just resolved. */
   skipRetaliationOnce?: boolean
   /** Camouflage: flat miss chance for incoming attacks, ticked at round start. */
-  evasion?: { pct: number; roundsLeft: number }
+  evasion?: {
+    pct: number
+    roundsLeft: number
+    casterSide?: CombatSide
+    sourceAbilityId?: number
+  }
   /** Mark Target: remaining hits that deal the attacker's guaranteed max_dmg. */
   markHitsLeft?: number
   /** Disarm: force outgoing min dmg; ticked at round start. */
-  disarm?: { roundsLeft: number; physicalOnly: boolean }
+  disarm?: {
+    roundsLeft: number
+    physicalOnly: boolean
+    casterSide?: CombatSide
+    sourceAbilityId?: number
+  }
   /** Sunder Armor: Physical (or all) attacks skip target Defense soak. */
   ignoreTargetArmor?: boolean
   /** When true with ignoreTargetArmor, only Physical attacks bypass soak. */
@@ -226,15 +280,24 @@ export type CombatStack = {
   startHex?: { q: number; r: number }
   /** Hex when this activation began (retreat_after_attack). */
   turnStartHex?: { q: number; r: number }
-  /** Forced Retreat: on next turn, walk toward startHex and end turn. */
-  forcedRetreatPending?: boolean
   /**
    * Absolute Speed override for N rounds (Chronomancer Temporal Bolt swap).
    * When set, replaces live speed entirely (does not stack with speedBoost).
    */
-  speedLock?: { value: number; roundsLeft: number }
+  speedLock?: {
+    value: number
+    roundsLeft: number
+    casterSide?: CombatSide
+    sourceAbilityId?: number
+  }
   /** Fervor: chance to repeat turn/retaliation; ticked each round. */
-  fervor?: { chancePct: number; roundsLeft: number; streak?: number }
+  fervor?: {
+    chancePct: number
+    roundsLeft: number
+    streak?: number
+    casterSide?: CombatSide
+    sourceAbilityId?: number
+  }
   /** Ordinary attacks use Finger of Death overflow kills (Execute). */
   killOnOverflow?: boolean
   /**
@@ -440,11 +503,6 @@ export function clearStatDebuffs(
     cleared.push('mark')
     next = { ...next, markHitsLeft: undefined }
   }
-  if (next.forcedRetreatPending) {
-    cleared.push('forced retreat')
-    next = { ...next, forcedRetreatPending: undefined }
-  }
-
   return { stack: next, cleared }
 }
 
@@ -699,6 +757,8 @@ export type CombatBattle = {
   armyTownCounts?: ArmyTownCounts
   /** Start-of-round condition logs (Polymorph break/expiry). */
   roundLog?: string[]
+  /** FCT bundles emitted with roundLog (Brisk Renewal, etc.). */
+  roundDisplayBundles?: import('./combatDisplayEvent').HitDisplayBundle[]
   /** End-of-round splash keys (Cleric heal / legacy Temple passives). */
   roundHitKeys?: string[]
   roundHealKeys?: string[]
@@ -1464,24 +1524,29 @@ export function startRound(
       .filter((row) => row.roundsLeft == null || row.roundsLeft > 0)
   }
   const firstId = order[0]
-  const turnStartVanish = firstId
-    ? expireVanishUntilOwnNextTurnAtTurnStart(
-        {
-          ...battle,
-          round: newRound,
-          stacks,
-          order,
-          activeIndex: 0,
-        },
-        firstId,
-        catalog,
-      )
-    : { battle: { ...battle, round: newRound, stacks, order, activeIndex: 0 }, lines: [] as string[] }
-  const roundLog = [...ticked.lines, ...turnStartVanish.lines]
-  return snapshotActiveTurnStartHex({
-    ...turnStartVanish.battle,
+  let roundBattle = {
+    ...battle,
     round: newRound,
-    stacks: turnStartVanish.battle.stacks,
+    stacks,
+    order,
+    activeIndex: 0,
+  }
+  const turnStartVanish = firstId
+    ? expireVanishUntilOwnNextTurnAtTurnStart(roundBattle, firstId, catalog)
+    : { battle: roundBattle, lines: [] as string[] }
+  roundBattle = turnStartVanish.battle
+  const turnStartBreak = firstId
+    ? applyTurnStartConditionHooks(roundBattle, firstId, catalog, random)
+    : { battle: roundBattle, lines: [] as string[] }
+  const roundLog = [
+    ...ticked.lines,
+    ...turnStartVanish.lines,
+    ...turnStartBreak.lines,
+  ]
+  return snapshotActiveTurnStartHex({
+    ...turnStartBreak.battle,
+    round: newRound,
+    stacks: turnStartBreak.battle.stacks,
     order,
     activeIndex: 0,
     roundLog,
@@ -1494,13 +1559,18 @@ export function startRound(
 function applyRecurringEndOfRoundHeals(
   battle: CombatBattle,
   catalog: ReferenceCatalog,
-): { battle: CombatBattle; lines: string[] } {
+): {
+  battle: CombatBattle
+  lines: string[]
+  displayBundles: import('./combatDisplayEvent').HitDisplayBundle[]
+} {
   const entries = battle.recurringHeals ?? []
   if (entries.length === 0) {
-    return { battle, lines: [] }
+    return { battle, lines: [], displayBundles: [] }
   }
   let stacks = battle.stacks
   const lines: string[] = []
+  const displayBundles: import('./combatDisplayEvent').HitDisplayBundle[] = []
   for (const entry of entries) {
     const amount = Math.max(
       entry.healMin,
@@ -1533,11 +1603,13 @@ function applyRecurringEndOfRoundHeals(
       lines.push(
         `Brisk Renewal: ${stack.qty} ${unit?.name ?? 'unit'} healed ${healed.healed}.`,
       )
+      displayBundles.push(healStackBundle(healed.stack, healed.healed))
     }
   }
   return {
     battle: { ...battle, stacks },
     lines,
+    displayBundles,
   }
 }
 
@@ -1565,10 +1637,18 @@ export function advanceTurn(
   const turnStartVanish = stackId
     ? expireVanishUntilOwnNextTurnAtTurnStart(battle, stackId, catalog)
     : { battle, lines: [] as string[] }
+  const turnStartBreak = stackId
+    ? applyTurnStartConditionHooks(
+        turnStartVanish.battle,
+        stackId,
+        catalog,
+        random,
+      )
+    : { battle: turnStartVanish.battle, lines: [] as string[] }
   return snapshotActiveTurnStartHex({
-    ...turnStartVanish.battle,
+    ...turnStartBreak.battle,
     activeIndex: next,
-    roundLog: turnStartVanish.lines,
+    roundLog: [...turnStartVanish.lines, ...turnStartBreak.lines],
   })
 }
 
@@ -1644,12 +1724,20 @@ export function forceEndRound(
     ...(temple.healKeys ?? []),
     ...(nature.healKeys ?? []),
   ]
-  if (prefix.length === 0 && hitKeys.length === 0 && healKeys.length === 0) {
+  const roundDisplayBundles =
+    healed.displayBundles.length > 0 ? healed.displayBundles : undefined
+  if (
+    prefix.length === 0 &&
+    hitKeys.length === 0 &&
+    healKeys.length === 0 &&
+    !roundDisplayBundles
+  ) {
     return totems.battle
   }
   return {
     ...totems.battle,
     roundLog: [...prefix, ...(totems.battle.roundLog ?? [])],
+    ...(roundDisplayBundles ? { roundDisplayBundles } : {}),
     roundHitKeys: hitKeys.length > 0 ? hitKeys : undefined,
     roundHealKeys: healKeys.length > 0 ? healKeys : undefined,
   }
@@ -1824,7 +1912,11 @@ export function endStackTurn(
   stackId: string,
   wasteExtraTurn = false,
   catalog?: ReferenceCatalog,
-): { battle: CombatBattle; lines: string[] } {
+): {
+  battle: CombatBattle
+  lines: string[]
+  displayBundles?: import('./combatDisplayEvent').HitDisplayBundle[]
+} {
   let lines: string[] = []
   if (catalog) {
     const vanished = tryVanishOnMoveNoAttack(battle, stackId, catalog)
@@ -1833,34 +1925,43 @@ export function endStackTurn(
   }
   const current = battle.stacks.find((stack) => stack.id === stackId)
   const grantExtra = !wasteExtraTurn && current?.extraTurnThisRound === true
+  const condLines: string[] = []
+  let turnEndStacks = battle.stacks
+  turnEndStacks = battle.stacks.map((stack) => {
+    if (stack.id !== stackId) {
+      return stack
+    }
+    let row = stack
+    if (catalog && row.qty > 0) {
+      const ticked = tickTurnEndConditions(row, catalog)
+      row = ticked.stack
+      condLines.push(...ticked.lines)
+    }
+    const spent = consumeTurnUses(row)
+    const cleared = {
+      ...spent,
+      movedThisTurn: undefined,
+      attackedThisTurn: undefined,
+    }
+    if (grantExtra) {
+      return {
+        ...cleared,
+        hasActedThisRound: false,
+        extraTurnThisRound: false,
+      }
+    }
+    return {
+      ...cleared,
+      hasActedThisRound: true,
+      extraTurnThisRound: false,
+    }
+  })
   return {
     battle: {
       ...battle,
-      stacks: battle.stacks.map((stack) => {
-        if (stack.id !== stackId) {
-          return stack
-        }
-        const spent = consumeTurnUses(stack)
-        const cleared = {
-          ...spent,
-          movedThisTurn: undefined,
-          attackedThisTurn: undefined,
-        }
-        if (grantExtra) {
-          return {
-            ...cleared,
-            hasActedThisRound: false,
-            extraTurnThisRound: false,
-          }
-        }
-        return {
-          ...cleared,
-          hasActedThisRound: true,
-          extraTurnThisRound: false,
-        }
-      }),
+      stacks: turnEndStacks,
     },
-    lines,
+    lines: [...lines, ...condLines],
   }
 }
 

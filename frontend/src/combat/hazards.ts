@@ -11,6 +11,7 @@ export type HazardTick = MoatTick & {
   fireLabel: string
   /** Moat / non-fire lines only (Fire is summarized separately when walking). */
   moatLines: string[]
+  displayBundles?: import('./combatDisplayEvent').HitDisplayBundle[]
 }
 
 /**
@@ -45,5 +46,9 @@ export function applyStandingHazards(
     fireKilled: fire.killed,
     fireLabel: fire.label,
     moatLines: moat.lines,
+    displayBundles: [
+      ...(moat.displayBundles ?? []),
+      ...(fire.displayBundles ?? []),
+    ],
   }
 }

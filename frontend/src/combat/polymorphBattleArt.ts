@@ -13,8 +13,6 @@ import {
 } from './battleUnitSheet'
 import type { StackBattleVisual } from './combatUnitAnimVisual'
 import { isPolymorphed } from './condition'
-import { setDevPolymorphSheetStatus } from './polymorphDevLog'
-
 const warnedMissingArt = new Set<string>()
 
 export function polymorphArtConfigForStack(
@@ -67,10 +65,6 @@ export async function loadPolymorphBattleArt(
 ): Promise<BattleUnitSheetSet | null> {
   const cfg = polymorphBattleArtConfig(catalog)
   if (!cfg) {
-    setDevPolymorphSheetStatus({
-      kind: 'failed',
-      reason: 'polymorph_stem / polymorph_town_id or town folder missing in catalog',
-    })
     return null
   }
   invalidatePolymorphBattleSheetCache(cfg.stem, cfg.townFolder)

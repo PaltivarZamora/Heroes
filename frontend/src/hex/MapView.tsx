@@ -33,14 +33,14 @@ import {
   restoreExplored,
 } from './world'
 import { hexDistance } from './pathfinding'
-import { strokeRoadSegments } from './roadRender'
+import { ROAD_STROKE_COLOR, strokeRoadSegments } from './roadRender'
 import { loadHexTerrainTextures } from './terrainTextures'
 import { WorldChunkRenderer } from './worldRenderChunks'
 import { clientPointInElement } from '../layout/clientPointer'
 import { clampCamera, PAN_SPEED_PX_PER_SEC } from './camera'
 
 const NEUTRAL_TINT = 0x9e9e9e
-const ROAD_TAN = 0xc9a86c
+const ROAD_TAN = ROAD_STROKE_COLOR
 const DIM_ALPHA = 0.5
 
 type MapViewProps = {

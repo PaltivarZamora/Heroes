@@ -99,6 +99,11 @@ export type BattleUnitSheetSet = {
 }
 
 const sheetCache = new Map<string, BattleUnitSheetSet | null>()
+
+/** BR S13-93 temporary. */
+export function battleUnitSheetCacheSize(): number {
+  return sheetCache.size
+}
 const sheetInflight = new Map<string, Promise<BattleUnitSheetSet | null>>()
 const sheetFailCache = new Map<string, { url: string; reason: string }>()
 const warnedMissingSheet = new Set<string>()
@@ -758,8 +763,6 @@ export function resetBattleUnitSheetSessionWarnings(): void {
   warnedDieNotDrawable.clear()
 }
 
-import { setDevPolymorphSheetStatus } from './polymorphDevLog'
-
 const POLYMORPH_SHEET_CACHE_PREFIX = 'polymorph/'
 
 function polymorphSheetCacheKey(stem: string, townFolder: string): string {
@@ -838,11 +841,6 @@ export async function loadPolymorphBattleIdleSheet(
       idleSheet = await loadStandOnlyIdleSheet(dir, stem)
     }
     if (!idleSheet) {
-      const reason =
-        idle.fail != null
-          ? `${idle.fail.url} — ${idle.fail.reason}`
-          : `stand-only ${dir}/${stem}_Stand.png`
-      setDevPolymorphSheetStatus({ kind: 'failed', reason })
       return null
     }
     const set: BattleUnitSheetSet = {
@@ -854,7 +852,6 @@ export async function loadPolymorphBattleIdleSheet(
       partnerSoundStem: null,
     }
     sheetCache.set(key, set)
-    setDevPolymorphSheetStatus({ kind: 'loaded' })
     return set
   })()
   sheetInflight.set(key, promise as Promise<BattleUnitSheetSet | null>)

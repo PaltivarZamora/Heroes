@@ -47,12 +47,20 @@ import {
   fervorChainChancePct,
   formatStatBonus,
   multiBoltCount,
+  hitCountFromStatDiv,
   scaledResourceStat,
   statDiv,
 } from './abilityStatMath'
 import { chanceRollLog, formatChancePct, rollChancePct } from './combatLog'
+
 import { hexDistance } from '../hex/pathfinding'
-import { relocateAwayFrom, relocateRandom, relocateToHex, landableHexes } from './relocate'
+import {
+  relocateAwayFrom,
+  relocateNearestTo,
+  relocateRandom,
+  relocateToHex,
+  landableHexes,
+} from './relocate'
 import {
   barrierLineDir,
   barrierLineHexes,
@@ -102,7 +110,7 @@ import { type MidBattleAppearSlot } from './battleAppear'
 import { applyEvokerSpellBonus } from './heroArmyPassives'
 import { scatterShadowSeeds } from './shadow'
 import {
-  stackFromTombstone,
+  applyTombToLivingStack,
   syncTombstonesFromWipes,
   tombstoneHexKeys,
   tombstoneAt,
@@ -120,6 +128,12 @@ import {
   liveResistance,
   tryInflictSpec,
 } from './condition'
+import type { HitDisplayBundle } from './combatDisplayEvent'
+import { tombReviveDisplayBundle } from './coverSwapDisplay'
+import {
+  fctResistedAbilityLine,
+  SpellFctSink,
+} from './spellEffectFct'
 import {
   buildGroundEffectFromAbility,
   clearGroundEffectsOnKeys,
@@ -154,6 +168,7 @@ export type AbilityBeat = {
   flashes: AbilityFlash[]
   /** Stacks that should begin appear on this beat (display only). */
   appearStackIds?: string[]
+  displayBundles?: import('./combatDisplayEvent').HitDisplayBundle[]
 }
 
 export type AbilityResolve = {
@@ -175,6 +190,7 @@ export type AbilityResolve = {
   preMoveBattle?: CombatBattle
   /** Barrier / Barricade / terrain stamps: updated combat tiles for the field. */
   tiles?: CombatTile[]
+  displayBundles?: import('./combatDisplayEvent').HitDisplayBundle[]
 }
 
 export type TargetGroup = 'friend' | 'enemy' | 'either'
@@ -333,9 +349,30 @@ function isChargeStats(stats: Record<string, unknown>): boolean {
 
 function isInstantPulse(stats: Record<string, unknown>): boolean {
   return (
-    stats.instant === true &&
     stats.guaranteed_max_dmg === true &&
-    !isChargeStats(stats)
+    !isChargeStats(stats) &&
+    (stats.instant === true ||
+      stats.no_turn_cost === true ||
+      (typeof stats.shape === 'string' &&
+        stats.shape.trim().toLowerCase() === 'pulse'))
+  )
+}
+
+function statsForcesReturnToStart(stats: Record<string, unknown>): boolean {
+  return (
+    stats.forces_return_to_start === true || stats.return_to_start === true
+  )
+}
+
+function casterAbilityHitCount(
+  catalog: ReferenceCatalog,
+  caster: Hero,
+  ability: AbilityRow,
+  stats: Record<string, unknown>,
+): number | null {
+  return hitCountFromStatDiv(
+    casterStat(catalog, caster, ability.resource_id),
+    stats,
   )
 }
 
@@ -1354,18 +1391,12 @@ function applyDeltaAllStats(
   casterSide: CombatSide,
   target: CombatStack,
 ): { stack: CombatStack; notes: string[] } {
-  if (stats.direction_by_target_side !== true) {
-    return { stack: target, notes: [] }
-  }
   const factor = asFinite(stats.delta_all_stats_stat)
   if (factor == null) {
     return { stack: target, notes: [] }
   }
   const intel = casterStat(catalog, caster, MANA_RESOURCE_ID)
-  const mag = Math.max(0, Math.floor(intel * factor))
-  if (mag === 0) {
-    return { stack: target, notes: [] }
-  }
+  const mag = Math.max(1, Math.floor(intel * factor))
   const signed = target.side === casterSide ? mag : -mag
   if (hasDebuffImmunity(target) && signed < 0) {
     return {
@@ -1483,6 +1514,7 @@ function applyPrecisionTraits(
   caster: Hero,
   ability: AbilityRow,
   target: CombatStack,
+  casterSide: CombatSide,
 ): { stack: CombatStack; notes: string[] } {
   let stack = target
   const notes: string[] = []
@@ -1543,7 +1575,14 @@ function applyPrecisionTraits(
       casterStat(catalog, caster, ability.resource_id) / durationDiv,
     )
     if (rounds > 0) {
-      stack = { ...stack, evasion: { pct: evadePct, roundsLeft: rounds } }
+      stack = {
+        ...stack,
+        evasion: {
+          pct: evadePct,
+          roundsLeft: rounds,
+          casterSide,
+        },
+      }
       notes.push(
         `${stackName(catalog, target)} camouflaged (${Math.floor(evadePct)}% evade, ${rounds} round${rounds === 1 ? '' : 's'})`,
       )
@@ -1553,17 +1592,12 @@ function applyPrecisionTraits(
     if (hasDebuffImmunity(stack)) {
       notes.push(`${stackName(catalog, target)} immune to mark (Iron Will)`)
     } else {
-      const hitDiv = statDiv(stats, 'hit_count_stat_div')
-      if (hitDiv != null) {
-        const hits = Math.floor(
-          casterStat(catalog, caster, ability.resource_id) / hitDiv,
+      const hits = casterAbilityHitCount(catalog, caster, ability, stats)
+      if (hits != null) {
+        stack = { ...stack, markHitsLeft: hits }
+        notes.push(
+          `${stackName(catalog, target)} marked (${hits} max-dmg hit${hits === 1 ? '' : 's'})`,
         )
-        if (hits > 0) {
-          stack = { ...stack, markHitsLeft: hits }
-          notes.push(
-            `${stackName(catalog, target)} marked (${hits} max-dmg hit${hits === 1 ? '' : 's'})`,
-          )
-        }
       }
     }
   }
@@ -1585,7 +1619,11 @@ function applyPrecisionTraits(
               stats.requires_dmg_type.toLowerCase() === 'physical'
             stack = {
               ...stack,
-              disarm: { roundsLeft: rounds, physicalOnly },
+              disarm: {
+                roundsLeft: rounds,
+                physicalOnly,
+                casterSide,
+              },
             }
             notes.push(
               `${stackName(catalog, target)} disarmed (${rounds} round${rounds === 1 ? '' : 's'}${physicalOnly ? ', Physical only' : ''})`,
@@ -1626,26 +1664,21 @@ function applyPrecisionTraits(
   }
   const reflectPct = asFinite(stats.reflect_pct)
   if (reflectPct != null && reflectPct > 0) {
-    const hitDiv = statDiv(stats, 'hit_count_stat_div')
-    if (hitDiv != null) {
-      const hits = Math.floor(
-        casterStat(catalog, caster, ability.resource_id) / hitDiv,
-      )
-      if (hits > 0) {
-        stack = {
-          ...stack,
-          reflect: {
-            pct: reflectPct,
-            hitsLeft: hits,
-            physicalOnly: stats.reflects_physical_only === true,
-          },
-        }
-        notes.push(
-          `${stackName(catalog, target)} reflects ${Math.floor(reflectPct)}% (${hits} hit${hits === 1 ? '' : 's'}${
-            stats.reflects_physical_only === true ? ', Physical' : ''
-          })`,
-        )
+    const hits = casterAbilityHitCount(catalog, caster, ability, stats)
+    if (hits != null) {
+      stack = {
+        ...stack,
+        reflect: {
+          pct: reflectPct,
+          hitsLeft: hits,
+          physicalOnly: stats.reflects_physical_only === true,
+        },
       }
+      notes.push(
+        `${stackName(catalog, target)} reflects ${Math.floor(reflectPct)}% (${hits} hit${hits === 1 ? '' : 's'}${
+          stats.reflects_physical_only === true ? ', Physical' : ''
+        })`,
+      )
     }
   }
   if (
@@ -1673,18 +1706,6 @@ function applyPrecisionTraits(
     stack = { ...stack, exposed: true }
     notes.push(`${stackName(catalog, target)} exposed`)
   }
-  if (stats.forces_return_to_start === true) {
-    if (hasDebuffImmunity(stack)) {
-      notes.push(
-        `${stackName(catalog, target)} immune to forced retreat (Iron Will)`,
-      )
-    } else {
-      stack = { ...stack, forcedRetreatPending: true }
-      notes.push(
-        `${stackName(catalog, target)} will retreat to their starting hex next turn`,
-      )
-    }
-  }
   const chancePct =
     fervorChainChancePct(
       heroEffectiveStatsForHero(catalog, caster)
@@ -1698,7 +1719,11 @@ function applyPrecisionTraits(
     )
     stack = {
       ...stack,
-      fervor: { chancePct, roundsLeft: rounds },
+      fervor: {
+        chancePct,
+        roundsLeft: rounds,
+        casterSide,
+      },
     }
     notes.push(
       `${stackName(catalog, target)} fervor ${chancePct}% (${rounds} round${rounds === 1 ? '' : 's'})`,
@@ -1780,7 +1805,11 @@ function applyPrecisionTraits(
     if (amount > 0) {
       stack = {
         ...stack,
-        speedBoost: { amount, roundsLeft: rounds },
+        speedBoost: {
+          amount,
+          roundsLeft: rounds,
+          casterSide,
+        },
       }
       notes.push(
         `${stackName(catalog, target)} speed +${amount} (${rounds} round${rounds === 1 ? '' : 's'})`,
@@ -1799,7 +1828,11 @@ function applyPrecisionTraits(
     if (rounds > 0) {
       stack = {
         ...stack,
-        defenseMult: { mult: defMult, roundsLeft: rounds },
+        defenseMult: {
+          mult: defMult,
+          roundsLeft: rounds,
+          casterSide,
+        },
       }
       notes.push(
         `${stackName(catalog, target)} defense ×${defMult} (${rounds} round${rounds === 1 ? '' : 's'})`,
@@ -1819,7 +1852,11 @@ function applyPrecisionTraits(
     if (amount > 0 && rounds > 0) {
       stack = {
         ...stack,
-        defenseBonus: { amount, roundsLeft: rounds },
+        defenseBonus: {
+          amount,
+          roundsLeft: rounds,
+          casterSide,
+        },
       }
       notes.push(
         `${stackName(catalog, target)} defense +${amount} (${rounds} round${rounds === 1 ? '' : 's'})`,
@@ -1839,7 +1876,11 @@ function applyPrecisionTraits(
     if (amount > 0 && rounds > 0) {
       stack = {
         ...stack,
-        resistanceBonus: { amount, roundsLeft: rounds },
+        resistanceBonus: {
+          amount,
+          roundsLeft: rounds,
+          casterSide,
+        },
       }
       notes.push(
         `${stackName(catalog, target)} resistance +${amount} (${rounds} round${rounds === 1 ? '' : 's'})`,
@@ -1862,7 +1903,11 @@ function applyPrecisionTraits(
         if (mult > 0) {
           stack = {
             ...stack,
-            defenseMult: { mult, roundsLeft: rounds },
+            defenseMult: {
+              mult,
+              roundsLeft: rounds,
+              casterSide,
+            },
           }
           notes.push(
             `${stackName(catalog, target)} defense ×${mult} (${rounds} round${rounds === 1 ? '' : 's'})`,
@@ -1874,7 +1919,11 @@ function applyPrecisionTraits(
         if (mult > 0) {
           stack = {
             ...stack,
-            resistanceMult: { mult, roundsLeft: rounds },
+            resistanceMult: {
+              mult,
+              roundsLeft: rounds,
+              casterSide,
+            },
           }
           notes.push(
             `${stackName(catalog, target)} resistance ×${mult} (${rounds} round${rounds === 1 ? '' : 's'})`,
@@ -1890,14 +1939,8 @@ function applyPrecisionTraits(
     stats.takes_dmg_source == null &&
     statDiv(stats, 'hit_count_stat_div') != null
   ) {
-    const hitDiv = statDiv(stats, 'hit_count_stat_div')!
-    const hits = Math.max(
-      0,
-      Math.floor(
-        casterStat(catalog, caster, ability.resource_id) / hitDiv,
-      ),
-    )
-    if (hits > 0) {
+    const hits = casterAbilityHitCount(catalog, caster, ability, stats)
+    if (hits != null) {
       stack = {
         ...stack,
         immunityHitsLeft: hits,
@@ -1919,6 +1962,7 @@ function applyStrengthSwing(
   catalog: ReferenceCatalog,
   caster: Hero,
   target: CombatStack,
+  casterSide: CombatSide,
 ): { stack: CombatStack; notes: string[] } {
   const dmgStat = asFinite(stats.dmg_buff_pct_stat)
   const defStat = asFinite(stats.def_debuff_pct_stat)
@@ -1948,7 +1992,11 @@ function applyStrengthSwing(
       if (rounds > 0) {
         stack = {
           ...stack,
-          timedDamagePct: { pct, roundsLeft: rounds },
+          timedDamagePct: {
+            pct,
+            roundsLeft: rounds,
+            casterSide,
+          },
         }
         notes.push(
           `${stackName(catalog, target)} buff: +${pct}% damage (${rounds} round${rounds === 1 ? '' : 's'})`,
@@ -1971,7 +2019,12 @@ function applyStrengthSwing(
     const left = rounds > 0 ? rounds : 1
     stack = {
       ...stack,
-      defenseDiv: { divisor: defDivisor, floor, roundsLeft: left },
+      defenseDiv: {
+        divisor: defDivisor,
+        floor,
+        roundsLeft: left,
+        casterSide,
+      },
     }
     notes.push(
       `${stackName(catalog, target)} defense ÷${defDivisor} (floor ${floor}, ${left} round${left === 1 ? '' : 's'})`,
@@ -2040,7 +2093,7 @@ function hasEffectKeys(stats: Record<string, unknown>): boolean {
     stats.grants_ignore_target_armor === true ||
     stats.reflect_pct != null ||
     stats.reveals_enemy_stats === true ||
-    stats.forces_return_to_start === true ||
+    statsForcesReturnToStart(stats) ||
     stats.chain_trigger_pct_stat != null ||
     stats.retaliation_dmg_pct != null ||
     stats.speed_buff_flat_stat != null ||
@@ -2109,7 +2162,12 @@ function applyHealPool(
   pool: number,
   catalog: ReferenceCatalog,
   targets: CombatStack[],
-): { stacks: CombatStack[]; healed: number; notes: string[] } {
+  onHeal?: (stack: CombatStack, amount: number) => void,
+): {
+  stacks: CombatStack[]
+  healed: number
+  notes: string[]
+} {
   let remaining = Math.max(0, Math.floor(pool))
   let healedTotal = 0
   const notes: string[] = []
@@ -2141,6 +2199,7 @@ function applyHealPool(
       notes.push(
         `${stackName(catalog, live)} healed for ${applied.healed} (${applied.stack.topHealth}/${full}).`,
       )
+      onHeal?.(applied.stack, applied.healed)
     }
   }
   return { stacks: nextStacks, healed: healedTotal, notes }
@@ -2167,6 +2226,7 @@ function applyOneEffect(
   beats?: AbilityBeat[]
   tiles?: CombatTile[]
   appears?: MidBattleAppearSlot[]
+  displayBundles?: HitDisplayBundle[]
 } {
   let stacks = battle.stacks
   let tombstones = [...(battle.tombstones ?? [])]
@@ -2175,6 +2235,30 @@ function applyOneEffect(
   const flashes: AbilityFlash[] = []
   const beats: AbilityBeat[] = []
   const appears: MidBattleAppearSlot[] = []
+  const displayBundles: HitDisplayBundle[] = []
+  let pacedBeatBundles: HitDisplayBundle[] | null = null
+  const pushSpellBundle = (bundle: HitDisplayBundle | null | undefined) => {
+    if (!bundle) {
+      return
+    }
+    if (pacedBeatBundles) {
+      pacedBeatBundles.push(bundle)
+    } else {
+      displayBundles.push(bundle)
+    }
+  }
+  const spellFct = new SpellFctSink(
+    catalog,
+    casterSide,
+    ability,
+    pushSpellBundle,
+    (stackId, tagged) => {
+      stacks = writeCombatStack(stacks, stackId, tagged)
+    },
+  )
+  const markSpellTarget = (live: CombatStack) => {
+    spellFct.begin(live)
+  }
   let workingTiles = tiles
   const spellGeHitHexes: Axial[] = []
   const liveTargets = () =>
@@ -2182,15 +2266,76 @@ function applyOneEffect(
       .map((row) => stacks.find((s) => s.id === row.id))
       .filter((row): row is CombatStack => row != null && row.qty > 0)
 
+  if (statsForcesReturnToStart(stats)) {
+    for (const target of liveTargets()) {
+      const live = stacks.find((row) => row.id === target.id)
+      if (!live || live.qty <= 0 || isHeroStack(live)) {
+        continue
+      }
+      markSpellTarget(live)
+      if (hasDebuffImmunity(live)) {
+        lines.push(
+          `${ability.name}: ${stackName(catalog, live)} immune to forced retreat (Iron Will).`,
+        )
+        spellFct.resist(live.id, fctResistedAbilityLine(ability.name))
+        continue
+      }
+      const goal = live.startHex ?? { q: live.q, r: live.r }
+      const relocated = relocateNearestTo(
+        { ...battle, stacks, tombstones },
+        catalog,
+        workingTiles,
+        live.id,
+        goal,
+      )
+      let nextBattle = relocated.battle
+      stacks = nextBattle.stacks
+      if (relocated.moved && relocated.to) {
+        const boom = tryTriggerGroundEffectsOnEnter(
+          nextBattle,
+          live.id,
+          catalog,
+          workingTiles,
+          heroes,
+          random,
+          { isFinalMoveStep: true },
+        )
+        nextBattle = boom.battle
+        stacks = nextBattle.stacks
+        lines.push(...boom.lines)
+        for (const row of boom.displayBundles ?? []) {
+          displayBundles.push(row)
+        }
+        lines.push(
+          `${ability.name}: ${stackName(catalog, live)} forced back to (${relocated.to.q},${relocated.to.r}).`,
+        )
+        flashes.push({
+          keys: [
+            occupancyKey(live.q, live.r),
+            occupancyKey(relocated.to.q, relocated.to.r),
+          ],
+          color: 'blue',
+        })
+      } else {
+        lines.push(
+          `${ability.name}: ${stackName(catalog, live)} is already at their battle-start position.`,
+        )
+      }
+      battle = { ...nextBattle, stacks }
+    }
+  }
+
   const snapshotBeat = (
     beatLines: string[],
     beatFlashes: AbilityFlash[],
     beatAppearStackIds: string[],
+    beatDisplay: HitDisplayBundle[],
   ) => {
     if (
       beatLines.length === 0 &&
       beatFlashes.length === 0 &&
-      beatAppearStackIds.length === 0
+      beatAppearStackIds.length === 0 &&
+      beatDisplay.length === 0
     ) {
       return
     }
@@ -2199,6 +2344,9 @@ function applyOneEffect(
       flashes: beatFlashes,
       ...(beatAppearStackIds.length > 0
         ? { appearStackIds: [...beatAppearStackIds] }
+        : {}),
+      ...(beatDisplay.length > 0
+        ? { displayBundles: [...beatDisplay] }
         : {}),
     })
   }
@@ -2437,7 +2585,13 @@ function scaleDamageVsTag(
   return Math.max(0, Math.floor(damage * mult))
 }
 
-const hitOne = (target: CombatStack, raw: number) => {
+let flushSpellFctPerHit = false
+  const hitOne = (
+    target: CombatStack,
+    raw: number,
+    flushAfter?: boolean,
+  ) => {
+    const flushNow = flushAfter === true || flushSpellFctPerHit
     let victim = stacks.find((row) => row.id === target.id) ?? target
     const evadePct = Math.max(
       victim.evasion?.pct ?? 0,
@@ -2486,6 +2640,7 @@ const hitOne = (target: CombatStack, raw: number) => {
         victim = stacks.find((row) => row.id === pick.id) ?? pick
       }
     }
+    const meta = spellFct.begin(victim)
     const overflow = stats.kill_on_overflow === true
     const defender = heroForSide(victim.side, heroes)
     const scaled = scaleDamageVsTag(raw, catalog, victim, stats)
@@ -2511,6 +2666,13 @@ const hitOne = (target: CombatStack, raw: number) => {
       lines.push(
         `${ability.name} hit ${victim.qty} ${stackName(catalog, victim)} but Fortify negated the blow.`,
       )
+      const after =
+        stacks.find((row) => row.id === victim.id) ?? applied.stack ?? victim
+      meta.damageAttempted = true
+      meta.fortifyNegated = true
+      if (flushNow) {
+        spellFct.flush(victim.id, after)
+      }
       return occupancyKey(victim.q, victim.r)
     }
     const block =
@@ -2525,6 +2687,14 @@ const hitOne = (target: CombatStack, raw: number) => {
     lines.push(
       `${ability.name} hit ${victim.qty} ${stackName(catalog, victim)} for ${taken} dmg${block}${died}${saved}.`,
     )
+    const after =
+      stacks.find((row) => row.id === victim.id) ?? applied.stack ?? victim
+    meta.damageAttempted = true
+    meta.damage += taken
+    meta.kills += applied.killed
+    if (flushNow) {
+      spellFct.flush(victim.id, after)
+    }
     return occupancyKey(victim.q, victim.r)
   }
 
@@ -2624,6 +2794,9 @@ const hitOne = (target: CombatStack, raw: number) => {
       nextBattle = boom.battle
       lines.push(...boom.lines)
       groundEffects = nextBattle.groundEffects ?? []
+      for (const row of boom.displayBundles ?? []) {
+        displayBundles.push(row)
+      }
     }
     stacks = nextBattle.stacks
     battle = { ...nextBattle, stacks, groundEffects }
@@ -2648,6 +2821,7 @@ const hitOne = (target: CombatStack, raw: number) => {
     const shape = shapeFromStats(stats)
     const skipFriendlyDmg = stats.friendly_takes_dmg === false
     const paceMultiHits = shape === 'multi' && stats.move_type === 'random'
+    flushSpellFctPerHit = paceMultiHits
     const nextRaw = () => {
       const rolled = rollEachHit
         ? rawAbilityDamage(stats, catalog, caster, random)
@@ -2734,6 +2908,10 @@ const hitOne = (target: CombatStack, raw: number) => {
         const beatLines: string[] = []
         const beatFlashes: AbilityFlash[] = []
         const beatAppearStackIds: string[] = []
+        const beatDisplayBundles: HitDisplayBundle[] = []
+        if (paceMultiHits) {
+          pacedBeatBundles = beatDisplayBundles
+        }
         let pick: CombatStack | null = null
         let spikeHex: { q: number; r: number } | null = null
         if (targetHexes) {
@@ -2810,7 +2988,13 @@ const hitOne = (target: CombatStack, raw: number) => {
               }
             }
             if (paceMultiHits) {
-              snapshotBeat(beatLines, beatFlashes, beatAppearStackIds)
+              snapshotBeat(
+                beatLines,
+                beatFlashes,
+                beatAppearStackIds,
+                beatDisplayBundles,
+              )
+              pacedBeatBundles = beatDisplayBundles
             }
             continue
           }
@@ -2908,8 +3092,14 @@ const hitOne = (target: CombatStack, raw: number) => {
           }
         }
         if (paceMultiHits) {
-          snapshotBeat(beatLines, beatFlashes, beatAppearStackIds)
+          snapshotBeat(
+            beatLines,
+            beatFlashes,
+            beatAppearStackIds,
+            beatDisplayBundles,
+          )
         }
+        pacedBeatBundles = null
       }
     } else if (shape === 'chain') {
       const casterHex =
@@ -3106,6 +3296,17 @@ const hitOne = (target: CombatStack, raw: number) => {
         if (struck.damage > 0) {
           spellGeHitHexes.push({ q: target.q, r: target.r })
         }
+        const after =
+          stacks.find((row) => row.id === target.id) ?? nextStack ?? target
+        const meta = spellFct.begin(after)
+        meta.damageAttempted = true
+        meta.missed = struck.missed
+        meta.parried = struck.parried
+        meta.fortifyNegated = struck.fortifyNegated === true
+        if (!struck.missed && !struck.parried && !struck.fortifyNegated) {
+          meta.damage += struck.damage
+          meta.kills += struck.killed
+        }
       }
     }
     if (keys.length > 0) {
@@ -3225,8 +3426,11 @@ const hitOne = (target: CombatStack, raw: number) => {
       lines.push(
         `${ability.name}: ${stackName(catalog, live)} immune to debuffs (Iron Will).`,
       )
+      spellFct.begin(live)
+      spellFct.resist(live.id, fctResistedAbilityLine(ability.name))
       continue
     }
+    spellFct.begin(live)
     const next = applyOutputAndMitigationKeys(
       stats,
       ability,
@@ -3249,7 +3453,13 @@ const hitOne = (target: CombatStack, raw: number) => {
       casterSide,
       rolled.stack,
     )
-    const swung = applyStrengthSwing(stats, catalog, caster, mutated.stack)
+    const swung = applyStrengthSwing(
+      stats,
+      catalog,
+      caster,
+      mutated.stack,
+      casterSide,
+    )
     const critted = applyCritBonuses(
       stats,
       catalog,
@@ -3271,6 +3481,7 @@ const hitOne = (target: CombatStack, raw: number) => {
       caster,
       ability,
       rushed.stack,
+      casterSide,
     )
     const notes = [
       ...next.notes,
@@ -3281,7 +3492,7 @@ const hitOne = (target: CombatStack, raw: number) => {
       ...rushed.notes,
       ...traits.notes,
     ]
-    if (notes.length === 0) {
+  if (notes.length === 0) {
       continue
     }
     stacks = writeCombatStack(stacks, live.id, traits.stack)
@@ -3339,10 +3550,11 @@ const hitOne = (target: CombatStack, raw: number) => {
         if (nextQty <= live.qty) {
           continue
         }
-        stacks = writeCombatStack(stacks, live.id, {
-          ...live,
-          qty: nextQty,
-        })
+        const revivedStack = { ...live, qty: nextQty }
+        stacks = writeCombatStack(stacks, live.id, revivedStack)
+        const rmeta = spellFct.begin(revivedStack)
+        rmeta.reviveAttempted = true
+        rmeta.revived += revived
         lines.push(
           `${ability.name}: ${stackName(catalog, live)} revived +${revived}.`,
         )
@@ -3383,11 +3595,24 @@ const hitOne = (target: CombatStack, raw: number) => {
                 `${ability.name}: no room to revive ${unitById(catalog, tomb.unitId)?.name ?? 'unit'}.`,
               )
             } else {
-              const raised = stackFromTombstone(tomb, catalog, revived)
-              raised.q = anchor.q
-              raised.r = anchor.r
-              stacks = [...stacks.filter((row) => row.id !== raised.id), raised]
-              tombstones = tombstones.filter((row) => row.id !== tomb.id)
+              const raisedResult = applyTombToLivingStack(
+                { ...battle, stacks, tombstones },
+                tomb,
+                catalog,
+                revived,
+                anchor,
+              )
+              stacks = raisedResult.battle.stacks
+              tombstones = raisedResult.battle.tombstones ?? []
+              const raised = raisedResult.stack
+              const rmeta = spellFct.begin(raised)
+              rmeta.reviveAttempted = true
+              const tombBundle = tombReviveDisplayBundle(
+                catalog,
+                raised,
+                raisedResult.revivedQty,
+              )
+              pushSpellBundle(tombBundle)
               lines.push(
                 `${ability.name}: ${stackName(catalog, raised)} revived +${revived}.`,
               )
@@ -3410,13 +3635,7 @@ const hitOne = (target: CombatStack, raw: number) => {
 
   const conditionId = Math.floor(asFinite(stats.inflicts_condition) ?? 0)
   if (conditionId > 0) {
-    const hitDiv = statDiv(stats, 'hit_count_stat_div')
-    const hitBudget =
-      hitDiv != null && hitDiv > 0
-        ? Math.floor(
-            casterStat(catalog, caster, ability.resource_id) / hitDiv,
-          )
-        : null
+    const hitBudget = casterAbilityHitCount(catalog, caster, ability, stats)
     const durationDiv = statDiv(stats, 'duration_stat_div')
     const durationFromStat =
       durationDiv != null
@@ -3461,6 +3680,7 @@ const hitOne = (target: CombatStack, raw: number) => {
           continue
         }
       }
+      const activeId = battle.order[battle.activeIndex]
       const inflicted = tryInflictSpec(
         live,
         catalog,
@@ -3475,11 +3695,22 @@ const hitOne = (target: CombatStack, raw: number) => {
             breaksOnDamage: stats.breaks_on_damage === true,
             breakChancePctStat: asFinite(stats.break_chance_pct_stat) ?? undefined,
           },
+          deferFirstTurnEndTick:
+            hitBudget == null &&
+            activeId != null &&
+            activeId.length > 0 &&
+            activeId === live.id,
         },
         random,
       )
+      spellFct.begin(live)
       stacks = writeCombatStack(stacks, live.id, inflicted.stack)
       lines.push(...inflicted.lines)
+      for (const row of inflicted.fctLines) {
+        if (row.kind === 'resisted') {
+          spellFct.resist(live.id, row)
+        }
+      }
       if (inflicted.lines.some((line) => line.includes('afflicted'))) {
         debuffKeys.push(occupancyKey(live.q, live.r))
       }
@@ -3508,6 +3739,7 @@ const hitOne = (target: CombatStack, raw: number) => {
       }
       stacks = writeCombatStack(stacks, live.id, next)
       if (clearedLabels.length > 0) {
+        markSpellTarget(live)
         lines.push(
           `${ability.name}: cleared ${clearedLabels.join(', ')} from ${stackName(catalog, live)}.`,
         )
@@ -3550,6 +3782,7 @@ const hitOne = (target: CombatStack, raw: number) => {
           }
           stacks = writeCombatStack(stacks, live.id, next)
           if (clearedLabels.length > 0) {
+            markSpellTarget(live)
             lines.push(
               `${ability.name}: also cleared ${clearedLabels.join(', ')} from ${stackName(catalog, live)}.`,
             )
@@ -3569,6 +3802,7 @@ const hitOne = (target: CombatStack, raw: number) => {
       if (!live || live.qty <= 0) {
         continue
       }
+      markSpellTarget(live)
       stacks = writeCombatStack(stacks, live.id, {
         ...live,
         debuffImmunityRoundsLeft: Math.max(
@@ -3792,16 +4026,21 @@ const hitOne = (target: CombatStack, raw: number) => {
         continue
       }
       const maxHp = stackMaxHealth(live, catalog)
+      const hmetaFull = spellFct.begin(live)
+      hmetaFull.healAttempted = true
       if (live.topHealth >= maxHp) {
         continue
       }
-      stacks = writeCombatStack(stacks, live.id, {
+      const healedAmount = maxHp - live.topHealth
+      const healedStack = {
         ...live,
         topHealth: maxHp,
-      })
+      }
+      stacks = writeCombatStack(stacks, live.id, healedStack)
       lines.push(
         `${ability.name}: ${stackName(catalog, live)} healed to full.`,
       )
+      hmetaFull.healed += healedAmount
       healedKeys.push(occupancyKey(live.q, live.r))
     }
     if (healedKeys.length > 0) {
@@ -3815,11 +4054,21 @@ const hitOne = (target: CombatStack, raw: number) => {
       stats.drain_heal === true
         ? healPool
         : Math.max(0, Math.floor(asFinite(stats.flat_heal) ?? 0))
+    for (const target of liveTargets()) {
+      const live = stacks.find((row) => row.id === target.id)
+      if (live && live.qty > 0) {
+        spellFct.begin(live).healAttempted = true
+      }
+    }
     const healed = applyHealPool(
       stacks,
       pool,
       catalog,
       liveTargets(),
+      (stack, amount) => {
+        const hmeta = spellFct.begin(stack)
+        hmeta.healed += amount
+      },
     )
     stacks = healed.stacks
     lines.push(...healed.notes)
@@ -3897,6 +4146,8 @@ const hitOne = (target: CombatStack, raw: number) => {
     }
   }
 
+  spellFct.flushRemaining((id) => stacks.find((row) => row.id === id))
+
   return {
     battle: syncTombstonesFromWipes(
       battle,
@@ -3909,6 +4160,7 @@ const hitOne = (target: CombatStack, raw: number) => {
     ...(beats.length > 0 ? { beats } : {}),
     ...(appears.length > 0 ? { appears } : {}),
     ...(workingTiles !== tiles ? { tiles: workingTiles } : {}),
+    ...(displayBundles.length > 0 ? { displayBundles } : {}),
   }
 }
 
@@ -4297,9 +4549,24 @@ export function resolveAbility(
   const flashes: AbilityFlash[] = []
   const beats: AbilityBeat[] = []
   const appears: MidBattleAppearSlot[] = []
+  let spellDisplayBundles: HitDisplayBundle[] = []
   let next = battle
   let dealt = 0
   let nextTiles: CombatTile[] | undefined
+
+  const mergeDisplay = (
+    rows: HitDisplayBundle[] | undefined,
+    beatRows?: HitDisplayBundle[],
+  ) => {
+    if (!rows || rows.length === 0) {
+      return
+    }
+    const beatSet = new Set(beatRows ?? [])
+    const add = beatSet.size > 0 ? rows.filter((row) => !beatSet.has(row)) : rows
+    if (add.length > 0) {
+      spellDisplayBundles = [...spellDisplayBundles, ...add]
+    }
+  }
 
   if (enemyStats || allyStats) {
     if (enemyStats) {
@@ -4312,7 +4579,7 @@ export function resolveAbility(
         enemyStats,
         aim,
         'enemy',
-        parsed.spread === 'single' ? 'single' : 'all',
+        parsed.spread,
         caster,
       )
       const result = applyOneEffect(
@@ -4342,6 +4609,10 @@ export function resolveAbility(
       if (result.tiles) {
         nextTiles = result.tiles
       }
+      mergeDisplay(
+        result.displayBundles,
+        result.beats?.flatMap((beat) => beat.displayBundles ?? []),
+      )
     }
     if (allyStats) {
       const allies = collectTargets(
@@ -4382,6 +4653,10 @@ export function resolveAbility(
       if (result.tiles) {
         nextTiles = result.tiles
       }
+      mergeDisplay(
+        result.displayBundles,
+        result.beats?.flatMap((beat) => beat.displayBundles ?? []),
+      )
     }
   } else {
     const targets = collectTargets(
@@ -4422,6 +4697,10 @@ export function resolveAbility(
     if (result.tiles) {
       nextTiles = result.tiles
     }
+    mergeDisplay(
+      result.displayBundles,
+      result.beats?.flatMap((beat) => beat.displayBundles ?? []),
+    )
   }
 
   if (lines.length === 0) {
@@ -4450,13 +4729,17 @@ export function resolveAbility(
       }
     }
   }
+  const holdTurn = stats.no_turn_cost === true
   return {
     battle: next,
-    log: { lines },
+    log: { lines, ...(holdTurn ? { holdTurn: true } : {}) },
     flashes,
     ...(beats.length > 0 ? { beats } : {}),
     ...(appears.length > 0 ? { appears } : {}),
     ...(nextTiles ? { tiles: nextTiles } : {}),
+    ...(spellDisplayBundles.length > 0
+      ? { displayBundles: spellDisplayBundles }
+      : {}),
     noOp: ability.ability_type_id !== 1 && lines.length === 0 ? true : undefined,
   }
 }

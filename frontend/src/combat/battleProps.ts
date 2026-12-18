@@ -22,11 +22,19 @@ import {
   footprintHexes,
   parseFootprint,
 } from './footprint'
-import { moveKindForUnit } from './movement'
+import { openBridgeMoatKeys } from './siege'
+import {
+  combatCanReachAnyTargetHex,
+  footprintSpecFor,
+  groundEffectMovementBlockKeys,
+  moveKindForUnit,
+  stopOnlyForMover,
+} from './movement'
 import {
   occupancyKey,
   stackBlockingFootprint,
 } from './occupancy'
+import { unitAttackShape } from '../town/catalog'
 
 /** Default world-sample radius when app_config is unset (see catalog helper). */
 export const DEFAULT_BATTLE_PROP_SAMPLE_RADIUS = 2
@@ -158,7 +166,7 @@ export function groundWalkGraphConnected(
   return seen.size === walkable.size
 }
 
-function isGroundMobileStack(
+function isMobileArmyStack(
   stack: CombatStack,
   catalog: ReferenceCatalog,
 ): boolean {
@@ -169,63 +177,128 @@ function isGroundMobileStack(
   if (!unit || (unit.speed ?? 0) <= 0) {
     return false
   }
-  const kind = moveKindForUnit(unit, catalog)
-  return kind === 'ground'
+  return true
+}
+
+function stackNameLower(stack: CombatStack, catalog: ReferenceCatalog): string {
+  return (unitById(catalog, stack.unitId)?.name ?? '').trim().toLowerCase()
+}
+
+/** Walls and other fixtures that stay put for the prop escape path check. */
+function stackIsEscapeFixture(
+  stack: CombatStack,
+  catalog: ReferenceCatalog,
+): boolean {
+  if (stack.qty <= 0) {
+    return false
+  }
+  if (stack.indestructible) {
+    return true
+  }
+  const name = stackNameLower(stack, catalog)
+  return name === 'wall' || name === 'shooter' || name === 'drawbridge'
+}
+
+function fixtureOccupiedKeys(
+  battle: CombatBattle,
+  catalog: ReferenceCatalog,
+): Set<string> {
+  const keys = new Set<string>()
+  for (const stack of battle.stacks) {
+    if (!stackIsEscapeFixture(stack, catalog)) {
+      continue
+    }
+    if (stackNameLower(stack, catalog) === 'drawbridge') {
+      continue
+    }
+    for (const hex of stackBlockingFootprint(stack, catalog)) {
+      keys.add(occupancyKey(hex.q, hex.r))
+    }
+  }
+  return keys
+}
+
+function enemyBodyHexKeys(
+  battle: CombatBattle,
+  catalog: ReferenceCatalog,
+  side: CombatStack['side'],
+): Set<string> {
+  const keys = new Set<string>()
+  for (const stack of battle.stacks) {
+    if (stack.qty <= 0 || stack.side === side) {
+      continue
+    }
+    for (const hex of stackBlockingFootprint(stack, catalog)) {
+      keys.add(occupancyKey(hex.q, hex.r))
+    }
+  }
+  return keys
+}
+
+function tilesWithExtraBlocked(
+  tiles: CombatTile[],
+  extraBlocked?: ReadonlySet<string>,
+): CombatTile[] {
+  if (!extraBlocked || extraBlocked.size === 0) {
+    return tiles
+  }
+  return tiles.map((tile) => {
+    const key = occupancyKey(tile.q, tile.r)
+    if (!extraBlocked.has(key) || tile.blocked) {
+      return tile
+    }
+    return { ...tile, blocked: true }
+  })
 }
 
 /**
- * Every ground-mobile stack keeps ≥1 adjacent landable hex after `extraBlocked`
- * (and live stacks) occupy space. Prevents fully enclosed pockets.
+ * Every mobile army stack can still path (full footprint, real combat movement)
+ * to some enemy body hex after blocker tiles in `extraBlocked`.
  */
-export function groundStacksKeepAdjacentEscape(
+export function mobileStacksKeepEscapePathToEnemy(
   battle: CombatBattle,
   catalog: ReferenceCatalog,
   tiles: CombatTile[],
   extraBlocked?: ReadonlySet<string>,
 ): boolean {
-  const byKey = new Map(tiles.map((tile) => [occupancyKey(tile.q, tile.r), tile]))
-  const occupied = new Set<string>()
+  const trialTiles = tilesWithExtraBlocked(tiles, extraBlocked)
+  const fixtureOccupied = fixtureOccupiedKeys(battle, catalog)
+  const geBlocks = groundEffectMovementBlockKeys(battle)
+  const passable = openBridgeMoatKeys(battle, catalog, trialTiles)
+
   for (const stack of battle.stacks) {
-    if (stack.qty <= 0) {
+    if (!isMobileArmyStack(stack, catalog)) {
       continue
     }
-    for (const hex of stackBlockingFootprint(stack, catalog)) {
-      occupied.add(occupancyKey(hex.q, hex.r))
-    }
-  }
-  for (const stack of battle.stacks) {
-    if (!isGroundMobileStack(stack, catalog)) {
+    const targets = enemyBodyHexKeys(battle, catalog, stack.side)
+    if (targets.size === 0) {
       continue
     }
-    const ownBody = new Set(
-      stackBlockingFootprint(stack, catalog).map((hex) =>
-        occupancyKey(hex.q, hex.r),
-      ),
-    )
-    let open = 0
-    for (const bodyKey of ownBody) {
-      const [qs, rs] = bodyKey.split(',')
-      const bq = Number(qs)
-      const br = Number(rs)
-      if (!Number.isFinite(bq) || !Number.isFinite(br)) {
-        continue
-      }
-      for (const n of neighborHexes({ q: bq, r: br })) {
-        const key = occupancyKey(n.q, n.r)
-        if (ownBody.has(key)) {
-          continue
-        }
-        if (extraBlocked?.has(key) || occupied.has(key)) {
-          continue
-        }
-        const tile = byKey.get(key)
-        if (!tile || tile.blocked || tile.movementCostMultiplier == null) {
-          continue
-        }
-        open += 1
-      }
+    const unit = unitById(catalog, stack.unitId)
+    if (!unit) {
+      continue
     }
-    if (open < 1) {
+    const kind = moveKindForUnit(unit, catalog)
+    const from = { q: stack.q, r: stack.r }
+    const spec = footprintSpecFor(stack, catalog)
+    const stopOnly = stopOnlyForMover(battle, catalog, trialTiles, kind)
+    const blink = unitAttackShape(unit).blinkMovement
+    if (
+      !combatCanReachAnyTargetHex(
+        from,
+        targets,
+        trialTiles,
+        kind,
+        fixtureOccupied,
+        spec,
+        passable,
+        stopOnly,
+        geBlocks,
+        blink,
+        battle.stacks,
+        catalog,
+      )
+    ) {
       return false
     }
   }
@@ -265,7 +338,7 @@ export function blockerPlacementKeepsEscapeRoutes(
   }
   if (
     battle &&
-    !groundStacksKeepAdjacentEscape(battle, catalog, tiles, permanent)
+    !mobileStacksKeepEscapePathToEnemy(battle, catalog, tiles, permanent)
   ) {
     return false
   }

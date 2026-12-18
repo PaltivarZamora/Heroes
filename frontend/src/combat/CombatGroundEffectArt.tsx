@@ -65,7 +65,6 @@ export function CombatGroundEffectArt({
   hexPx,
   catalog,
   paintNowMs,
-  paintSeq,
   placementId,
 }: {
   imagePath: string | null
@@ -73,8 +72,6 @@ export function CombatGroundEffectArt({
   hexPx: number
   catalog: ReferenceCatalog | null | undefined
   paintNowMs: number
-  /** Bumps every battle paint RAF so loop frames advance. */
-  paintSeq: number
   placementId: string
 }) {
   const stem = groundEffectStem(imagePath)
@@ -111,7 +108,6 @@ export function CombatGroundEffectArt({
   }
 
   if (idleSheet && idleSheet.frames.length > 0) {
-    void paintSeq
     const fps = groundEffectIdleFps(idleSheet, catalog)
     const frameOffset = groundEffectPlacementFrameOffset(
       placementId,
@@ -128,7 +124,6 @@ export function CombatGroundEffectArt({
     return (
       <GroundEffectArtAnchor>
         <CombatBattleShapeVisual
-          key={idx}
           x={0}
           y={0}
           frame={frame}

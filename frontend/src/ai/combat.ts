@@ -337,7 +337,6 @@ function bestAiAttackIntentForEnemy(
     reachable,
     catalog,
     tiles,
-    battle.stacks,
     false,
     battle,
   )
@@ -494,15 +493,7 @@ export function decideCombatAction(
     const bait = `${taunter.qty} ${stackName(catalog, taunter)}`
     const tauntReach = reachableOf(stack, battle, tiles, catalog, heroes)
     if (
-      isValidAttackTarget(
-        stack,
-        taunter,
-        catalog,
-        tiles,
-        battle.stacks,
-        false,
-        battle,
-      )
+      isValidAttackTarget(stack, taunter, battle, catalog, tiles, false)
     ) {
       const intent = bestAiAttackIntentForEnemy(
         stack,
@@ -565,16 +556,8 @@ export function decideCombatAction(
   const maxThreat = Math.max(0, ...enemies.map((row) => stackThreat(row, catalog)))
   const inRange = enemies.filter((row) =>
     atkSpec.pullTarget
-      ? isValidPullAttackTarget(stack, row, catalog, tiles, battle.stacks)
-      : isValidAttackTarget(
-          stack,
-          row,
-          catalog,
-          tiles,
-          battle.stacks,
-          false,
-          battle,
-        ),
+      ? isValidPullAttackTarget(stack, row, battle, catalog, tiles)
+      : isValidAttackTarget(stack, row, battle, catalog, tiles, false),
   )
 
   const options: ScoredOption<CombatCandidate>[] = []

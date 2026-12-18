@@ -1,6 +1,9 @@
 import type { Graphics } from 'pixi.js'
 import type { Axial } from './hero'
 
+/** Centre-line stroke for built roads (world map + town map). */
+export const ROAD_STROKE_COLOR = 0x4a3728
+
 const AXIAL_NEIGHBORS: Axial[] = [
   { q: 1, r: 0 },
   { q: 1, r: -1 },

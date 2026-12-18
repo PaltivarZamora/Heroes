@@ -1,4 +1,22 @@
+import type { StackArtBox } from './combatStackArtBox'
 import type { BattleUnitFrame } from './battleUnitSheet'
+
+/** Layout box for a battle sprite anchored at the foot (matches CombatBattleUnitArt). */
+export function combatBattleSpriteDrawnBox(
+  footX: number,
+  footY: number,
+  frame: Pick<BattleUnitFrame, 'w' | 'h' | 'anchorX' | 'anchorY'>,
+  scale: number,
+): StackArtBox {
+  const frameW = frame.w * scale
+  const frameH = frame.h * scale
+  return {
+    width: frameW,
+    height: frameH,
+    left: footX - frame.anchorX * frameW,
+    top: footY - frame.anchorY * frameH,
+  }
+}
 
 function borrowGlowCssFilter(glow: { color: string; px: number }): string {
   const px = Math.max(0.5, glow.px)

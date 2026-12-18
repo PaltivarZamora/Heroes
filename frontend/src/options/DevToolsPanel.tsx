@@ -35,6 +35,12 @@ import { LIBRARY_TIERS } from '../town/libraryRules'
 import { archName } from '../ai/weights'
 import type { FixedFightKind } from '../session/fixedFight'
 import { DevItemsPanel } from './DevItemsPanel'
+import {
+  battleAnimFrozen,
+  battleLeakCountersEnabled,
+  setBattleAnimFrozen,
+  setBattleLeakCountersEnabled,
+} from '../combat/battleLeakProbe'
 
 function buildArmyDevLabel(choice: 1 | 2, devTownId?: string | null): string {
   const catalog = getCachedCatalog()
@@ -189,6 +195,8 @@ export function DevToolsPanel({
   const [stepsUnlimited, setStepsUnlimited] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [openSection, setOpenSection] = useState<DevSectionId | null>(null)
+  const [animFrozen, setAnimFrozen] = useState(battleAnimFrozen)
+  const [leakCounters, setLeakCounters] = useState(battleLeakCountersEnabled)
 
   const flash = (text: string) => {
     setNotice(text)
@@ -546,6 +554,32 @@ export function DevToolsPanel({
               onToggle={navalMaskDebug.onToggle}
             />
           ) : null}
+          <DevToggleButton
+            label="Leak counters"
+            enabled={leakCounters}
+            onToggle={() => {
+              const next = !battleLeakCountersEnabled()
+              setBattleLeakCountersEnabled(next)
+              setLeakCounters(next)
+              flash(next ? 'Leak counters on' : 'Leak counters off')
+            }}
+          />
+          <button
+            type="button"
+            className="dev-popup-btn"
+            onClick={() => {
+              if (!inCombat) {
+                flash('Freeze battle animation only works during a battle')
+                return
+              }
+              const next = !battleAnimFrozen()
+              setBattleAnimFrozen(next)
+              setAnimFrozen(next)
+              flash(next ? 'Battle animation frozen' : 'Battle animation running')
+            }}
+          >
+            Freeze battle animation: {animFrozen ? 'On' : 'Off'}
+          </button>
           <button
             type="button"
             className="dev-popup-btn"

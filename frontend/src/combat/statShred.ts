@@ -22,6 +22,11 @@ import {
 } from './combatStatLayer'
 import { formatChancePct } from './combatLog'
 import { targetLabel } from './statShredLabels'
+import {
+  fctResistedStatLine,
+  fctStatDeltaLine,
+  type FctLine,
+} from './combatDisplayEvent'
 
 function stackName(catalog: ReferenceCatalog, unitId: number): string {
   return unitById(catalog, unitId)?.name ?? 'Unknown'
@@ -187,7 +192,7 @@ export function tryApplyStatShredFromHit(
   attackerHero: Hero | null | undefined,
   defenderHero: Hero | null | undefined,
   random: () => number,
-): { stack: CombatStack; lines: string[] } {
+): { stack: CombatStack; lines: string[]; fctLines: FctLine[] } {
   let active = config
   if (config.targetStat === 'random') {
     const picked = pickRandomStatShredTarget(
@@ -197,7 +202,7 @@ export function tryApplyStatShredFromHit(
       random,
     )
     if (!picked) {
-      return { stack: target, lines: [] }
+      return { stack: target, lines: [], fctLines: [] }
     }
     active = { ...config, targetStat: picked }
   }
@@ -212,6 +217,9 @@ export function tryApplyStatShredFromHit(
       lines: [
         `${targetName} resisted the debuff (rolled ${formatChancePct(roll)} vs ${formatChancePct(applyChance)}%)`,
       ],
+      fctLines: [
+        fctResistedStatLine(targetLabel(catalog, active.targetStat)),
+      ],
     }
   }
 
@@ -221,7 +229,7 @@ export function tryApplyStatShredFromHit(
       active.mult,
   )
   if (shredPct <= 0) {
-    return { stack: target, lines: [] }
+    return { stack: target, lines: [], fctLines: [] }
   }
 
   const statName = targetLabel(catalog, active.targetStat)
@@ -229,14 +237,14 @@ export function tryApplyStatShredFromHit(
 
   if (active.targetStat === 'phys_dmg' || active.targetStat === 'magic_dmg') {
     if (!unit) {
-      return { stack: target, lines: [] }
+      return { stack: target, lines: [], fctLines: [] }
     }
     const magic = isMagicDmgType(unit.dmg_type)
     if (
       (active.targetStat === 'phys_dmg' && magic) ||
       (active.targetStat === 'magic_dmg' && !magic)
     ) {
-      return { stack: target, lines: [] }
+      return { stack: target, lines: [], fctLines: [] }
     }
     const beforeMin = layerFieldValue(target, catalog, 'minDmg')
     const beforeMax = layerFieldValue(target, catalog, 'maxDmg')
@@ -246,6 +254,10 @@ export function tryApplyStatShredFromHit(
       minDmg: afterMin,
       maxDmg: afterMax,
     })
+    const fct =
+      afterMin !== beforeMin
+        ? fctStatDeltaLine(catalog, active.targetStat, beforeMin, afterMin)
+        : null
     return {
       stack: next,
       lines:
@@ -254,6 +266,7 @@ export function tryApplyStatShredFromHit(
               `${attackerName} debuffed ${targetName} ${statName} ${beforeMin}–${beforeMax} → ${afterMin}–${afterMax}`,
             ]
           : [],
+      fctLines: fct ? [fct] : [],
     }
   }
 
@@ -265,6 +278,10 @@ export function tryApplyStatShredFromHit(
       critPct: afterPct,
       critAmt: afterAmt,
     })
+    const fct =
+      afterPct !== before.pct
+        ? fctStatDeltaLine(catalog, 'crit', before.pct, afterPct)
+        : null
     return {
       stack: next,
       lines:
@@ -273,12 +290,13 @@ export function tryApplyStatShredFromHit(
               `${attackerName} debuffed ${targetName} ${statName} ${before.pct}%/${before.amt}% → ${afterPct}%/${afterAmt}%`,
             ]
           : [],
+      fctLines: fct ? [fct] : [],
     }
   }
 
   if (active.targetStat === 'max_hp') {
     if (!unit) {
-      return { stack: target, lines: [] }
+      return { stack: target, lines: [], fctLines: [] }
     }
     const before = layerFieldValue(target, catalog, 'maxHp')
     const after = applyLayerDecrease(before, shredPct, 1)
@@ -287,6 +305,7 @@ export function tryApplyStatShredFromHit(
     if (next.topHealth > newMax) {
       next = { ...next, topHealth: newMax }
     }
+    const fct = fctStatDeltaLine(catalog, 'max_hp', before, after)
     return {
       stack: next,
       lines:
@@ -295,6 +314,7 @@ export function tryApplyStatShredFromHit(
               `${attackerName} debuffed ${targetName} ${statName} ${before} → ${after}`,
             ]
           : [],
+      fctLines: fct ? [fct] : [],
     }
   }
 
@@ -305,7 +325,7 @@ export function tryApplyStatShredFromHit(
     defenderHero,
   )
   if (before == null) {
-    return { stack: target, lines: [] }
+    return { stack: target, lines: [], fctLines: [] }
   }
   const floor =
     active.targetStat === 'speed'
@@ -323,6 +343,7 @@ export function tryApplyStatShredFromHit(
     patch.resistance = after
   }
   const next = syncPermanentLayers(target, patch)
+  const fct = fctStatDeltaLine(catalog, active.targetStat, before, after)
   return {
     stack: next,
     lines:
@@ -331,5 +352,6 @@ export function tryApplyStatShredFromHit(
             `${attackerName} debuffed ${targetName} ${statName} ${before} → ${after}`,
           ]
         : [],
+    fctLines: fct ? [fct] : [],
   }
 }

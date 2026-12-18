@@ -75,7 +75,11 @@ import {
   hexHeroMovementEnterCost,
   shouldBlockMapNodeForPath,
 } from './worldHeroPath'
-import { strokeDashedPolyline, strokeRoadSegments } from './roadRender'
+import {
+  ROAD_STROKE_COLOR,
+  strokeDashedPolyline,
+  strokeRoadSegments,
+} from './roadRender'
 import { flightSegmentSteps, townCircleLapSteps } from './flight'
 import { heroMoveSheetStem, preloadTransportMoveSheetStems } from './flightTransport'
 import { BOAT_MOVE_STEM, isMoveSheetImageFile, WORLD_MOVE_STEM } from './moveSheetStems'
@@ -2515,9 +2519,8 @@ export function HexMap({
 
       const paintRoads = () => {
         roadLayer.clear()
-        // Obviously-placeholder stroke (cyan) — stand-in until Graphics art.
         // Static after generation: stroke once; fog covers unexplored segments.
-        const strokeColor = 0x00e5ff
+        const strokeColor = ROAD_STROKE_COLOR
         const strokeWidth = Math.max(3, hexSize * 0.14)
         const strokeStyle = {
           width: strokeWidth,

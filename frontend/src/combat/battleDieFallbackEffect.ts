@@ -16,6 +16,8 @@ import type { DieFxAnchor } from './combatUnitAnimVisual'
 import { appendBattleAnimWorldLog } from './battleAnimConfig'
 import type { BattleAnimSettings } from './battleAnimConfig'
 import type { BattleUnitFrame } from './battleUnitSheet'
+import { makeDieCoverRuntime } from './battleCoverSwap'
+import { putCoverRuntime } from './coverRuntimeRegistry'
 
 export const DIE_FALLBACK_EFFECT_DIR = '/assets/effects'
 const EFFECT_DIR = DIE_FALLBACK_EFFECT_DIR
@@ -38,6 +40,11 @@ export type DieFallbackFxSchedule = {
 }
 
 const effectCache = new Map<string, DieFallbackEffectSheet | null>()
+
+/** BR S13-93 temporary. */
+export function dieFallbackEffectCacheSize(): number {
+  return effectCache.size
+}
 const effectInflight = new Map<string, Promise<DieFallbackEffectSheet | null>>()
 let warnedFallbackConfig = false
 
@@ -439,7 +446,16 @@ export function applyDieFallbackScheduleVisual(
   schedule: DieFallbackFxSchedule,
   merge?: import('./combatUnitAnimVisual').StackBattleVisual,
   dieFxAnchor?: DieFxAnchor,
+  catalog?: ReferenceCatalog | null,
+  stack?: import('./battle').CombatStack | null,
 ): void {
+  const coverSwap = makeDieCoverRuntime(
+    schedule,
+    schedule.fadeInStartMs,
+    catalog,
+    stack,
+  )
+  putCoverRuntime(stackId, coverSwap)
   setStackVisuals((prev) => ({
     ...prev,
     [stackId]: {
@@ -477,7 +493,12 @@ function finishDieFallbackVisual(
     if (!row?.dieFallbackFx) {
       return prev
     }
-    const { dieFallbackFx: _drop, dieFxAnchor: _anchor, ...rest } = row
+    const {
+      dieFallbackFx: _drop,
+      dieFxAnchor: _anchor,
+      coverSwap: _cover,
+      ...rest
+    } = row
     return {
       ...prev,
       [stackId]: {
@@ -555,6 +576,7 @@ export async function runBattleDieFallbackTimeline(opts: {
     schedule,
     undefined,
     opts.dieFxAnchor,
+    opts.catalog,
   )
   if (opts.hitPhaseStartMs == null) {
     await sleepUntil(schedule.diePhaseStartMs, opts.isCancelled)
