@@ -20,7 +20,7 @@
         "h": 220
       },
       "anchor": {
-        "x": 0.5644,
+        "x": 0.574,
         "y": 0.9435
       },
       "duration": 76
@@ -45,7 +45,7 @@
         "h": 220
       },
       "anchor": {
-        "x": 0.5644,
+        "x": 0.574,
         "y": 0.9435
       },
       "duration": 76
@@ -70,7 +70,7 @@
         "h": 220
       },
       "anchor": {
-        "x": 0.5644,
+        "x": 0.574,
         "y": 0.9435
       },
       "duration": 76
@@ -95,7 +95,7 @@
         "h": 220
       },
       "anchor": {
-        "x": 0.5644,
+        "x": 0.574,
         "y": 0.9435
       },
       "duration": 76
@@ -120,7 +120,7 @@
         "h": 220
       },
       "anchor": {
-        "x": 0.5644,
+        "x": 0.574,
         "y": 0.9435
       },
       "duration": 76
@@ -145,15 +145,15 @@
         "h": 220
       },
       "anchor": {
-        "x": 0.5644,
+        "x": 0.574,
         "y": 0.9435
       },
       "duration": 76
     },
     "Zombie_2_Move_006": {
       "frame": {
-        "x": 0,
-        "y": 220,
+        "x": 1212,
+        "y": 0,
         "w": 202,
         "h": 220
       },
@@ -170,14 +170,14 @@
         "h": 220
       },
       "anchor": {
-        "x": 0.5644,
+        "x": 0.574,
         "y": 0.9435
       },
       "duration": 76
     },
     "Zombie_2_Move_007": {
       "frame": {
-        "x": 202,
+        "x": 0,
         "y": 220,
         "w": 202,
         "h": 220
@@ -195,14 +195,14 @@
         "h": 220
       },
       "anchor": {
-        "x": 0.5644,
+        "x": 0.574,
         "y": 0.9435
       },
       "duration": 76
     },
     "Zombie_2_Move_008": {
       "frame": {
-        "x": 404,
+        "x": 202,
         "y": 220,
         "w": 202,
         "h": 220
@@ -220,14 +220,14 @@
         "h": 220
       },
       "anchor": {
-        "x": 0.5644,
+        "x": 0.574,
         "y": 0.9435
       },
       "duration": 76
     },
     "Zombie_2_Move_009": {
       "frame": {
-        "x": 606,
+        "x": 404,
         "y": 220,
         "w": 202,
         "h": 220
@@ -245,14 +245,14 @@
         "h": 220
       },
       "anchor": {
-        "x": 0.5644,
+        "x": 0.574,
         "y": 0.9435
       },
       "duration": 76
     },
     "Zombie_2_Move_010": {
       "frame": {
-        "x": 808,
+        "x": 606,
         "y": 220,
         "w": 202,
         "h": 220
@@ -270,13 +270,38 @@
         "h": 220
       },
       "anchor": {
-        "x": 0.5644,
+        "x": 0.574,
         "y": 0.9435
       },
       "duration": 76
     },
     "Zombie_2_Move_011": {
       "frame": {
+        "x": 808,
+        "y": 220,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_012": {
+      "frame": {
         "x": 1010,
         "y": 220,
         "w": 202,
@@ -295,40 +320,15 @@
         "h": 220
       },
       "anchor": {
-        "x": 0.5644,
-        "y": 0.9435
-      },
-      "duration": 76
-    },
-    "Zombie_2_Move_012": {
-      "frame": {
-        "x": 0,
-        "y": 440,
-        "w": 202,
-        "h": 220
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 202,
-        "h": 220
-      },
-      "sourceSize": {
-        "w": 202,
-        "h": 220
-      },
-      "anchor": {
-        "x": 0.5644,
+        "x": 0.574,
         "y": 0.9435
       },
       "duration": 76
     },
     "Zombie_2_Move_013": {
       "frame": {
-        "x": 202,
-        "y": 440,
+        "x": 1212,
+        "y": 220,
         "w": 202,
         "h": 220
       },
@@ -345,14 +345,14 @@
         "h": 220
       },
       "anchor": {
-        "x": 0.5644,
+        "x": 0.574,
         "y": 0.9435
       },
       "duration": 76
     },
     "Zombie_2_Move_014": {
       "frame": {
-        "x": 404,
+        "x": 0,
         "y": 440,
         "w": 202,
         "h": 220
@@ -370,14 +370,14 @@
         "h": 220
       },
       "anchor": {
-        "x": 0.5644,
+        "x": 0.574,
         "y": 0.9435
       },
       "duration": 76
     },
     "Zombie_2_Move_015": {
       "frame": {
-        "x": 606,
+        "x": 202,
         "y": 440,
         "w": 202,
         "h": 220
@@ -395,14 +395,14 @@
         "h": 220
       },
       "anchor": {
-        "x": 0.5644,
+        "x": 0.574,
         "y": 0.9435
       },
       "duration": 76
     },
     "Zombie_2_Move_016": {
       "frame": {
-        "x": 808,
+        "x": 404,
         "y": 440,
         "w": 202,
         "h": 220
@@ -420,13 +420,63 @@
         "h": 220
       },
       "anchor": {
-        "x": 0.5644,
+        "x": 0.574,
         "y": 0.9435
       },
       "duration": 76
     },
     "Zombie_2_Move_017": {
       "frame": {
+        "x": 606,
+        "y": 440,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_018": {
+      "frame": {
+        "x": 808,
+        "y": 440,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_019": {
+      "frame": {
         "x": 1010,
         "y": 440,
         "w": 202,
@@ -445,65 +495,15 @@
         "h": 220
       },
       "anchor": {
-        "x": 0.5644,
-        "y": 0.9435
-      },
-      "duration": 76
-    },
-    "Zombie_2_Move_018": {
-      "frame": {
-        "x": 0,
-        "y": 660,
-        "w": 202,
-        "h": 220
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 202,
-        "h": 220
-      },
-      "sourceSize": {
-        "w": 202,
-        "h": 220
-      },
-      "anchor": {
-        "x": 0.5644,
-        "y": 0.9435
-      },
-      "duration": 76
-    },
-    "Zombie_2_Move_019": {
-      "frame": {
-        "x": 202,
-        "y": 660,
-        "w": 202,
-        "h": 220
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 202,
-        "h": 220
-      },
-      "sourceSize": {
-        "w": 202,
-        "h": 220
-      },
-      "anchor": {
-        "x": 0.5644,
+        "x": 0.574,
         "y": 0.9435
       },
       "duration": 76
     },
     "Zombie_2_Move_020": {
       "frame": {
-        "x": 404,
-        "y": 660,
+        "x": 1212,
+        "y": 440,
         "w": 202,
         "h": 220
       },
@@ -520,13 +520,88 @@
         "h": 220
       },
       "anchor": {
-        "x": 0.5644,
+        "x": 0.574,
         "y": 0.9435
       },
       "duration": 76
     },
     "Zombie_2_Move_021": {
       "frame": {
+        "x": 0,
+        "y": 660,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_022": {
+      "frame": {
+        "x": 202,
+        "y": 660,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_023": {
+      "frame": {
+        "x": 404,
+        "y": 660,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_024": {
+      "frame": {
         "x": 606,
         "y": 660,
         "w": 202,
@@ -545,12 +620,12 @@
         "h": 220
       },
       "anchor": {
-        "x": 0.5644,
+        "x": 0.574,
         "y": 0.9435
       },
       "duration": 76
     },
-    "Zombie_2_Move_022": {
+    "Zombie_2_Move_025": {
       "frame": {
         "x": 808,
         "y": 660,
@@ -570,12 +645,12 @@
         "h": 220
       },
       "anchor": {
-        "x": 0.5644,
+        "x": 0.574,
         "y": 0.9435
       },
       "duration": 76
     },
-    "Zombie_2_Move_023": {
+    "Zombie_2_Move_026": {
       "frame": {
         "x": 1010,
         "y": 660,
@@ -595,12 +670,37 @@
         "h": 220
       },
       "anchor": {
-        "x": 0.5644,
+        "x": 0.574,
         "y": 0.9435
       },
       "duration": 76
     },
-    "Zombie_2_Move_024": {
+    "Zombie_2_Move_027": {
+      "frame": {
+        "x": 1212,
+        "y": 660,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_028": {
       "frame": {
         "x": 0,
         "y": 880,
@@ -620,12 +720,12 @@
         "h": 220
       },
       "anchor": {
-        "x": 0.5644,
+        "x": 0.574,
         "y": 0.9435
       },
       "duration": 76
     },
-    "Zombie_2_Move_025": {
+    "Zombie_2_Move_029": {
       "frame": {
         "x": 202,
         "y": 880,
@@ -645,12 +745,12 @@
         "h": 220
       },
       "anchor": {
-        "x": 0.5644,
+        "x": 0.574,
         "y": 0.9435
       },
       "duration": 76
     },
-    "Zombie_2_Move_026": {
+    "Zombie_2_Move_030": {
       "frame": {
         "x": 404,
         "y": 880,
@@ -670,12 +770,12 @@
         "h": 220
       },
       "anchor": {
-        "x": 0.5644,
+        "x": 0.574,
         "y": 0.9435
       },
       "duration": 76
     },
-    "Zombie_2_Move_027": {
+    "Zombie_2_Move_031": {
       "frame": {
         "x": 606,
         "y": 880,
@@ -695,12 +795,12 @@
         "h": 220
       },
       "anchor": {
-        "x": 0.5644,
+        "x": 0.574,
         "y": 0.9435
       },
       "duration": 76
     },
-    "Zombie_2_Move_028": {
+    "Zombie_2_Move_032": {
       "frame": {
         "x": 808,
         "y": 880,
@@ -720,12 +820,12 @@
         "h": 220
       },
       "anchor": {
-        "x": 0.5644,
+        "x": 0.574,
         "y": 0.9435
       },
       "duration": 76
     },
-    "Zombie_2_Move_029": {
+    "Zombie_2_Move_033": {
       "frame": {
         "x": 1010,
         "y": 880,
@@ -745,12 +845,37 @@
         "h": 220
       },
       "anchor": {
-        "x": 0.5644,
+        "x": 0.574,
         "y": 0.9435
       },
       "duration": 76
     },
-    "Zombie_2_Move_030": {
+    "Zombie_2_Move_034": {
+      "frame": {
+        "x": 1212,
+        "y": 880,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_035": {
       "frame": {
         "x": 0,
         "y": 1100,
@@ -770,12 +895,12 @@
         "h": 220
       },
       "anchor": {
-        "x": 0.5644,
+        "x": 0.574,
         "y": 0.9435
       },
       "duration": 76
     },
-    "Zombie_2_Move_Stand": {
+    "Zombie_2_Move_036": {
       "frame": {
         "x": 202,
         "y": 1100,
@@ -795,7 +920,632 @@
         "h": 220
       },
       "anchor": {
-        "x": 0.5644,
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_037": {
+      "frame": {
+        "x": 404,
+        "y": 1100,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_038": {
+      "frame": {
+        "x": 606,
+        "y": 1100,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_039": {
+      "frame": {
+        "x": 808,
+        "y": 1100,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_040": {
+      "frame": {
+        "x": 1010,
+        "y": 1100,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_041": {
+      "frame": {
+        "x": 1212,
+        "y": 1100,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_042": {
+      "frame": {
+        "x": 0,
+        "y": 1320,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_043": {
+      "frame": {
+        "x": 202,
+        "y": 1320,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_044": {
+      "frame": {
+        "x": 404,
+        "y": 1320,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_045": {
+      "frame": {
+        "x": 606,
+        "y": 1320,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_046": {
+      "frame": {
+        "x": 808,
+        "y": 1320,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_047": {
+      "frame": {
+        "x": 1010,
+        "y": 1320,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_048": {
+      "frame": {
+        "x": 1212,
+        "y": 1320,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_049": {
+      "frame": {
+        "x": 0,
+        "y": 1540,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_050": {
+      "frame": {
+        "x": 202,
+        "y": 1540,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_051": {
+      "frame": {
+        "x": 404,
+        "y": 1540,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_052": {
+      "frame": {
+        "x": 606,
+        "y": 1540,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_053": {
+      "frame": {
+        "x": 808,
+        "y": 1540,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_054": {
+      "frame": {
+        "x": 1010,
+        "y": 1540,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_055": {
+      "frame": {
+        "x": 1212,
+        "y": 1540,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_056": {
+      "frame": {
+        "x": 0,
+        "y": 1760,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_057": {
+      "frame": {
+        "x": 202,
+        "y": 1760,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_058": {
+      "frame": {
+        "x": 404,
+        "y": 1760,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_059": {
+      "frame": {
+        "x": 606,
+        "y": 1760,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_060": {
+      "frame": {
+        "x": 808,
+        "y": 1760,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
+        "y": 0.9435
+      },
+      "duration": 76
+    },
+    "Zombie_2_Move_Stand": {
+      "frame": {
+        "x": 1010,
+        "y": 1760,
+        "w": 202,
+        "h": 220
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 220
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 220
+      },
+      "anchor": {
+        "x": 0.574,
         "y": 0.9435
       },
       "duration": 0
@@ -806,14 +1556,14 @@
     "image": "Zombie_2_Move.png",
     "format": "RGBA8888",
     "size": {
-      "w": 1212,
-      "h": 1320
+      "w": 1414,
+      "h": 1980
     },
     "scale": "1",
     "anim": "Move",
     "loop": true,
     "foot": {
-      "x": 0.5644,
+      "x": 0.574,
       "y": 0.9435
     },
     "rest_height": 200

@@ -1,0 +1,364 @@
+{
+ "frames": {
+  "Holy_Pillar_000": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 520
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 520
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 520
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9538461538461539
+   },
+   "duration": 56
+  },
+  "Holy_Pillar_001": {
+   "frame": {
+    "x": 200,
+    "y": 0,
+    "w": 200,
+    "h": 520
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 520
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 520
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9538461538461539
+   },
+   "duration": 56
+  },
+  "Holy_Pillar_002": {
+   "frame": {
+    "x": 400,
+    "y": 0,
+    "w": 200,
+    "h": 520
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 520
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 520
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9538461538461539
+   },
+   "duration": 56
+  },
+  "Holy_Pillar_003": {
+   "frame": {
+    "x": 600,
+    "y": 0,
+    "w": 200,
+    "h": 520
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 520
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 520
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9538461538461539
+   },
+   "duration": 56
+  },
+  "Holy_Pillar_004": {
+   "frame": {
+    "x": 800,
+    "y": 0,
+    "w": 200,
+    "h": 520
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 520
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 520
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9538461538461539
+   },
+   "duration": 56
+  },
+  "Holy_Pillar_005": {
+   "frame": {
+    "x": 1000,
+    "y": 0,
+    "w": 200,
+    "h": 520
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 520
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 520
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9538461538461539
+   },
+   "duration": 56
+  },
+  "Holy_Pillar_006": {
+   "frame": {
+    "x": 0,
+    "y": 520,
+    "w": 200,
+    "h": 520
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 520
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 520
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9538461538461539
+   },
+   "duration": 56
+  },
+  "Holy_Pillar_007": {
+   "frame": {
+    "x": 200,
+    "y": 520,
+    "w": 200,
+    "h": 520
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 520
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 520
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9538461538461539
+   },
+   "duration": 56
+  },
+  "Holy_Pillar_008": {
+   "frame": {
+    "x": 400,
+    "y": 520,
+    "w": 200,
+    "h": 520
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 520
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 520
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9538461538461539
+   },
+   "duration": 56
+  },
+  "Holy_Pillar_009": {
+   "frame": {
+    "x": 600,
+    "y": 520,
+    "w": 200,
+    "h": 520
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 520
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 520
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9538461538461539
+   },
+   "duration": 56
+  },
+  "Holy_Pillar_010": {
+   "frame": {
+    "x": 800,
+    "y": 520,
+    "w": 200,
+    "h": 520
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 520
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 520
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9538461538461539
+   },
+   "duration": 56
+  },
+  "Holy_Pillar_011": {
+   "frame": {
+    "x": 1000,
+    "y": 520,
+    "w": 200,
+    "h": 520
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 520
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 520
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9538461538461539
+   },
+   "duration": 56
+  },
+  "Holy_Pillar_012": {
+   "frame": {
+    "x": 0,
+    "y": 1040,
+    "w": 200,
+    "h": 520
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 520
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 520
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9538461538461539
+   },
+   "duration": 56
+  },
+  "Holy_Pillar_013": {
+   "frame": {
+    "x": 200,
+    "y": 1040,
+    "w": 200,
+    "h": 520
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 520
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 520
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9538461538461539
+   },
+   "duration": 56
+  }
+ },
+ "meta": {
+  "app": "Heroes spell fx",
+  "image": "Holy_Pillar.png",
+  "size": {
+   "w": 1200,
+   "h": 1560
+  },
+  "scale": "1",
+  "fps": 18
+ }
+}

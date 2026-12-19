@@ -106,6 +106,7 @@ import {
   beamClippedPathFromCommit,
   beamLineHexesFromCommit,
   boardKeys,
+  breathHexes,
   geometricHexes,
   hasLineOfSight,
   resolveShapeHits,
@@ -621,7 +622,7 @@ export function attackTargetPolicyOk(
   return true
 }
 
-/** Stand + closest target footprint hex + origin (shared preview / resolve / AI). */
+/** Stand + aim hex + origin (AI may omit aim → closest footprint on target). */
 export function attackCommitForTarget(
   stand: Axial,
   attacker: CombatStack,
@@ -630,24 +631,26 @@ export function attackCommitForTarget(
   tiles: CombatTile[],
   wedgeZone?: number | null,
   battle?: CombatBattle,
+  aimHex?: Axial,
 ): AttackCommitAim {
   const ghost = { ...attacker, q: stand.q, r: stand.r }
-  const aimHex = closestTargetFootprintHex(stand, attacker, target, catalog)
+  const resolvedAim =
+    aimHex ?? closestTargetFootprintHex(stand, attacker, target, catalog)
   const atkShape = unitAttackShape(unitById(catalog, attacker.unitId)).shape
   const origin =
     atkShape === 'charge_line'
-      ? chargeLineOriginHex(stand, attacker, catalog, aimHex, wedgeZone)
+      ? chargeLineOriginHex(stand, attacker, catalog, resolvedAim, wedgeZone)
       : actionOriginFootprintHex(
           stand,
           ghost,
           catalog,
-          aimHex,
+          resolvedAim,
           wedgeZone,
         )
   let commit = attachBeamLineToCommit(
     {
       stand,
-      aimHex,
+      aimHex: resolvedAim,
       targetId: target.id,
       wedgeZone,
       origin,
@@ -716,7 +719,125 @@ export function attackDeliveryOkFromStand(
   )
 }
 
-/** Policy, origin→aim range, and LoS from a stand hex. */
+/** Per combat AI decision; cleared when `decideCombatAction` finishes. */
+let combatDecisionAimHitCache: Map<string, boolean> | null = null
+
+export function setCombatDecisionAimHitCache(
+  cache: Map<string, boolean> | null,
+): void {
+  combatDecisionAimHitCache = cache
+}
+
+function combatAimHitCacheKey(
+  stand: Axial,
+  aimHex: Axial,
+  attacker: CombatStack,
+  allowFriendly: boolean,
+  wedgeZone: number | null | undefined,
+  target: CombatStack | null | undefined,
+): string {
+  const w = wedgeZone == null ? 'c' : String(wedgeZone)
+  const t = target?.id ?? ''
+  return `${attacker.id}|${stand.q},${stand.r}|${aimHex.q},${aimHex.r}|${w}|${t}|${allowFriendly ? 1 : 0}`
+}
+
+/**
+ * Single delivery gate: can this attacker hit this aim hex from this stand
+ * (range, min range, LoS, breath cone, charge_line, etc.)?
+ */
+export function attackCanHitAimHexFromStand(
+  stand: Axial,
+  aimHex: Axial,
+  attacker: CombatStack,
+  catalog: ReferenceCatalog,
+  tiles: CombatTile[],
+  stacks: CombatStack[],
+  opts?: {
+    target?: CombatStack | null
+    allowFriendly?: boolean
+    wedgeZone?: number | null
+    battle?: CombatBattle
+  },
+): boolean {
+  const target = opts?.target
+  const allowFriendly = opts?.allowFriendly ?? false
+  const wedgeZone = opts?.wedgeZone
+  const battle = opts?.battle
+  const cache = combatDecisionAimHitCache
+  let cacheKey: string | undefined
+  if (cache) {
+    cacheKey = combatAimHitCacheKey(
+      stand,
+      aimHex,
+      attacker,
+      allowFriendly,
+      wedgeZone,
+      target,
+    )
+    const cached = cache.get(cacheKey)
+    if (cached !== undefined) {
+      return cached
+    }
+  }
+  const finish = (result: boolean): boolean => {
+    if (cache && cacheKey !== undefined) {
+      cache.set(cacheKey, result)
+    }
+    return result
+  }
+  const ghost = { ...attacker, q: stand.q, r: stand.r }
+  if (target && battle) {
+    if (!attackTargetPolicyOk(ghost, target, catalog, battle, allowFriendly)) {
+      return finish(false)
+    }
+  }
+  const spec = unitAttackShape(unitById(catalog, attacker.unitId))
+  if (spec.shape === 'breath') {
+    const origin = actionOriginFootprintHex(
+      stand,
+      ghost,
+      catalog,
+      aimHex,
+      wedgeZone,
+    )
+    const rows = spec.rows
+    if (
+      !breathHexes(origin, aimHex, rows).some(
+        (hex) => hex.q === aimHex.q && hex.r === aimHex.r,
+      )
+    ) {
+      return finish(false)
+    }
+  }
+  if (spec.shape === 'charge_line' && battle) {
+    return finish(
+      chargeLineCanHitAtStand(
+        stand,
+        aimHex,
+        attacker,
+        battle,
+        catalog,
+        tiles,
+        target?.id ?? null,
+        wedgeZone,
+      ),
+    )
+  }
+  return finish(
+    attackDeliveryOkFromStand(
+      stand,
+      aimHex,
+      attacker,
+      catalog,
+      tiles,
+      stacks,
+      wedgeZone,
+      battle,
+    ),
+  )
+}
+
+/** Auto/AI: closest footprint hex on target must be hittable from stand. */
 export function attackCanHitTargetAtStand(
   stand: Axial,
   attacker: CombatStack,
@@ -727,26 +848,15 @@ export function attackCanHitTargetAtStand(
   allowFriendly = false,
   wedgeZone?: number | null,
 ): boolean {
-  const ghost = { ...attacker, q: stand.q, r: stand.r }
-  if (!attackTargetPolicyOk(ghost, target, catalog, battle, allowFriendly)) {
-    return false
-  }
-  const commit = attackCommitForTarget(
+  const aimHex = closestTargetFootprintHex(stand, attacker, target, catalog)
+  return attackCanHitAimHexFromStand(
     stand,
-    attacker,
-    target,
-    catalog,
-    tiles,
-    wedgeZone,
-    battle,
-  )
-  return attackDeliveryAtCommit(
-    commit,
+    aimHex,
     attacker,
     catalog,
     tiles,
     battle.stacks,
-    battle,
+    { target, allowFriendly, wedgeZone, battle },
   )
 }
 
@@ -769,14 +879,20 @@ export function targetInNormalAttackReach(
     )
     return dist <= radius
   }
-  return attackCanHitTargetAtStand(
+  const aimHex = closestTargetFootprintHex(
     { q: attacker.q, r: attacker.r },
     attacker,
     target,
     catalog,
+  )
+  return attackCanHitAimHexFromStand(
+    { q: attacker.q, r: attacker.r },
+    aimHex,
+    attacker,
+    catalog,
     tiles,
-    battle,
-    true,
+    battle.stacks,
+    { target, allowFriendly: true, battle },
   )
 }
 
@@ -1693,7 +1809,7 @@ export function estimateUnitAttackDamage(
   random: () => number = () => 0.5,
 ): number {
   const ghost = { ...attacker, q: stand.q, r: stand.r }
-  let commit = attackCommitForTarget(
+  const commit = attackCommitForTarget(
     stand,
     attacker,
     primaryTarget,
@@ -1701,8 +1817,8 @@ export function estimateUnitAttackDamage(
     tiles,
     wedgeZone ?? undefined,
     battle,
+    aimHex,
   )
-  commit = attachBeamLineToCommit({ ...commit, aimHex }, ghost, catalog, tiles)
   const aim = attackAimFromCommit(commit)
   const spec = unitAttackShape(unitById(catalog, attacker.unitId))
   const offensiveBeamClipped =
@@ -2571,6 +2687,9 @@ export type AttackAnimPhase = {
   beamPathHexes?: Axial[]
   /** Player aim stack id — impact_effect anchor. */
   beamAimTargetId?: string | null
+  /** Resolved attack aim hex (player hover or AI-chosen footprint hex). */
+  aimHex?: Axial
+  wedgeZone?: number | null
   /** charge_line: slide path + pause at each victim. */
   chargeWaypoints?: Axial[]
   chargeHitStackIds?: string[]
@@ -4601,6 +4720,8 @@ export function resolveAttack(
       hitKeys: offKeys.length > 0 ? [...offKeys] : offensiveHitKeys,
       strikeStacks: display.strikeStacks,
       strikeTombstones: display.strikeTombstones,
+      aimHex: { ...aim.hex },
+      wedgeZone: aim.wedgeZone,
       hitBundles: Object.fromEntries(offensiveHitBundles),
       ...(strikeMomentExtras.length > 0
         ? { strikeMomentExtras: [...strikeMomentExtras] }
@@ -4630,6 +4751,20 @@ export function resolveAttack(
     const display = snapshotStrikeDisplay()
     const retVictims = retaliationAnimVictims.stackIds
     const retKeys = retaliationAnimVictims.hitKeys
+    const retaliatorRow = display.strikeStacks.find(
+      (row) => row.id === primaryRetaliatorId,
+    )
+    const retalTargetRow = display.strikeStacks.find(
+      (row) => row.id === attackerId,
+    )
+    const retalAimHex =
+      retaliatorRow && retalTargetRow
+        ? closestHexOnTargetFootprint(
+            retaliatorRow,
+            retalTargetRow,
+            catalog,
+          )
+        : undefined
     animPhases.push({
       attackerId: primaryRetaliatorId,
       targetStackIds: [...retVictims],
@@ -4637,6 +4772,7 @@ export function resolveAttack(
       strikeStacks: display.strikeStacks,
       strikeTombstones: display.strikeTombstones,
       isRetaliation: true,
+      ...(retalAimHex ? { aimHex: { ...retalAimHex } } : {}),
       hitBundles: Object.fromEntries(retaliationHitBundles),
     })
     retaliationHitBundles.clear()

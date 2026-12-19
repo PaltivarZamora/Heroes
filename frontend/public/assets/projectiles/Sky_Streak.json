@@ -1,0 +1,314 @@
+{
+ "frames": {
+  "Sky_Streak_000": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 480
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 480
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 480
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9375
+   },
+   "duration": 50
+  },
+  "Sky_Streak_001": {
+   "frame": {
+    "x": 120,
+    "y": 0,
+    "w": 120,
+    "h": 480
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 480
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 480
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9375
+   },
+   "duration": 50
+  },
+  "Sky_Streak_002": {
+   "frame": {
+    "x": 240,
+    "y": 0,
+    "w": 120,
+    "h": 480
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 480
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 480
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9375
+   },
+   "duration": 50
+  },
+  "Sky_Streak_003": {
+   "frame": {
+    "x": 360,
+    "y": 0,
+    "w": 120,
+    "h": 480
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 480
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 480
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9375
+   },
+   "duration": 50
+  },
+  "Sky_Streak_004": {
+   "frame": {
+    "x": 480,
+    "y": 0,
+    "w": 120,
+    "h": 480
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 480
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 480
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9375
+   },
+   "duration": 50
+  },
+  "Sky_Streak_005": {
+   "frame": {
+    "x": 600,
+    "y": 0,
+    "w": 120,
+    "h": 480
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 480
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 480
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9375
+   },
+   "duration": 50
+  },
+  "Sky_Streak_006": {
+   "frame": {
+    "x": 0,
+    "y": 480,
+    "w": 120,
+    "h": 480
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 480
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 480
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9375
+   },
+   "duration": 50
+  },
+  "Sky_Streak_007": {
+   "frame": {
+    "x": 120,
+    "y": 480,
+    "w": 120,
+    "h": 480
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 480
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 480
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9375
+   },
+   "duration": 50
+  },
+  "Sky_Streak_008": {
+   "frame": {
+    "x": 240,
+    "y": 480,
+    "w": 120,
+    "h": 480
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 480
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 480
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9375
+   },
+   "duration": 50
+  },
+  "Sky_Streak_009": {
+   "frame": {
+    "x": 360,
+    "y": 480,
+    "w": 120,
+    "h": 480
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 480
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 480
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9375
+   },
+   "duration": 50
+  },
+  "Sky_Streak_010": {
+   "frame": {
+    "x": 480,
+    "y": 480,
+    "w": 120,
+    "h": 480
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 480
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 480
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9375
+   },
+   "duration": 50
+  },
+  "Sky_Streak_011": {
+   "frame": {
+    "x": 600,
+    "y": 480,
+    "w": 120,
+    "h": 480
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 480
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 480
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9375
+   },
+   "duration": 50
+  }
+ },
+ "meta": {
+  "app": "Heroes spell fx",
+  "image": "Sky_Streak.png",
+  "size": {
+   "w": 720,
+   "h": 960
+  },
+  "scale": "1",
+  "fps": 20
+ }
+}

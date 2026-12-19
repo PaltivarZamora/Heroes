@@ -10,7 +10,7 @@ import {
 import { isFootprintCode, type FootprintCode } from './footprint'
 import { appendLogEntry, logViewPlayerId } from '../session/gameLog'
 import { appendBattleAnimCombatLog } from './battleAnimLogBridge'
-import type { ProjectileRow, UnitRow } from '../town/catalog'
+import { moveTypeValue, type ProjectileRow, type UnitRow } from '../town/catalog'
 
 export const BLINK_FADE_SEC_KEY = 'blink_fade_sec'
 export const VANISH_ALPHA_PCT_KEY = 'vanish_alpha_pct'
@@ -19,6 +19,8 @@ export const IMPACT_SCALE_PCT_KEY = 'impact_scale_pct'
 
 const BATTLE_IDLE_FPS_KEY = 'battle_idle_fps'
 const BATTLE_MOVE_FPS_KEY = 'battle_move_fps'
+const MOVE_EDGE_SPEED_PCT_KEY = 'move_edge_speed_pct'
+const MOVE_EDGE_IN_PLACE_TYPES_KEY = 'move_edge_in_place_types'
 export const EXTRA_SHOT_GAP_SEC_KEY = 'extra_shot_gap_sec'
 const DEFAULT_BATTLE_IDLE_FPS = 18
 const DEFAULT_BATTLE_MOVE_FPS = 18
@@ -32,6 +34,12 @@ export type BattleAnimSettings = {
   groundEffectWidthPct: number
   idleFps: number
   moveFps: number
+  /** Move sheet start/end frame rate = moveFps × this / 100 (loop uses moveFps). */
+  moveEdgeSpeedPct: number
+  /** When true, every move_type uses in-place start/end (bad/missing move_edge_in_place_types). */
+  moveEdgeInPlaceAll: boolean
+  /** move_type.value entries that keep start/end in place (empty when moveEdgeInPlaceAll). */
+  moveEdgeInPlaceTypes: ReadonlySet<string>
   moveSecPerHex: number
   attackSec: number
   hitSec: number
@@ -94,6 +102,68 @@ function configuredBattleMoveFps(
   return v ?? DEFAULT_BATTLE_MOVE_FPS
 }
 
+function configuredMoveEdgeSpeedPct(
+  catalog: ReferenceCatalog | null | undefined,
+): number {
+  const v = positiveAnimConfig(catalog, MOVE_EDGE_SPEED_PCT_KEY)
+  if (v == null && !warnedKeys.has(MOVE_EDGE_SPEED_PCT_KEY)) {
+    warnedKeys.add(MOVE_EDGE_SPEED_PCT_KEY)
+    appendBattleAnimCombatLog(
+      `[Dev] [anim_config] ${MOVE_EDGE_SPEED_PCT_KEY} missing or invalid — using 100%.`,
+    )
+  }
+  return v ?? 100
+}
+
+export function moveEdgeFps(settings: BattleAnimSettings): number {
+  return (settings.moveFps * settings.moveEdgeSpeedPct) / 100
+}
+
+function configuredMoveEdgeInPlaceTypes(
+  catalog: ReferenceCatalog | null | undefined,
+): { all: boolean; types: ReadonlySet<string> } {
+  const raw = animConfigRaw(catalog, MOVE_EDGE_IN_PLACE_TYPES_KEY)?.trim()
+  if (!raw) {
+    if (!warnedKeys.has(MOVE_EDGE_IN_PLACE_TYPES_KEY)) {
+      warnedKeys.add(MOVE_EDGE_IN_PLACE_TYPES_KEY)
+      appendBattleAnimCombatLog(
+        `[Dev] [anim_config] ${MOVE_EDGE_IN_PLACE_TYPES_KEY} missing or invalid — all units use in-place move start/end.`,
+      )
+    }
+    return { all: true, types: new Set() }
+  }
+  const parts = raw
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0)
+  if (parts.length === 0) {
+    if (!warnedKeys.has(MOVE_EDGE_IN_PLACE_TYPES_KEY)) {
+      warnedKeys.add(MOVE_EDGE_IN_PLACE_TYPES_KEY)
+      appendBattleAnimCombatLog(
+        `[Dev] [anim_config] ${MOVE_EDGE_IN_PLACE_TYPES_KEY} missing or invalid — all units use in-place move start/end.`,
+      )
+    }
+    return { all: true, types: new Set() }
+  }
+  return { all: false, types: new Set(parts) }
+}
+
+/** Start/end Move frames play in place (Flying-style), not slide-synced along the path. */
+export function unitMoveEdgeInPlace(
+  catalog: ReferenceCatalog | null | undefined,
+  unit: UnitRow | null | undefined,
+  settings: BattleAnimSettings,
+): boolean {
+  if (settings.moveEdgeInPlaceAll) {
+    return true
+  }
+  if (!unit) {
+    return false
+  }
+  const value = moveTypeValue(catalog, unit.move_type_id)
+  return settings.moveEdgeInPlaceTypes.has(value)
+}
+
 export type BattleIdleSettings = {
   enabled: boolean
   breathPct: number
@@ -154,6 +224,14 @@ export function battleAnimSettings(
       positiveAnimConfig(catalog, 'battle_move_sec_per_hex') ?? 0.2,
     idleFps: configuredBattleIdleFps(catalog),
     moveFps: configuredBattleMoveFps(catalog),
+    moveEdgeSpeedPct: configuredMoveEdgeSpeedPct(catalog),
+    ...(() => {
+      const edge = configuredMoveEdgeInPlaceTypes(catalog)
+      return {
+        moveEdgeInPlaceAll: edge.all,
+        moveEdgeInPlaceTypes: edge.types,
+      }
+    })(),
     attackSec: positiveAnimConfig(catalog, 'battle_attack_sec') ?? 1,
     hitSec: positiveAnimConfig(catalog, 'battle_hit_sec') ?? 0.5,
     dieSec: positiveAnimConfig(catalog, 'battle_die_sec') ?? 1.5,

@@ -1,0 +1,464 @@
+{
+ "frames": {
+  "Spell_Shimmer_000": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 56
+  },
+  "Spell_Shimmer_001": {
+   "frame": {
+    "x": 160,
+    "y": 0,
+    "w": 160,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 56
+  },
+  "Spell_Shimmer_002": {
+   "frame": {
+    "x": 320,
+    "y": 0,
+    "w": 160,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 56
+  },
+  "Spell_Shimmer_003": {
+   "frame": {
+    "x": 480,
+    "y": 0,
+    "w": 160,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 56
+  },
+  "Spell_Shimmer_004": {
+   "frame": {
+    "x": 640,
+    "y": 0,
+    "w": 160,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 56
+  },
+  "Spell_Shimmer_005": {
+   "frame": {
+    "x": 800,
+    "y": 0,
+    "w": 160,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 56
+  },
+  "Spell_Shimmer_006": {
+   "frame": {
+    "x": 0,
+    "y": 256,
+    "w": 160,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 56
+  },
+  "Spell_Shimmer_007": {
+   "frame": {
+    "x": 160,
+    "y": 256,
+    "w": 160,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 56
+  },
+  "Spell_Shimmer_008": {
+   "frame": {
+    "x": 320,
+    "y": 256,
+    "w": 160,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 56
+  },
+  "Spell_Shimmer_009": {
+   "frame": {
+    "x": 480,
+    "y": 256,
+    "w": 160,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 56
+  },
+  "Spell_Shimmer_010": {
+   "frame": {
+    "x": 640,
+    "y": 256,
+    "w": 160,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 56
+  },
+  "Spell_Shimmer_011": {
+   "frame": {
+    "x": 800,
+    "y": 256,
+    "w": 160,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 56
+  },
+  "Spell_Shimmer_012": {
+   "frame": {
+    "x": 0,
+    "y": 512,
+    "w": 160,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 56
+  },
+  "Spell_Shimmer_013": {
+   "frame": {
+    "x": 160,
+    "y": 512,
+    "w": 160,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 56
+  },
+  "Spell_Shimmer_014": {
+   "frame": {
+    "x": 320,
+    "y": 512,
+    "w": 160,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 56
+  },
+  "Spell_Shimmer_015": {
+   "frame": {
+    "x": 480,
+    "y": 512,
+    "w": 160,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 56
+  },
+  "Spell_Shimmer_016": {
+   "frame": {
+    "x": 640,
+    "y": 512,
+    "w": 160,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 56
+  },
+  "Spell_Shimmer_017": {
+   "frame": {
+    "x": 800,
+    "y": 512,
+    "w": 160,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "duration": 56
+  }
+ },
+ "meta": {
+  "app": "Heroes spell fx",
+  "image": "Spell_Shimmer.png",
+  "size": {
+   "w": 960,
+   "h": 768
+  },
+  "scale": "1",
+  "fps": 18
+ }
+}

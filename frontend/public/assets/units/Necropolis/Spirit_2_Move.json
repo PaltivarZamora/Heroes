@@ -900,10 +900,735 @@
       },
       "duration": 81
     },
-    "Spirit_2_Move_Stand": {
+    "Spirit_2_Move_036": {
       "frame": {
         "x": 149,
         "y": 1025,
+        "w": 149,
+        "h": 205
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 205
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 205
+      },
+      "anchor": {
+        "x": 0.4909,
+        "y": 0.9868
+      },
+      "duration": 81
+    },
+    "Spirit_2_Move_037": {
+      "frame": {
+        "x": 298,
+        "y": 1025,
+        "w": 149,
+        "h": 205
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 205
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 205
+      },
+      "anchor": {
+        "x": 0.4909,
+        "y": 0.9868
+      },
+      "duration": 81
+    },
+    "Spirit_2_Move_038": {
+      "frame": {
+        "x": 447,
+        "y": 1025,
+        "w": 149,
+        "h": 205
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 205
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 205
+      },
+      "anchor": {
+        "x": 0.4909,
+        "y": 0.9868
+      },
+      "duration": 81
+    },
+    "Spirit_2_Move_039": {
+      "frame": {
+        "x": 596,
+        "y": 1025,
+        "w": 149,
+        "h": 205
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 205
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 205
+      },
+      "anchor": {
+        "x": 0.4909,
+        "y": 0.9868
+      },
+      "duration": 81
+    },
+    "Spirit_2_Move_040": {
+      "frame": {
+        "x": 745,
+        "y": 1025,
+        "w": 149,
+        "h": 205
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 205
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 205
+      },
+      "anchor": {
+        "x": 0.4909,
+        "y": 0.9868
+      },
+      "duration": 81
+    },
+    "Spirit_2_Move_041": {
+      "frame": {
+        "x": 894,
+        "y": 1025,
+        "w": 149,
+        "h": 205
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 205
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 205
+      },
+      "anchor": {
+        "x": 0.4909,
+        "y": 0.9868
+      },
+      "duration": 81
+    },
+    "Spirit_2_Move_042": {
+      "frame": {
+        "x": 0,
+        "y": 1230,
+        "w": 149,
+        "h": 205
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 205
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 205
+      },
+      "anchor": {
+        "x": 0.4909,
+        "y": 0.9868
+      },
+      "duration": 81
+    },
+    "Spirit_2_Move_043": {
+      "frame": {
+        "x": 149,
+        "y": 1230,
+        "w": 149,
+        "h": 205
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 205
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 205
+      },
+      "anchor": {
+        "x": 0.4909,
+        "y": 0.9868
+      },
+      "duration": 81
+    },
+    "Spirit_2_Move_044": {
+      "frame": {
+        "x": 298,
+        "y": 1230,
+        "w": 149,
+        "h": 205
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 205
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 205
+      },
+      "anchor": {
+        "x": 0.4909,
+        "y": 0.9868
+      },
+      "duration": 81
+    },
+    "Spirit_2_Move_045": {
+      "frame": {
+        "x": 447,
+        "y": 1230,
+        "w": 149,
+        "h": 205
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 205
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 205
+      },
+      "anchor": {
+        "x": 0.4909,
+        "y": 0.9868
+      },
+      "duration": 81
+    },
+    "Spirit_2_Move_046": {
+      "frame": {
+        "x": 596,
+        "y": 1230,
+        "w": 149,
+        "h": 205
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 205
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 205
+      },
+      "anchor": {
+        "x": 0.4909,
+        "y": 0.9868
+      },
+      "duration": 81
+    },
+    "Spirit_2_Move_047": {
+      "frame": {
+        "x": 745,
+        "y": 1230,
+        "w": 149,
+        "h": 205
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 205
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 205
+      },
+      "anchor": {
+        "x": 0.4909,
+        "y": 0.9868
+      },
+      "duration": 81
+    },
+    "Spirit_2_Move_048": {
+      "frame": {
+        "x": 894,
+        "y": 1230,
+        "w": 149,
+        "h": 205
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 205
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 205
+      },
+      "anchor": {
+        "x": 0.4909,
+        "y": 0.9868
+      },
+      "duration": 81
+    },
+    "Spirit_2_Move_049": {
+      "frame": {
+        "x": 0,
+        "y": 1435,
+        "w": 149,
+        "h": 205
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 205
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 205
+      },
+      "anchor": {
+        "x": 0.4909,
+        "y": 0.9868
+      },
+      "duration": 81
+    },
+    "Spirit_2_Move_050": {
+      "frame": {
+        "x": 149,
+        "y": 1435,
+        "w": 149,
+        "h": 205
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 205
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 205
+      },
+      "anchor": {
+        "x": 0.4909,
+        "y": 0.9868
+      },
+      "duration": 81
+    },
+    "Spirit_2_Move_051": {
+      "frame": {
+        "x": 298,
+        "y": 1435,
+        "w": 149,
+        "h": 205
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 205
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 205
+      },
+      "anchor": {
+        "x": 0.4909,
+        "y": 0.9868
+      },
+      "duration": 81
+    },
+    "Spirit_2_Move_052": {
+      "frame": {
+        "x": 447,
+        "y": 1435,
+        "w": 149,
+        "h": 205
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 205
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 205
+      },
+      "anchor": {
+        "x": 0.4909,
+        "y": 0.9868
+      },
+      "duration": 81
+    },
+    "Spirit_2_Move_053": {
+      "frame": {
+        "x": 596,
+        "y": 1435,
+        "w": 149,
+        "h": 205
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 205
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 205
+      },
+      "anchor": {
+        "x": 0.4909,
+        "y": 0.9868
+      },
+      "duration": 81
+    },
+    "Spirit_2_Move_054": {
+      "frame": {
+        "x": 745,
+        "y": 1435,
+        "w": 149,
+        "h": 205
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 205
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 205
+      },
+      "anchor": {
+        "x": 0.4909,
+        "y": 0.9868
+      },
+      "duration": 81
+    },
+    "Spirit_2_Move_055": {
+      "frame": {
+        "x": 894,
+        "y": 1435,
+        "w": 149,
+        "h": 205
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 205
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 205
+      },
+      "anchor": {
+        "x": 0.4909,
+        "y": 0.9868
+      },
+      "duration": 81
+    },
+    "Spirit_2_Move_056": {
+      "frame": {
+        "x": 0,
+        "y": 1640,
+        "w": 149,
+        "h": 205
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 205
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 205
+      },
+      "anchor": {
+        "x": 0.4909,
+        "y": 0.9868
+      },
+      "duration": 81
+    },
+    "Spirit_2_Move_057": {
+      "frame": {
+        "x": 149,
+        "y": 1640,
+        "w": 149,
+        "h": 205
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 205
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 205
+      },
+      "anchor": {
+        "x": 0.4909,
+        "y": 0.9868
+      },
+      "duration": 81
+    },
+    "Spirit_2_Move_058": {
+      "frame": {
+        "x": 298,
+        "y": 1640,
+        "w": 149,
+        "h": 205
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 205
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 205
+      },
+      "anchor": {
+        "x": 0.4909,
+        "y": 0.9868
+      },
+      "duration": 81
+    },
+    "Spirit_2_Move_059": {
+      "frame": {
+        "x": 447,
+        "y": 1640,
+        "w": 149,
+        "h": 205
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 205
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 205
+      },
+      "anchor": {
+        "x": 0.4909,
+        "y": 0.9868
+      },
+      "duration": 81
+    },
+    "Spirit_2_Move_060": {
+      "frame": {
+        "x": 596,
+        "y": 1640,
+        "w": 149,
+        "h": 205
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 205
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 205
+      },
+      "anchor": {
+        "x": 0.4909,
+        "y": 0.9868
+      },
+      "duration": 81
+    },
+    "Spirit_2_Move_061": {
+      "frame": {
+        "x": 745,
+        "y": 1640,
+        "w": 149,
+        "h": 205
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 205
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 205
+      },
+      "anchor": {
+        "x": 0.4909,
+        "y": 0.9868
+      },
+      "duration": 81
+    },
+    "Spirit_2_Move_062": {
+      "frame": {
+        "x": 894,
+        "y": 1640,
+        "w": 149,
+        "h": 205
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 205
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 205
+      },
+      "anchor": {
+        "x": 0.4909,
+        "y": 0.9868
+      },
+      "duration": 81
+    },
+    "Spirit_2_Move_063": {
+      "frame": {
+        "x": 0,
+        "y": 1845,
+        "w": 149,
+        "h": 205
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 205
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 205
+      },
+      "anchor": {
+        "x": 0.4909,
+        "y": 0.9868
+      },
+      "duration": 81
+    },
+    "Spirit_2_Move_064": {
+      "frame": {
+        "x": 149,
+        "y": 1845,
+        "w": 149,
+        "h": 205
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 205
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 205
+      },
+      "anchor": {
+        "x": 0.4909,
+        "y": 0.9868
+      },
+      "duration": 81
+    },
+    "Spirit_2_Move_Stand": {
+      "frame": {
+        "x": 298,
+        "y": 1845,
         "w": 149,
         "h": 205
       },
@@ -932,7 +1657,7 @@
     "format": "RGBA8888",
     "size": {
       "w": 1043,
-      "h": 1230
+      "h": 2050
     },
     "scale": "1",
     "anim": "Move",

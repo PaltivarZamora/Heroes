@@ -900,10 +900,235 @@
       },
       "duration": 78
     },
-    "Efreeti_1_Move_Stand": {
+    "Efreeti_1_Move_036": {
       "frame": {
         "x": 202,
         "y": 1060,
+        "w": 202,
+        "h": 212
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 212
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 212
+      },
+      "anchor": {
+        "x": 0.7281,
+        "y": 0.951
+      },
+      "duration": 78
+    },
+    "Efreeti_1_Move_037": {
+      "frame": {
+        "x": 404,
+        "y": 1060,
+        "w": 202,
+        "h": 212
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 212
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 212
+      },
+      "anchor": {
+        "x": 0.7281,
+        "y": 0.951
+      },
+      "duration": 78
+    },
+    "Efreeti_1_Move_038": {
+      "frame": {
+        "x": 606,
+        "y": 1060,
+        "w": 202,
+        "h": 212
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 212
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 212
+      },
+      "anchor": {
+        "x": 0.7281,
+        "y": 0.951
+      },
+      "duration": 78
+    },
+    "Efreeti_1_Move_039": {
+      "frame": {
+        "x": 808,
+        "y": 1060,
+        "w": 202,
+        "h": 212
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 212
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 212
+      },
+      "anchor": {
+        "x": 0.7281,
+        "y": 0.951
+      },
+      "duration": 78
+    },
+    "Efreeti_1_Move_040": {
+      "frame": {
+        "x": 1010,
+        "y": 1060,
+        "w": 202,
+        "h": 212
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 212
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 212
+      },
+      "anchor": {
+        "x": 0.7281,
+        "y": 0.951
+      },
+      "duration": 78
+    },
+    "Efreeti_1_Move_041": {
+      "frame": {
+        "x": 1212,
+        "y": 1060,
+        "w": 202,
+        "h": 212
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 212
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 212
+      },
+      "anchor": {
+        "x": 0.7281,
+        "y": 0.951
+      },
+      "duration": 78
+    },
+    "Efreeti_1_Move_042": {
+      "frame": {
+        "x": 0,
+        "y": 1272,
+        "w": 202,
+        "h": 212
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 212
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 212
+      },
+      "anchor": {
+        "x": 0.7281,
+        "y": 0.951
+      },
+      "duration": 78
+    },
+    "Efreeti_1_Move_043": {
+      "frame": {
+        "x": 202,
+        "y": 1272,
+        "w": 202,
+        "h": 212
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 212
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 212
+      },
+      "anchor": {
+        "x": 0.7281,
+        "y": 0.951
+      },
+      "duration": 78
+    },
+    "Efreeti_1_Move_044": {
+      "frame": {
+        "x": 404,
+        "y": 1272,
+        "w": 202,
+        "h": 212
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 212
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 212
+      },
+      "anchor": {
+        "x": 0.7281,
+        "y": 0.951
+      },
+      "duration": 78
+    },
+    "Efreeti_1_Move_Stand": {
+      "frame": {
+        "x": 606,
+        "y": 1272,
         "w": 202,
         "h": 212
       },
@@ -932,7 +1157,7 @@
     "format": "RGBA8888",
     "size": {
       "w": 1414,
-      "h": 1272
+      "h": 1484
     },
     "scale": "1",
     "anim": "Move",

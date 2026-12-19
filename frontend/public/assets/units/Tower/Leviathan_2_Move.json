@@ -900,10 +900,335 @@
       },
       "duration": 82
     },
-    "Leviathan_2_Move_Stand": {
+    "Leviathan_2_Move_036": {
       "frame": {
         "x": 327,
         "y": 1050,
+        "w": 327,
+        "h": 210
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 327,
+        "h": 210
+      },
+      "sourceSize": {
+        "w": 327,
+        "h": 210
+      },
+      "anchor": {
+        "x": 0.5349,
+        "y": 0.9912
+      },
+      "duration": 82
+    },
+    "Leviathan_2_Move_037": {
+      "frame": {
+        "x": 654,
+        "y": 1050,
+        "w": 327,
+        "h": 210
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 327,
+        "h": 210
+      },
+      "sourceSize": {
+        "w": 327,
+        "h": 210
+      },
+      "anchor": {
+        "x": 0.5349,
+        "y": 0.9912
+      },
+      "duration": 82
+    },
+    "Leviathan_2_Move_038": {
+      "frame": {
+        "x": 981,
+        "y": 1050,
+        "w": 327,
+        "h": 210
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 327,
+        "h": 210
+      },
+      "sourceSize": {
+        "w": 327,
+        "h": 210
+      },
+      "anchor": {
+        "x": 0.5349,
+        "y": 0.9912
+      },
+      "duration": 82
+    },
+    "Leviathan_2_Move_039": {
+      "frame": {
+        "x": 1308,
+        "y": 1050,
+        "w": 327,
+        "h": 210
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 327,
+        "h": 210
+      },
+      "sourceSize": {
+        "w": 327,
+        "h": 210
+      },
+      "anchor": {
+        "x": 0.5349,
+        "y": 0.9912
+      },
+      "duration": 82
+    },
+    "Leviathan_2_Move_040": {
+      "frame": {
+        "x": 1635,
+        "y": 1050,
+        "w": 327,
+        "h": 210
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 327,
+        "h": 210
+      },
+      "sourceSize": {
+        "w": 327,
+        "h": 210
+      },
+      "anchor": {
+        "x": 0.5349,
+        "y": 0.9912
+      },
+      "duration": 82
+    },
+    "Leviathan_2_Move_041": {
+      "frame": {
+        "x": 1962,
+        "y": 1050,
+        "w": 327,
+        "h": 210
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 327,
+        "h": 210
+      },
+      "sourceSize": {
+        "w": 327,
+        "h": 210
+      },
+      "anchor": {
+        "x": 0.5349,
+        "y": 0.9912
+      },
+      "duration": 82
+    },
+    "Leviathan_2_Move_042": {
+      "frame": {
+        "x": 0,
+        "y": 1260,
+        "w": 327,
+        "h": 210
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 327,
+        "h": 210
+      },
+      "sourceSize": {
+        "w": 327,
+        "h": 210
+      },
+      "anchor": {
+        "x": 0.5349,
+        "y": 0.9912
+      },
+      "duration": 82
+    },
+    "Leviathan_2_Move_043": {
+      "frame": {
+        "x": 327,
+        "y": 1260,
+        "w": 327,
+        "h": 210
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 327,
+        "h": 210
+      },
+      "sourceSize": {
+        "w": 327,
+        "h": 210
+      },
+      "anchor": {
+        "x": 0.5349,
+        "y": 0.9912
+      },
+      "duration": 82
+    },
+    "Leviathan_2_Move_044": {
+      "frame": {
+        "x": 654,
+        "y": 1260,
+        "w": 327,
+        "h": 210
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 327,
+        "h": 210
+      },
+      "sourceSize": {
+        "w": 327,
+        "h": 210
+      },
+      "anchor": {
+        "x": 0.5349,
+        "y": 0.9912
+      },
+      "duration": 82
+    },
+    "Leviathan_2_Move_045": {
+      "frame": {
+        "x": 981,
+        "y": 1260,
+        "w": 327,
+        "h": 210
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 327,
+        "h": 210
+      },
+      "sourceSize": {
+        "w": 327,
+        "h": 210
+      },
+      "anchor": {
+        "x": 0.5349,
+        "y": 0.9912
+      },
+      "duration": 82
+    },
+    "Leviathan_2_Move_046": {
+      "frame": {
+        "x": 1308,
+        "y": 1260,
+        "w": 327,
+        "h": 210
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 327,
+        "h": 210
+      },
+      "sourceSize": {
+        "w": 327,
+        "h": 210
+      },
+      "anchor": {
+        "x": 0.5349,
+        "y": 0.9912
+      },
+      "duration": 82
+    },
+    "Leviathan_2_Move_047": {
+      "frame": {
+        "x": 1635,
+        "y": 1260,
+        "w": 327,
+        "h": 210
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 327,
+        "h": 210
+      },
+      "sourceSize": {
+        "w": 327,
+        "h": 210
+      },
+      "anchor": {
+        "x": 0.5349,
+        "y": 0.9912
+      },
+      "duration": 82
+    },
+    "Leviathan_2_Move_048": {
+      "frame": {
+        "x": 1962,
+        "y": 1260,
+        "w": 327,
+        "h": 210
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 327,
+        "h": 210
+      },
+      "sourceSize": {
+        "w": 327,
+        "h": 210
+      },
+      "anchor": {
+        "x": 0.5349,
+        "y": 0.9912
+      },
+      "duration": 82
+    },
+    "Leviathan_2_Move_Stand": {
+      "frame": {
+        "x": 0,
+        "y": 1470,
         "w": 327,
         "h": 210
       },
@@ -932,7 +1257,7 @@
     "format": "RGBA8888",
     "size": {
       "w": 2289,
-      "h": 1260
+      "h": 1680
     },
     "scale": "1",
     "anim": "Move",

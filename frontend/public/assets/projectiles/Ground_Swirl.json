@@ -1,0 +1,514 @@
+{
+ "frames": {
+  "Ground_Swirl_000": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 160
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 56
+  },
+  "Ground_Swirl_001": {
+   "frame": {
+    "x": 320,
+    "y": 0,
+    "w": 320,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 160
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 56
+  },
+  "Ground_Swirl_002": {
+   "frame": {
+    "x": 640,
+    "y": 0,
+    "w": 320,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 160
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 56
+  },
+  "Ground_Swirl_003": {
+   "frame": {
+    "x": 960,
+    "y": 0,
+    "w": 320,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 160
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 56
+  },
+  "Ground_Swirl_004": {
+   "frame": {
+    "x": 1280,
+    "y": 0,
+    "w": 320,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 160
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 56
+  },
+  "Ground_Swirl_005": {
+   "frame": {
+    "x": 1600,
+    "y": 0,
+    "w": 320,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 160
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 56
+  },
+  "Ground_Swirl_006": {
+   "frame": {
+    "x": 0,
+    "y": 160,
+    "w": 320,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 160
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 56
+  },
+  "Ground_Swirl_007": {
+   "frame": {
+    "x": 320,
+    "y": 160,
+    "w": 320,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 160
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 56
+  },
+  "Ground_Swirl_008": {
+   "frame": {
+    "x": 640,
+    "y": 160,
+    "w": 320,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 160
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 56
+  },
+  "Ground_Swirl_009": {
+   "frame": {
+    "x": 960,
+    "y": 160,
+    "w": 320,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 160
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 56
+  },
+  "Ground_Swirl_010": {
+   "frame": {
+    "x": 1280,
+    "y": 160,
+    "w": 320,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 160
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 56
+  },
+  "Ground_Swirl_011": {
+   "frame": {
+    "x": 1600,
+    "y": 160,
+    "w": 320,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 160
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 56
+  },
+  "Ground_Swirl_012": {
+   "frame": {
+    "x": 0,
+    "y": 320,
+    "w": 320,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 160
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 56
+  },
+  "Ground_Swirl_013": {
+   "frame": {
+    "x": 320,
+    "y": 320,
+    "w": 320,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 160
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 56
+  },
+  "Ground_Swirl_014": {
+   "frame": {
+    "x": 640,
+    "y": 320,
+    "w": 320,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 160
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 56
+  },
+  "Ground_Swirl_015": {
+   "frame": {
+    "x": 960,
+    "y": 320,
+    "w": 320,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 160
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 56
+  },
+  "Ground_Swirl_016": {
+   "frame": {
+    "x": 1280,
+    "y": 320,
+    "w": 320,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 160
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 56
+  },
+  "Ground_Swirl_017": {
+   "frame": {
+    "x": 1600,
+    "y": 320,
+    "w": 320,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 160
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 56
+  },
+  "Ground_Swirl_018": {
+   "frame": {
+    "x": 0,
+    "y": 480,
+    "w": 320,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 160
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 56
+  },
+  "Ground_Swirl_019": {
+   "frame": {
+    "x": 320,
+    "y": 480,
+    "w": 320,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 160
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 56
+  }
+ },
+ "meta": {
+  "app": "Heroes spell fx",
+  "image": "Ground_Swirl.png",
+  "size": {
+   "w": 1920,
+   "h": 640
+  },
+  "scale": "1",
+  "fps": 18
+ }
+}

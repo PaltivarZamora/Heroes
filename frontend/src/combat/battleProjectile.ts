@@ -476,6 +476,8 @@ type FlightShotOpts = {
   hexPx: number
   footOffsetPct: number
   wedgeZone?: number | null
+  /** Player/AI commit aim; omit → closest footprint hex on target. */
+  aimHex?: Axial
   unitSheets: Map<number, BattleUnitSheetSet | null>
   polymorphBattleSheet?: BattleUnitSheetSet | null
   stackVisuals?: Record<string, StackBattleVisual>
@@ -496,11 +498,9 @@ function buildFlightShotGeometry(
   opts: FlightShotOpts,
 ): FlightShotGeometry | null {
   const stand = { q: opts.striker.q, r: opts.striker.r }
-  const aimHex = closestHexOnTargetFootprint(
-    opts.striker,
-    opts.target,
-    opts.catalog,
-  )
+  const aimHex =
+    opts.aimHex ??
+    closestHexOnTargetFootprint(opts.striker, opts.target, opts.catalog)
   const originHex = actionOriginFootprintHex(
     stand,
     opts.striker,
@@ -595,18 +595,21 @@ export function computeProjectileFlightEndpoints(
   }
   const start = flightStartFromGeometry(geom, opts.row, opts.hexPx)
   const toX = geom.targetCenter.x
-  const toY = combatTargetMidBodyY(
-    opts.target,
-    opts.catalog,
-    opts.anchors,
-    opts.hexPx,
-    opts.footOffsetPct,
-    opts.settings,
-    opts.unitSheets,
-    opts.polymorphBattleSheet,
-    opts.stackVisuals?.[opts.target.id],
-    opts.paintNowMs,
-  )
+  const toY =
+    opts.aimHex != null
+      ? geom.targetCenter.y
+      : combatTargetMidBodyY(
+          opts.target,
+          opts.catalog,
+          opts.anchors,
+          opts.hexPx,
+          opts.footOffsetPct,
+          opts.settings,
+          opts.unitSheets,
+          opts.polymorphBattleSheet,
+          opts.stackVisuals?.[opts.target.id],
+          opts.paintNowMs,
+        )
   return {
     fromX: start.x,
     fromY: start.y,
@@ -689,6 +692,8 @@ export function computeReachEffectPlacement(opts: {
   row: ProjectileRow
   frameWidth: number
   frameHeight: number
+  aimHex?: Axial
+  wedgeZone?: number | null
 }): {
   x: number
   y: number
@@ -703,16 +708,15 @@ export function computeReachEffectPlacement(opts: {
   pinAnchorY: number
 } | null {
   const stand = { q: opts.striker.q, r: opts.striker.r }
-  const aimHex = closestHexOnTargetFootprint(
-    opts.striker,
-    opts.target,
-    opts.catalog,
-  )
+  const aimHex =
+    opts.aimHex ??
+    closestHexOnTargetFootprint(opts.striker, opts.target, opts.catalog)
   const originHex = actionOriginFootprintHex(
     stand,
     opts.striker,
     opts.catalog,
     aimHex,
+    opts.wedgeZone,
   )
   const originCenter = hexCenter(opts.anchors, originHex.q, originHex.r)
   const targetCenter = hexCenter(opts.anchors, aimHex.q, aimHex.r)
@@ -720,7 +724,7 @@ export function computeReachEffectPlacement(opts: {
     return null
   }
   const targetAnchor = opts.anchors.find(
-    (row) => row.q === opts.target.q && row.r === opts.target.r,
+    (row) => row.q === aimHex.q && row.r === aimHex.r,
   )
   const targetFoot = targetAnchor
     ? stackArtBoxFoot(

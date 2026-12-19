@@ -4,7 +4,6 @@ import type { ReferenceCatalog } from '../town/catalog'
 import {
   shapeIsUntargeted,
   shapePulsesOnMove,
-  type UnitCombatAbilities,
   unitAttackShape,
   unitAutoTarget,
   unitById,
@@ -12,6 +11,7 @@ import {
 } from '../town/catalog'
 import {
   attackIconFor,
+  attackCanHitAimHexFromStand,
   attackCanHitTargetAtStand,
   attackDeliveryOkFromStand,
   attackTargetPolicyOk,
@@ -105,7 +105,6 @@ export type CombatHover = {
   steps: Axial[]
   attackTargetId: string | null
   fire: boolean
-  afterMove: 'pulse' | null
   impactKeys: string[]
   /** Full clipped beam path (faint preview). */
   beamPathKeys?: string[]
@@ -180,7 +179,6 @@ export function combatAttackAimFromIntent(
     | 'r'
     | 'arrowDeg'
     | 'steps'
-    | 'afterMove'
     | 'fire'
   >,
   catalog: ReferenceCatalog,
@@ -203,7 +201,6 @@ export function attackCommitAim(
     | 'r'
     | 'arrowDeg'
     | 'steps'
-    | 'afterMove'
     | 'fire'
   >,
   tiles: CombatTile[],
@@ -457,6 +454,7 @@ export function pickChargeLineAttackStand(
   battle: CombatBattle,
   allowFriendly: boolean,
   wedgeZone?: number | null,
+  aimHex?: Axial,
 ): ChargeLineStandPick | null {
   const wallTarget = isSiegeEngineWallTarget(target, catalog)
   let best: ChargeLineStandPick | null = null
@@ -475,11 +473,12 @@ export function pickChargeLineAttackStand(
     if (!attackTargetPolicyOk(ghost, target, catalog, battle, allowFriendly)) {
       return
     }
-    const aimHex = closestTargetFootprintHex(stand, attacker, target, catalog)
+    const resolvedAim =
+      aimHex ?? closestTargetFootprintHex(stand, attacker, target, catalog)
     if (
       !chargeLineCanHitAtStand(
         stand,
-        aimHex,
+        resolvedAim,
         attacker,
         battle,
         catalog,
@@ -492,7 +491,7 @@ export function pickChargeLineAttackStand(
     }
     const plan = buildChargeLinePlanForAttack(
       stand,
-      aimHex,
+      resolvedAim,
       attacker,
       battle,
       catalog,
@@ -785,7 +784,6 @@ function attackHover(
         steps,
         attackTargetId: null,
         fire: false,
-        afterMove: null,
         impactKeys: [],
         label: blockLabel,
       }
@@ -797,7 +795,6 @@ function attackHover(
       steps: [],
       attackTargetId: null,
       fire: false,
-      afterMove: null,
       impactKeys: [],
       aimHex: aim,
       label: blockLabel,
@@ -818,7 +815,6 @@ function attackHover(
     steps,
     attackTargetId: targetId,
     fire: true,
-    afterMove: null,
     impactKeys: impact.impactKeys,
     beamPathKeys: impact.beamPathKeys,
     chargePathKeys: impact.chargePathKeys,
@@ -829,7 +825,7 @@ function attackHover(
 
 function stayHover(
   from: Axial,
-  extra?: Pick<CombatHover, 'afterMove' | 'impactKeys'>,
+  extra?: Pick<CombatHover, 'impactKeys'>,
 ): CombatHover {
   return {
     icon: 'move',
@@ -838,7 +834,6 @@ function stayHover(
     steps: [],
     attackTargetId: null,
     fire: false,
-    afterMove: extra?.afterMove ?? null,
     impactKeys: extra?.impactKeys ?? [],
   }
 }
@@ -967,57 +962,214 @@ function standFootprintOccupiesHex(
   )
 }
 
-function playerStandCanHit(
-  stand: Axial,
+/** Fewest-move stand from which `aimHex` is hittable (player hover aim). */
+function bestStandForAimHex(
   attacker: CombatStack,
   target: CombatStack,
   aimHex: Axial,
+  reachable: Map<string, Axial[]>,
+  catalog: ReferenceCatalog,
+  tiles: CombatTile[],
+  battle: CombatBattle,
+  allowFriendly: boolean,
+  wedgeZone?: number | null,
+): { stand: Axial; steps: Axial[]; wedgeZone?: number } | null {
+  const wallTarget = isSiegeEngineWallTarget(target, catalog)
+  const tryStand = (from: Axial, steps: Axial[]): { stand: Axial; steps: Axial[] } | null => {
+    if (
+      wallTarget &&
+      !isValidSiegeWallAttackStand(from, tiles, battle.stacks, catalog)
+    ) {
+      return null
+    }
+    if (
+      !attackCanHitAimHexFromStand(
+        from,
+        aimHex,
+        attacker,
+        catalog,
+        tiles,
+        battle.stacks,
+        { target, allowFriendly, wedgeZone, battle },
+      )
+    ) {
+      return null
+    }
+    return { stand: from, steps: [...steps] }
+  }
+  const atOrigin = tryStand({ q: attacker.q, r: attacker.r }, [])
+  if (atOrigin) {
+    return {
+      stand: atOrigin.stand,
+      steps: atOrigin.steps,
+      ...(wedgeZone != null ? { wedgeZone } : {}),
+    }
+  }
+  const sortedReach = [...reachable.entries()].sort(
+    (a, b) => a[1].length - b[1].length,
+  )
+  for (const [key, steps] of sortedReach) {
+    const [qs, rs] = key.split(',')
+    const pick = tryStand({ q: Number(qs), r: Number(rs) }, steps)
+    if (pick) {
+      return {
+        stand: pick.stand,
+        steps: pick.steps,
+        ...(wedgeZone != null ? { wedgeZone } : {}),
+      }
+    }
+  }
+  return null
+}
+
+function standsInFewestStepOrder(
+  attacker: CombatStack,
+  reachable: Map<string, Axial[]>,
+): { from: Axial; steps: Axial[] }[] {
+  const sortedReach = [...reachable.entries()].sort(
+    (a, b) => a[1].length - b[1].length,
+  )
+  const out: { from: Axial; steps: Axial[] }[] = [
+    { from: { q: attacker.q, r: attacker.r }, steps: [] },
+  ]
+  for (const [key, steps] of sortedReach) {
+    const [qs, rs] = key.split(',')
+    out.push({ from: { q: Number(qs), r: Number(rs) }, steps })
+  }
+  return out
+}
+
+/** AI/auto: per-zone cheap stand (no hover-aim fallback). Aim validated from stand at use time. */
+function pickAiAttackStandForZone(
+  attacker: CombatStack,
+  target: CombatStack,
+  zone: HexZone,
+  reachable: Map<string, Axial[]>,
   catalog: ReferenceCatalog,
   tiles: CombatTile[],
   allowFriendly: boolean,
-  shape: UnitCombatAbilities,
-  pointerWedge: number,
   battle: CombatBattle,
-): boolean {
-  const ghost = { ...attacker, q: stand.q, r: stand.r }
-  if (!attackTargetPolicyOk(ghost, target, catalog, battle, allowFriendly)) {
-    return false
-  }
-  if (
-    shape.shape === 'breath' &&
-    !breathHitsTarget(
-      stand,
-      attacker,
-      catalog,
-      aimHex,
-      shape.rows,
-      pointerWedge,
-    )
-  ) {
-    return false
-  }
+): { stand: Axial; steps: Axial[]; wedgeZone?: number } | null {
+  const stacks = battle.stacks
+  const unit = unitById(catalog, attacker.unitId)
+  const shape = unitAttackShape(unit)
+  const minR = unit?.min_range ?? 0
   if (shape.shape === 'charge_line') {
-    return attackCanHitTargetAtStand(
-      stand,
+    const wedge = zone === 'center' ? undefined : (zone as number)
+    const picked = pickChargeLineAttackStand(
       attacker,
       target,
+      reachable,
       catalog,
       tiles,
       battle,
       allowFriendly,
-      pointerWedge,
+      wedge,
     )
+    if (!picked) {
+      return null
+    }
+    return {
+      stand: picked.stand,
+      steps: picked.steps,
+      wedgeZone: wedge,
+    }
   }
-  return attackDeliveryOkFromStand(
-    stand,
-    aimHex,
-    ghost,
+
+  if (zone === 'center') {
+    const stand = bestAttackStand(
+      attacker,
+      target,
+      reachable,
+      catalog,
+      tiles,
+      battle,
+      allowFriendly,
+    )
+    if (!stand) {
+      return null
+    }
+    return {
+      stand,
+      steps: reachable.get(hexKey(stand.q, stand.r)) ?? [],
+    }
+  }
+
+  const wedge = zone as number
+  const wedgeAnchor = closestTargetFootprintHex(
+    { q: attacker.q, r: attacker.r },
+    attacker,
+    target,
     catalog,
-    tiles,
-    battle.stacks,
-    pointerWedge,
-    battle,
   )
+  const adj = wedgeNeighbor(wedgeAnchor, wedge)
+  for (const { from, steps } of standsInFewestStepOrder(attacker, reachable)) {
+    if (
+      isSiegeEngineWallTarget(target, catalog) &&
+      !isValidSiegeWallAttackStand(from, tiles, stacks, catalog)
+    ) {
+      continue
+    }
+    if (minR <= 0) {
+      if (!standFootprintOccupiesHex(from, attacker, catalog, adj)) {
+        continue
+      }
+    } else if (hexWedgeZone(wedgeAnchor, from) !== wedge) {
+      continue
+    }
+    const aimHex = closestTargetFootprintHex(from, attacker, target, catalog)
+    if (
+      !attackCanHitAimHexFromStand(
+        from,
+        aimHex,
+        attacker,
+        catalog,
+        tiles,
+        battle.stacks,
+        { target, allowFriendly, wedgeZone: wedge, battle },
+      )
+    ) {
+      continue
+    }
+    return { stand: from, steps, wedgeZone: wedge }
+  }
+  return null
+}
+
+/** Seven wedge zones (S13-67) with cheap per-zone stand pick — no hover-aim fallback. */
+export function enumerateAiAttackStands(
+  attacker: CombatStack,
+  target: CombatStack,
+  reachable: Map<string, Axial[]>,
+  catalog: ReferenceCatalog,
+  tiles: CombatTile[],
+  allowFriendly: boolean,
+  battle: CombatBattle,
+): { stand: Axial; steps: Axial[]; wedgeZone?: number }[] {
+  const seen = new Set<string>()
+  const out: { stand: Axial; steps: Axial[]; wedgeZone?: number }[] = []
+  for (const zone of ATTACK_STAND_ZONES) {
+    const pick = pickAiAttackStandForZone(
+      attacker,
+      target,
+      zone,
+      reachable,
+      catalog,
+      tiles,
+      allowFriendly,
+      battle,
+    )
+    if (!pick) {
+      continue
+    }
+    const dedupeKey = `${hexKey(pick.stand.q, pick.stand.r)}|${pick.wedgeZone ?? 'center'}`
+    if (seen.has(dedupeKey)) {
+      continue
+    }
+    seen.add(dedupeKey)
+    out.push(pick)
+  }
+  return out
 }
 
 /**
@@ -1053,6 +1205,7 @@ export function pickPlayerAttackStand(
       battle,
       allowFriendly,
       wedge,
+      targetHoverHex,
     )
     if (!picked) {
       return null
@@ -1064,34 +1217,17 @@ export function pickPlayerAttackStand(
     }
   }
 
-  const shortestStand = (): {
-    stand: Axial
-    steps: Axial[]
-    wedgeZone?: number
-  } | null => {
-    const stand =
-      shape.shape === 'breath'
-        ? bestBreathStand(attacker, target, reachable, catalog, tiles, stacks)
-        : bestAttackStand(
-            attacker,
-            target,
-            reachable,
-            catalog,
-            tiles,
-            battle,
-            allowFriendly,
-          )
-    if (!stand) {
-      return null
-    }
-    return {
-      stand,
-      steps: reachable.get(hexKey(stand.q, stand.r)) ?? [],
-    }
-  }
-
   if (zone === 'center') {
-    return shortestStand()
+    return bestStandForAimHex(
+      attacker,
+      target,
+      targetHoverHex,
+      reachable,
+      catalog,
+      tiles,
+      battle,
+      allowFriendly,
+    )
   }
 
   const wedge = zone as number
@@ -1113,17 +1249,14 @@ export function pickPlayerAttackStand(
       return
     }
     if (
-      !playerStandCanHit(
+      !attackCanHitAimHexFromStand(
         from,
-        attacker,
-        target,
         targetHoverHex,
+        attacker,
         catalog,
         tiles,
-        allowFriendly,
-        shape,
-        wedge,
-        battle,
+        battle.stacks,
+        { target, allowFriendly, wedgeZone: wedge, battle },
       )
     ) {
       return
@@ -1138,7 +1271,17 @@ export function pickPlayerAttackStand(
   }
 
   if (candidates.length === 0) {
-    return shortestStand()
+    return bestStandForAimHex(
+      attacker,
+      target,
+      targetHoverHex,
+      reachable,
+      catalog,
+      tiles,
+      battle,
+      allowFriendly,
+      wedge,
+    )
   }
 
   candidates.sort((a, b) => a.steps.length - b.steps.length)
@@ -1235,7 +1378,6 @@ function moveTowardHover(from: Axial, steps: Axial[]): CombatHover {
     steps,
     attackTargetId: null,
     fire: false,
-    afterMove: null,
     impactKeys: [],
   }
 }
@@ -1371,7 +1513,6 @@ export function combatHover(
         steps: [],
         attackTargetId: null,
         fire: true,
-        afterMove: null,
         impactKeys: impact.impactKeys,
         aimHex: from,
       }
@@ -1588,7 +1729,6 @@ export function combatHover(
         steps: [],
         attackTargetId: null,
         fire: false,
-        afterMove: null,
         impactKeys: [],
         label: "Can't Stand Here",
       }
@@ -1601,32 +1741,20 @@ export function combatHover(
         reachable,
       )
       if (approach) {
-        const aimAtEnemy = closestTargetFootprintHex(
+        const inRange = attackCanHitAimHexFromStand(
           approach.hex,
+          hover,
           attacker,
-          enemy,
           catalog,
+          tiles,
+          battle.stacks,
+          {
+            target: enemy,
+            allowFriendly: healAlly != null,
+            wedgeZone: zone === 'center' ? undefined : (zone as number),
+            battle,
+          },
         )
-        const ghost = { ...attacker, q: approach.hex.q, r: approach.hex.r }
-        const inRange =
-          shape.shape === 'aoe'
-            ? attackDeliveryOkFromStand(
-                approach.hex,
-                aimAtEnemy,
-                ghost,
-                catalog,
-                tiles,
-                battle.stacks,
-              )
-            : attackCanHitTargetAtStand(
-                approach.hex,
-                ghost,
-                enemy,
-                catalog,
-                tiles,
-                battle,
-                healAlly != null,
-              )
         if (inRange) {
           return combatStrikeIntentFromStand(
             attacker,
@@ -1721,7 +1849,6 @@ export function confusedAttackIntent(
     steps,
     attackTargetId: target.id,
     fire: true,
-    afterMove: null,
     impactKeys: [],
     aimHex: aim,
     arrowDeg: wedgeZone != null ? wedgeZone * 60 : undefined,
@@ -1779,7 +1906,6 @@ function autoActMoveAttackIntent(
     steps,
     attackTargetId: target.id,
     fire: true,
-    afterMove: null,
     impactKeys: [],
     aimHex,
   }
@@ -1794,7 +1920,6 @@ function autoActMoveOnlyIntent(attacker: CombatStack, steps: Axial[]): CombatHov
     steps,
     attackTargetId: null,
     fire: false,
-    afterMove: null,
     impactKeys: [],
   }
 }

@@ -27,7 +27,6 @@ import {
 import {
   type CombatVanishPaintController,
   stackUnitArtVanishFactor,
-  syncVanishPaintForBattle,
 } from './combatVanishPaint'
 import {
   CombatBattleImpactEffect,
@@ -485,9 +484,6 @@ export function CombatBattleLivingSpritesLayer({
       paintNowMs: now,
       snap,
     })
-  }
-  if (vanishPaint) {
-    syncVanishPaintForBattle(vanishPaint, battle.stacks, catalog, now)
   }
   const nodes: ReactNode[] = []
   const paintEntries = resolveLivingBattlePaintOrder(

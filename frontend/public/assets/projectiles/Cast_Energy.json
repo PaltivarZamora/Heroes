@@ -1,0 +1,314 @@
+{
+ "frames": {
+  "Cast_Energy_000": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 360,
+    "h": 240
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 360,
+    "h": 240
+   },
+   "sourceSize": {
+    "w": 360,
+    "h": 240
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.7916666666666666
+   },
+   "duration": 50
+  },
+  "Cast_Energy_001": {
+   "frame": {
+    "x": 360,
+    "y": 0,
+    "w": 360,
+    "h": 240
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 360,
+    "h": 240
+   },
+   "sourceSize": {
+    "w": 360,
+    "h": 240
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.7916666666666666
+   },
+   "duration": 50
+  },
+  "Cast_Energy_002": {
+   "frame": {
+    "x": 720,
+    "y": 0,
+    "w": 360,
+    "h": 240
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 360,
+    "h": 240
+   },
+   "sourceSize": {
+    "w": 360,
+    "h": 240
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.7916666666666666
+   },
+   "duration": 50
+  },
+  "Cast_Energy_003": {
+   "frame": {
+    "x": 1080,
+    "y": 0,
+    "w": 360,
+    "h": 240
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 360,
+    "h": 240
+   },
+   "sourceSize": {
+    "w": 360,
+    "h": 240
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.7916666666666666
+   },
+   "duration": 50
+  },
+  "Cast_Energy_004": {
+   "frame": {
+    "x": 1440,
+    "y": 0,
+    "w": 360,
+    "h": 240
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 360,
+    "h": 240
+   },
+   "sourceSize": {
+    "w": 360,
+    "h": 240
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.7916666666666666
+   },
+   "duration": 50
+  },
+  "Cast_Energy_005": {
+   "frame": {
+    "x": 1800,
+    "y": 0,
+    "w": 360,
+    "h": 240
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 360,
+    "h": 240
+   },
+   "sourceSize": {
+    "w": 360,
+    "h": 240
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.7916666666666666
+   },
+   "duration": 50
+  },
+  "Cast_Energy_006": {
+   "frame": {
+    "x": 0,
+    "y": 240,
+    "w": 360,
+    "h": 240
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 360,
+    "h": 240
+   },
+   "sourceSize": {
+    "w": 360,
+    "h": 240
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.7916666666666666
+   },
+   "duration": 50
+  },
+  "Cast_Energy_007": {
+   "frame": {
+    "x": 360,
+    "y": 240,
+    "w": 360,
+    "h": 240
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 360,
+    "h": 240
+   },
+   "sourceSize": {
+    "w": 360,
+    "h": 240
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.7916666666666666
+   },
+   "duration": 50
+  },
+  "Cast_Energy_008": {
+   "frame": {
+    "x": 720,
+    "y": 240,
+    "w": 360,
+    "h": 240
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 360,
+    "h": 240
+   },
+   "sourceSize": {
+    "w": 360,
+    "h": 240
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.7916666666666666
+   },
+   "duration": 50
+  },
+  "Cast_Energy_009": {
+   "frame": {
+    "x": 1080,
+    "y": 240,
+    "w": 360,
+    "h": 240
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 360,
+    "h": 240
+   },
+   "sourceSize": {
+    "w": 360,
+    "h": 240
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.7916666666666666
+   },
+   "duration": 50
+  },
+  "Cast_Energy_010": {
+   "frame": {
+    "x": 1440,
+    "y": 240,
+    "w": 360,
+    "h": 240
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 360,
+    "h": 240
+   },
+   "sourceSize": {
+    "w": 360,
+    "h": 240
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.7916666666666666
+   },
+   "duration": 50
+  },
+  "Cast_Energy_011": {
+   "frame": {
+    "x": 1800,
+    "y": 240,
+    "w": 360,
+    "h": 240
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 360,
+    "h": 240
+   },
+   "sourceSize": {
+    "w": 360,
+    "h": 240
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.7916666666666666
+   },
+   "duration": 50
+  }
+ },
+ "meta": {
+  "app": "Heroes spell fx",
+  "image": "Cast_Energy.png",
+  "size": {
+   "w": 2160,
+   "h": 480
+  },
+  "scale": "1",
+  "fps": 20
+ }
+}

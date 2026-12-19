@@ -5,10 +5,12 @@ import { MOB_ARCH_ID, NEUTRAL_GARRISON_ARCH_ID } from './types'
 import { unitById, unitIsStationary, unitAttackShape, type ReferenceCatalog } from '../town/catalog'
 import {
   applyStrike,
+  attackCanHitAimHexFromStand,
   closestTargetFootprintHex,
   estimateUnitAttackDamage,
   heroForSide,
   isValidAttackTarget,
+  setCombatDecisionAimHitCache,
   type CombatHeroes,
 } from '../combat/attack'
 import {
@@ -38,7 +40,7 @@ import {
   bestApproachToward,
   combatHover,
   combatStrikeIntentFromStand,
-  enumeratePlayerAttackStands,
+  enumerateAiAttackStands,
   type CombatHover,
 } from '../combat/target'
 import {
@@ -324,16 +326,9 @@ function bestAiAttackIntentForEnemy(
   heroes: CombatHeroes,
   reachable: Map<string, Axial[]>,
 ): CombatHover | null {
-  const aimHex = closestTargetFootprintHex(
-    { q: attacker.q, r: attacker.r },
+  const candidates = enumerateAiAttackStands(
     attacker,
     enemy,
-    catalog,
-  )
-  const candidates = enumeratePlayerAttackStands(
-    attacker,
-    enemy,
-    aimHex,
     reachable,
     catalog,
     tiles,
@@ -348,6 +343,24 @@ function bestAiAttackIntentForEnemy(
       enemy,
       catalog,
     )
+    if (
+      !attackCanHitAimHexFromStand(
+        pick.stand,
+        footprintAim,
+        attacker,
+        catalog,
+        tiles,
+        battle.stacks,
+        {
+          target: enemy,
+          allowFriendly: false,
+          wedgeZone: pick.wedgeZone,
+          battle,
+        },
+      )
+    ) {
+      continue
+    }
     const damage = estimateUnitAttackDamage(
       attacker,
       enemy,
@@ -385,6 +398,32 @@ function bestAiAttackIntentForEnemy(
 }
 
 export function decideCombatAction(
+  stack: CombatStack,
+  battle: CombatBattle,
+  tiles: CombatTile[],
+  catalog: ReferenceCatalog,
+  player: Player,
+  hero: Hero | null | undefined,
+  heroes: CombatHeroes,
+): CombatAiIntent | null {
+  const aimHitCache = new Map<string, boolean>()
+  setCombatDecisionAimHitCache(aimHitCache)
+  try {
+    return decideCombatActionCore(
+      stack,
+      battle,
+      tiles,
+      catalog,
+      player,
+      hero,
+      heroes,
+    )
+  } finally {
+    setCombatDecisionAimHitCache(null)
+  }
+}
+
+function decideCombatActionCore(
   stack: CombatStack,
   battle: CombatBattle,
   tiles: CombatTile[],
@@ -454,7 +493,6 @@ export function decideCombatAction(
         steps: best.steps,
         attackTargetId: null,
         fire: false,
-        afterMove: null,
         impactKeys: [],
       }
     }
@@ -535,7 +573,6 @@ export function decideCombatAction(
             steps: approach.steps,
             attackTargetId: null,
             fire: false,
-            afterMove: null,
             impactKeys: [],
           }
         : null
@@ -686,7 +723,6 @@ export function decideCombatAction(
               steps: approach.steps,
               attackTargetId: null,
               fire: false,
-              afterMove: null,
               impactKeys: [],
             }
           : null
@@ -741,7 +777,6 @@ export function decideCombatAction(
           steps,
           attackTargetId: null,
           fire: false,
-          afterMove: null,
           impactKeys: [],
         },
       }, factors)

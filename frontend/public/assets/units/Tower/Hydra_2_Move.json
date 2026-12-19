@@ -900,10 +900,585 @@
       },
       "duration": 78
     },
-    "Hydra_2_Move_Stand": {
+    "Hydra_2_Move_036": {
       "frame": {
         "x": 399,
         "y": 1085,
+        "w": 399,
+        "h": 217
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 399,
+        "h": 217
+      },
+      "sourceSize": {
+        "w": 399,
+        "h": 217
+      },
+      "anchor": {
+        "x": 0.659,
+        "y": 0.9766
+      },
+      "duration": 78
+    },
+    "Hydra_2_Move_037": {
+      "frame": {
+        "x": 798,
+        "y": 1085,
+        "w": 399,
+        "h": 217
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 399,
+        "h": 217
+      },
+      "sourceSize": {
+        "w": 399,
+        "h": 217
+      },
+      "anchor": {
+        "x": 0.659,
+        "y": 0.9766
+      },
+      "duration": 78
+    },
+    "Hydra_2_Move_038": {
+      "frame": {
+        "x": 1197,
+        "y": 1085,
+        "w": 399,
+        "h": 217
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 399,
+        "h": 217
+      },
+      "sourceSize": {
+        "w": 399,
+        "h": 217
+      },
+      "anchor": {
+        "x": 0.659,
+        "y": 0.9766
+      },
+      "duration": 78
+    },
+    "Hydra_2_Move_039": {
+      "frame": {
+        "x": 1596,
+        "y": 1085,
+        "w": 399,
+        "h": 217
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 399,
+        "h": 217
+      },
+      "sourceSize": {
+        "w": 399,
+        "h": 217
+      },
+      "anchor": {
+        "x": 0.659,
+        "y": 0.9766
+      },
+      "duration": 78
+    },
+    "Hydra_2_Move_040": {
+      "frame": {
+        "x": 1995,
+        "y": 1085,
+        "w": 399,
+        "h": 217
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 399,
+        "h": 217
+      },
+      "sourceSize": {
+        "w": 399,
+        "h": 217
+      },
+      "anchor": {
+        "x": 0.659,
+        "y": 0.9766
+      },
+      "duration": 78
+    },
+    "Hydra_2_Move_041": {
+      "frame": {
+        "x": 2394,
+        "y": 1085,
+        "w": 399,
+        "h": 217
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 399,
+        "h": 217
+      },
+      "sourceSize": {
+        "w": 399,
+        "h": 217
+      },
+      "anchor": {
+        "x": 0.659,
+        "y": 0.9766
+      },
+      "duration": 78
+    },
+    "Hydra_2_Move_042": {
+      "frame": {
+        "x": 0,
+        "y": 1302,
+        "w": 399,
+        "h": 217
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 399,
+        "h": 217
+      },
+      "sourceSize": {
+        "w": 399,
+        "h": 217
+      },
+      "anchor": {
+        "x": 0.659,
+        "y": 0.9766
+      },
+      "duration": 78
+    },
+    "Hydra_2_Move_043": {
+      "frame": {
+        "x": 399,
+        "y": 1302,
+        "w": 399,
+        "h": 217
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 399,
+        "h": 217
+      },
+      "sourceSize": {
+        "w": 399,
+        "h": 217
+      },
+      "anchor": {
+        "x": 0.659,
+        "y": 0.9766
+      },
+      "duration": 78
+    },
+    "Hydra_2_Move_044": {
+      "frame": {
+        "x": 798,
+        "y": 1302,
+        "w": 399,
+        "h": 217
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 399,
+        "h": 217
+      },
+      "sourceSize": {
+        "w": 399,
+        "h": 217
+      },
+      "anchor": {
+        "x": 0.659,
+        "y": 0.9766
+      },
+      "duration": 78
+    },
+    "Hydra_2_Move_045": {
+      "frame": {
+        "x": 1197,
+        "y": 1302,
+        "w": 399,
+        "h": 217
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 399,
+        "h": 217
+      },
+      "sourceSize": {
+        "w": 399,
+        "h": 217
+      },
+      "anchor": {
+        "x": 0.659,
+        "y": 0.9766
+      },
+      "duration": 78
+    },
+    "Hydra_2_Move_046": {
+      "frame": {
+        "x": 1596,
+        "y": 1302,
+        "w": 399,
+        "h": 217
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 399,
+        "h": 217
+      },
+      "sourceSize": {
+        "w": 399,
+        "h": 217
+      },
+      "anchor": {
+        "x": 0.659,
+        "y": 0.9766
+      },
+      "duration": 78
+    },
+    "Hydra_2_Move_047": {
+      "frame": {
+        "x": 1995,
+        "y": 1302,
+        "w": 399,
+        "h": 217
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 399,
+        "h": 217
+      },
+      "sourceSize": {
+        "w": 399,
+        "h": 217
+      },
+      "anchor": {
+        "x": 0.659,
+        "y": 0.9766
+      },
+      "duration": 78
+    },
+    "Hydra_2_Move_048": {
+      "frame": {
+        "x": 2394,
+        "y": 1302,
+        "w": 399,
+        "h": 217
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 399,
+        "h": 217
+      },
+      "sourceSize": {
+        "w": 399,
+        "h": 217
+      },
+      "anchor": {
+        "x": 0.659,
+        "y": 0.9766
+      },
+      "duration": 78
+    },
+    "Hydra_2_Move_049": {
+      "frame": {
+        "x": 0,
+        "y": 1519,
+        "w": 399,
+        "h": 217
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 399,
+        "h": 217
+      },
+      "sourceSize": {
+        "w": 399,
+        "h": 217
+      },
+      "anchor": {
+        "x": 0.659,
+        "y": 0.9766
+      },
+      "duration": 78
+    },
+    "Hydra_2_Move_050": {
+      "frame": {
+        "x": 399,
+        "y": 1519,
+        "w": 399,
+        "h": 217
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 399,
+        "h": 217
+      },
+      "sourceSize": {
+        "w": 399,
+        "h": 217
+      },
+      "anchor": {
+        "x": 0.659,
+        "y": 0.9766
+      },
+      "duration": 78
+    },
+    "Hydra_2_Move_051": {
+      "frame": {
+        "x": 798,
+        "y": 1519,
+        "w": 399,
+        "h": 217
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 399,
+        "h": 217
+      },
+      "sourceSize": {
+        "w": 399,
+        "h": 217
+      },
+      "anchor": {
+        "x": 0.659,
+        "y": 0.9766
+      },
+      "duration": 78
+    },
+    "Hydra_2_Move_052": {
+      "frame": {
+        "x": 1197,
+        "y": 1519,
+        "w": 399,
+        "h": 217
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 399,
+        "h": 217
+      },
+      "sourceSize": {
+        "w": 399,
+        "h": 217
+      },
+      "anchor": {
+        "x": 0.659,
+        "y": 0.9766
+      },
+      "duration": 78
+    },
+    "Hydra_2_Move_053": {
+      "frame": {
+        "x": 1596,
+        "y": 1519,
+        "w": 399,
+        "h": 217
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 399,
+        "h": 217
+      },
+      "sourceSize": {
+        "w": 399,
+        "h": 217
+      },
+      "anchor": {
+        "x": 0.659,
+        "y": 0.9766
+      },
+      "duration": 78
+    },
+    "Hydra_2_Move_054": {
+      "frame": {
+        "x": 1995,
+        "y": 1519,
+        "w": 399,
+        "h": 217
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 399,
+        "h": 217
+      },
+      "sourceSize": {
+        "w": 399,
+        "h": 217
+      },
+      "anchor": {
+        "x": 0.659,
+        "y": 0.9766
+      },
+      "duration": 78
+    },
+    "Hydra_2_Move_055": {
+      "frame": {
+        "x": 2394,
+        "y": 1519,
+        "w": 399,
+        "h": 217
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 399,
+        "h": 217
+      },
+      "sourceSize": {
+        "w": 399,
+        "h": 217
+      },
+      "anchor": {
+        "x": 0.659,
+        "y": 0.9766
+      },
+      "duration": 78
+    },
+    "Hydra_2_Move_056": {
+      "frame": {
+        "x": 0,
+        "y": 1736,
+        "w": 399,
+        "h": 217
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 399,
+        "h": 217
+      },
+      "sourceSize": {
+        "w": 399,
+        "h": 217
+      },
+      "anchor": {
+        "x": 0.659,
+        "y": 0.9766
+      },
+      "duration": 78
+    },
+    "Hydra_2_Move_057": {
+      "frame": {
+        "x": 399,
+        "y": 1736,
+        "w": 399,
+        "h": 217
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 399,
+        "h": 217
+      },
+      "sourceSize": {
+        "w": 399,
+        "h": 217
+      },
+      "anchor": {
+        "x": 0.659,
+        "y": 0.9766
+      },
+      "duration": 78
+    },
+    "Hydra_2_Move_058": {
+      "frame": {
+        "x": 798,
+        "y": 1736,
+        "w": 399,
+        "h": 217
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 399,
+        "h": 217
+      },
+      "sourceSize": {
+        "w": 399,
+        "h": 217
+      },
+      "anchor": {
+        "x": 0.659,
+        "y": 0.9766
+      },
+      "duration": 78
+    },
+    "Hydra_2_Move_Stand": {
+      "frame": {
+        "x": 1197,
+        "y": 1736,
         "w": 399,
         "h": 217
       },
@@ -932,7 +1507,7 @@
     "format": "RGBA8888",
     "size": {
       "w": 2793,
-      "h": 1302
+      "h": 1953
     },
     "scale": "1",
     "anim": "Move",

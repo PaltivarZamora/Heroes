@@ -900,10 +900,485 @@
       },
       "duration": 82
     },
-    "Jinn_2_Move_Stand": {
+    "Jinn_2_Move_036": {
       "frame": {
         "x": 142,
         "y": 1110,
+        "w": 142,
+        "h": 222
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 142,
+        "h": 222
+      },
+      "sourceSize": {
+        "w": 142,
+        "h": 222
+      },
+      "anchor": {
+        "x": 0.5519,
+        "y": 0.9219
+      },
+      "duration": 82
+    },
+    "Jinn_2_Move_037": {
+      "frame": {
+        "x": 284,
+        "y": 1110,
+        "w": 142,
+        "h": 222
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 142,
+        "h": 222
+      },
+      "sourceSize": {
+        "w": 142,
+        "h": 222
+      },
+      "anchor": {
+        "x": 0.5519,
+        "y": 0.9219
+      },
+      "duration": 82
+    },
+    "Jinn_2_Move_038": {
+      "frame": {
+        "x": 426,
+        "y": 1110,
+        "w": 142,
+        "h": 222
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 142,
+        "h": 222
+      },
+      "sourceSize": {
+        "w": 142,
+        "h": 222
+      },
+      "anchor": {
+        "x": 0.5519,
+        "y": 0.9219
+      },
+      "duration": 82
+    },
+    "Jinn_2_Move_039": {
+      "frame": {
+        "x": 568,
+        "y": 1110,
+        "w": 142,
+        "h": 222
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 142,
+        "h": 222
+      },
+      "sourceSize": {
+        "w": 142,
+        "h": 222
+      },
+      "anchor": {
+        "x": 0.5519,
+        "y": 0.9219
+      },
+      "duration": 82
+    },
+    "Jinn_2_Move_040": {
+      "frame": {
+        "x": 710,
+        "y": 1110,
+        "w": 142,
+        "h": 222
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 142,
+        "h": 222
+      },
+      "sourceSize": {
+        "w": 142,
+        "h": 222
+      },
+      "anchor": {
+        "x": 0.5519,
+        "y": 0.9219
+      },
+      "duration": 82
+    },
+    "Jinn_2_Move_041": {
+      "frame": {
+        "x": 852,
+        "y": 1110,
+        "w": 142,
+        "h": 222
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 142,
+        "h": 222
+      },
+      "sourceSize": {
+        "w": 142,
+        "h": 222
+      },
+      "anchor": {
+        "x": 0.5519,
+        "y": 0.9219
+      },
+      "duration": 82
+    },
+    "Jinn_2_Move_042": {
+      "frame": {
+        "x": 0,
+        "y": 1332,
+        "w": 142,
+        "h": 222
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 142,
+        "h": 222
+      },
+      "sourceSize": {
+        "w": 142,
+        "h": 222
+      },
+      "anchor": {
+        "x": 0.5519,
+        "y": 0.9219
+      },
+      "duration": 82
+    },
+    "Jinn_2_Move_043": {
+      "frame": {
+        "x": 142,
+        "y": 1332,
+        "w": 142,
+        "h": 222
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 142,
+        "h": 222
+      },
+      "sourceSize": {
+        "w": 142,
+        "h": 222
+      },
+      "anchor": {
+        "x": 0.5519,
+        "y": 0.9219
+      },
+      "duration": 82
+    },
+    "Jinn_2_Move_044": {
+      "frame": {
+        "x": 284,
+        "y": 1332,
+        "w": 142,
+        "h": 222
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 142,
+        "h": 222
+      },
+      "sourceSize": {
+        "w": 142,
+        "h": 222
+      },
+      "anchor": {
+        "x": 0.5519,
+        "y": 0.9219
+      },
+      "duration": 82
+    },
+    "Jinn_2_Move_045": {
+      "frame": {
+        "x": 426,
+        "y": 1332,
+        "w": 142,
+        "h": 222
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 142,
+        "h": 222
+      },
+      "sourceSize": {
+        "w": 142,
+        "h": 222
+      },
+      "anchor": {
+        "x": 0.5519,
+        "y": 0.9219
+      },
+      "duration": 82
+    },
+    "Jinn_2_Move_046": {
+      "frame": {
+        "x": 568,
+        "y": 1332,
+        "w": 142,
+        "h": 222
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 142,
+        "h": 222
+      },
+      "sourceSize": {
+        "w": 142,
+        "h": 222
+      },
+      "anchor": {
+        "x": 0.5519,
+        "y": 0.9219
+      },
+      "duration": 82
+    },
+    "Jinn_2_Move_047": {
+      "frame": {
+        "x": 710,
+        "y": 1332,
+        "w": 142,
+        "h": 222
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 142,
+        "h": 222
+      },
+      "sourceSize": {
+        "w": 142,
+        "h": 222
+      },
+      "anchor": {
+        "x": 0.5519,
+        "y": 0.9219
+      },
+      "duration": 82
+    },
+    "Jinn_2_Move_048": {
+      "frame": {
+        "x": 852,
+        "y": 1332,
+        "w": 142,
+        "h": 222
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 142,
+        "h": 222
+      },
+      "sourceSize": {
+        "w": 142,
+        "h": 222
+      },
+      "anchor": {
+        "x": 0.5519,
+        "y": 0.9219
+      },
+      "duration": 82
+    },
+    "Jinn_2_Move_049": {
+      "frame": {
+        "x": 0,
+        "y": 1554,
+        "w": 142,
+        "h": 222
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 142,
+        "h": 222
+      },
+      "sourceSize": {
+        "w": 142,
+        "h": 222
+      },
+      "anchor": {
+        "x": 0.5519,
+        "y": 0.9219
+      },
+      "duration": 82
+    },
+    "Jinn_2_Move_050": {
+      "frame": {
+        "x": 142,
+        "y": 1554,
+        "w": 142,
+        "h": 222
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 142,
+        "h": 222
+      },
+      "sourceSize": {
+        "w": 142,
+        "h": 222
+      },
+      "anchor": {
+        "x": 0.5519,
+        "y": 0.9219
+      },
+      "duration": 82
+    },
+    "Jinn_2_Move_051": {
+      "frame": {
+        "x": 284,
+        "y": 1554,
+        "w": 142,
+        "h": 222
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 142,
+        "h": 222
+      },
+      "sourceSize": {
+        "w": 142,
+        "h": 222
+      },
+      "anchor": {
+        "x": 0.5519,
+        "y": 0.9219
+      },
+      "duration": 82
+    },
+    "Jinn_2_Move_052": {
+      "frame": {
+        "x": 426,
+        "y": 1554,
+        "w": 142,
+        "h": 222
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 142,
+        "h": 222
+      },
+      "sourceSize": {
+        "w": 142,
+        "h": 222
+      },
+      "anchor": {
+        "x": 0.5519,
+        "y": 0.9219
+      },
+      "duration": 82
+    },
+    "Jinn_2_Move_053": {
+      "frame": {
+        "x": 568,
+        "y": 1554,
+        "w": 142,
+        "h": 222
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 142,
+        "h": 222
+      },
+      "sourceSize": {
+        "w": 142,
+        "h": 222
+      },
+      "anchor": {
+        "x": 0.5519,
+        "y": 0.9219
+      },
+      "duration": 82
+    },
+    "Jinn_2_Move_054": {
+      "frame": {
+        "x": 710,
+        "y": 1554,
+        "w": 142,
+        "h": 222
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 142,
+        "h": 222
+      },
+      "sourceSize": {
+        "w": 142,
+        "h": 222
+      },
+      "anchor": {
+        "x": 0.5519,
+        "y": 0.9219
+      },
+      "duration": 82
+    },
+    "Jinn_2_Move_Stand": {
+      "frame": {
+        "x": 852,
+        "y": 1554,
         "w": 142,
         "h": 222
       },
@@ -932,7 +1407,7 @@
     "format": "RGBA8888",
     "size": {
       "w": 994,
-      "h": 1332
+      "h": 1776
     },
     "scale": "1",
     "anim": "Move",

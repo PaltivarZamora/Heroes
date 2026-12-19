@@ -129,6 +129,8 @@ export type UnitRow = {
   sprite_scale_pct: number | null
   /** Attack sheet loop range [start, end] (0-based) for charge_line spin during travel. */
   charge_loop_frames: readonly [number, number] | null
+  /** Move sheet loop range [first, last] (anim frames, no _Stand); null = legacy full-sheet loop. */
+  move_loop_frames: readonly [number, number] | null
   /**
    * When set (0–100), display strike moment = Attack clip × pct/100 (not sound).
    * NULL → sheet sound_start_pct; advanced may inherit basic when Attack sheet is borrowed.
@@ -5022,6 +5024,7 @@ export async function fetchCatalog(): Promise<ReferenceCatalog> {
       idle_loop?: unknown
       sprite_scale_pct?: unknown
       charge_loop_frames?: unknown
+      move_loop_frames?: unknown
       attack_strike_pct?: unknown
       appear_style?: unknown
       appear_effect?: unknown
@@ -5068,8 +5071,7 @@ export async function fetchCatalog(): Promise<ReferenceCatalog> {
       const n = Number(spriteScaleRaw)
       return Number.isFinite(n) && n > 0 ? n : null
     })()
-    const chargeLoopFrames = (() => {
-      const raw = extra.charge_loop_frames
+    const parseLoopFrames = (raw: unknown): readonly [number, number] | null => {
       if (raw == null) {
         return null
       }
@@ -5087,7 +5089,9 @@ export async function fetchCatalog(): Promise<ReferenceCatalog> {
         return null
       }
       return [loopStart, loopEnd] as const
-    })()
+    }
+    const chargeLoopFrames = parseLoopFrames(extra.charge_loop_frames)
+    const moveLoopFrames = parseLoopFrames(extra.move_loop_frames)
     const attackStrikePct = (() => {
       const raw = extra.attack_strike_pct
       if (raw == null || raw === '') {
@@ -5143,6 +5147,7 @@ export async function fetchCatalog(): Promise<ReferenceCatalog> {
       idle_loop: asBoolFlag(extra.idle_loop),
       sprite_scale_pct: spriteScalePct,
       charge_loop_frames: chargeLoopFrames,
+      move_loop_frames: moveLoopFrames,
       attack_strike_pct: attackStrikePct,
       appear_style: (() => {
         const raw =

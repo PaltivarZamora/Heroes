@@ -1,0 +1,564 @@
+{
+ "frames": {
+  "Angel_Wings_000": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 440,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 440,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 440,
+    "h": 316
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 50
+  },
+  "Angel_Wings_001": {
+   "frame": {
+    "x": 440,
+    "y": 0,
+    "w": 440,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 440,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 440,
+    "h": 316
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 50
+  },
+  "Angel_Wings_002": {
+   "frame": {
+    "x": 880,
+    "y": 0,
+    "w": 440,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 440,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 440,
+    "h": 316
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 50
+  },
+  "Angel_Wings_003": {
+   "frame": {
+    "x": 1320,
+    "y": 0,
+    "w": 440,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 440,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 440,
+    "h": 316
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 50
+  },
+  "Angel_Wings_004": {
+   "frame": {
+    "x": 1760,
+    "y": 0,
+    "w": 440,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 440,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 440,
+    "h": 316
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 50
+  },
+  "Angel_Wings_005": {
+   "frame": {
+    "x": 2200,
+    "y": 0,
+    "w": 440,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 440,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 440,
+    "h": 316
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 50
+  },
+  "Angel_Wings_006": {
+   "frame": {
+    "x": 0,
+    "y": 316,
+    "w": 440,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 440,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 440,
+    "h": 316
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 50
+  },
+  "Angel_Wings_007": {
+   "frame": {
+    "x": 440,
+    "y": 316,
+    "w": 440,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 440,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 440,
+    "h": 316
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 50
+  },
+  "Angel_Wings_008": {
+   "frame": {
+    "x": 880,
+    "y": 316,
+    "w": 440,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 440,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 440,
+    "h": 316
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 50
+  },
+  "Angel_Wings_009": {
+   "frame": {
+    "x": 1320,
+    "y": 316,
+    "w": 440,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 440,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 440,
+    "h": 316
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 50
+  },
+  "Angel_Wings_010": {
+   "frame": {
+    "x": 1760,
+    "y": 316,
+    "w": 440,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 440,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 440,
+    "h": 316
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 50
+  },
+  "Angel_Wings_011": {
+   "frame": {
+    "x": 2200,
+    "y": 316,
+    "w": 440,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 440,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 440,
+    "h": 316
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 50
+  },
+  "Angel_Wings_012": {
+   "frame": {
+    "x": 0,
+    "y": 632,
+    "w": 440,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 440,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 440,
+    "h": 316
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 50
+  },
+  "Angel_Wings_013": {
+   "frame": {
+    "x": 440,
+    "y": 632,
+    "w": 440,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 440,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 440,
+    "h": 316
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 50
+  },
+  "Angel_Wings_014": {
+   "frame": {
+    "x": 880,
+    "y": 632,
+    "w": 440,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 440,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 440,
+    "h": 316
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 50
+  },
+  "Angel_Wings_015": {
+   "frame": {
+    "x": 1320,
+    "y": 632,
+    "w": 440,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 440,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 440,
+    "h": 316
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 50
+  },
+  "Angel_Wings_016": {
+   "frame": {
+    "x": 1760,
+    "y": 632,
+    "w": 440,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 440,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 440,
+    "h": 316
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 50
+  },
+  "Angel_Wings_017": {
+   "frame": {
+    "x": 2200,
+    "y": 632,
+    "w": 440,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 440,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 440,
+    "h": 316
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 50
+  },
+  "Angel_Wings_018": {
+   "frame": {
+    "x": 0,
+    "y": 948,
+    "w": 440,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 440,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 440,
+    "h": 316
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 50
+  },
+  "Angel_Wings_019": {
+   "frame": {
+    "x": 440,
+    "y": 948,
+    "w": 440,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 440,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 440,
+    "h": 316
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 50
+  },
+  "Angel_Wings_020": {
+   "frame": {
+    "x": 880,
+    "y": 948,
+    "w": 440,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 440,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 440,
+    "h": 316
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 50
+  },
+  "Angel_Wings_021": {
+   "frame": {
+    "x": 1320,
+    "y": 948,
+    "w": 440,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 440,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 440,
+    "h": 316
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 50
+  }
+ },
+ "meta": {
+  "app": "Heroes spell fx",
+  "image": "Angel_Wings.png",
+  "size": {
+   "w": 2640,
+   "h": 1264
+  },
+  "scale": "1",
+  "fps": 20
+ }
+}

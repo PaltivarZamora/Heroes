@@ -825,85 +825,10 @@
       },
       "duration": 79
     },
-    "Vampire_1_Move_033": {
+    "Vampire_1_Move_Stand": {
       "frame": {
         "x": 1415,
         "y": 1052,
-        "w": 283,
-        "h": 263
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 283,
-        "h": 263
-      },
-      "sourceSize": {
-        "w": 283,
-        "h": 263
-      },
-      "anchor": {
-        "x": 0.5612,
-        "y": 0.9899
-      },
-      "duration": 79
-    },
-    "Vampire_1_Move_034": {
-      "frame": {
-        "x": 1698,
-        "y": 1052,
-        "w": 283,
-        "h": 263
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 283,
-        "h": 263
-      },
-      "sourceSize": {
-        "w": 283,
-        "h": 263
-      },
-      "anchor": {
-        "x": 0.5612,
-        "y": 0.9899
-      },
-      "duration": 79
-    },
-    "Vampire_1_Move_035": {
-      "frame": {
-        "x": 0,
-        "y": 1315,
-        "w": 283,
-        "h": 263
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 283,
-        "h": 263
-      },
-      "sourceSize": {
-        "w": 283,
-        "h": 263
-      },
-      "anchor": {
-        "x": 0.5612,
-        "y": 0.9899
-      },
-      "duration": 79
-    },
-    "Vampire_1_Move_Stand": {
-      "frame": {
-        "x": 283,
-        "y": 1315,
         "w": 283,
         "h": 263
       },
@@ -932,7 +857,7 @@
     "format": "RGBA8888",
     "size": {
       "w": 1981,
-      "h": 1578
+      "h": 1315
     },
     "scale": "1",
     "anim": "Move",

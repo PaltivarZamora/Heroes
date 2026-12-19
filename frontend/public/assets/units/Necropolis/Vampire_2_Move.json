@@ -900,9 +900,34 @@
       },
       "duration": 76
     },
-    "Vampire_2_Move_Stand": {
+    "Vampire_2_Move_036": {
       "frame": {
         "x": 231,
+        "y": 1205,
+        "w": 231,
+        "h": 241
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 231,
+        "h": 241
+      },
+      "sourceSize": {
+        "w": 231,
+        "h": 241
+      },
+      "anchor": {
+        "x": 0.6063,
+        "y": 0.9917
+      },
+      "duration": 76
+    },
+    "Vampire_2_Move_Stand": {
+      "frame": {
+        "x": 462,
         "y": 1205,
         "w": 231,
         "h": 241

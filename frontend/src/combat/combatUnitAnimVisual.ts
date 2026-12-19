@@ -12,6 +12,11 @@ import {
   type OwnIdleSheetPlayback,
 } from './battleIdleSheetPlayback'
 import { chargeAttackFrameIndex } from './chargeAttackPlayback'
+import { moveEdgeFps } from './battleAnimConfig'
+import {
+  movePhasedFrameIndex,
+  movePhasedVisualAtSlideSync,
+} from './moveLoopPlayback'
 import type { ProceduralHitMotion } from './proceduralBattleHit'
 import type { DieFallbackFxSchedule } from './battleDieFallbackEffect'
 import { battleUnitHasHitSheet, pickProceduralHitFrame } from './proceduralBattleHit'
@@ -71,6 +76,8 @@ export type StackBattleVisual = {
   corpseBody?: boolean
   /** charge_line: wind-up / loop / recover Attack frame phases (display only). */
   chargeAttack?: import('./chargeAttackPlayback').ChargeAttackVisual
+  /** Move sheet start / loop / end (display only). */
+  movePhased?: import('./moveLoopPlayback').MovePhasedVisual
   /** BR G22-3 cover-and-swap (display-only art transition). */
   coverSwap?: import('./battleCoverSwap').CoverSwapRuntime
   /** Blink movement (G14-27): display-only alpha fade between hexes. */
@@ -264,8 +271,39 @@ export function progressForTimedAnim(
 export function slideFootPosition(
   slide: NonNullable<StackBattleVisual['slide']>,
   now = performance.now(),
+  movePhased?: import('./moveLoopPlayback').MovePhasedVisual,
 ): { x: number; y: number } {
   const pathFeet = slide.pathFeet
+  if (
+    movePhased?.slideSynced &&
+    movePhased.timing &&
+    pathFeet &&
+    pathFeet.length >= 2
+  ) {
+    const { moveStartedMs, totalMs } = movePhased.timing
+    if (totalMs > 0) {
+      const t = progressForTimedAnim(moveStartedMs, totalMs, now)
+      const lastIdx = pathFeet.length - 1
+      const along = t * lastIdx
+      const seg = Math.min(lastIdx - 1, Math.floor(along))
+      const localT = along - seg
+      const a = pathFeet[seg]!
+      const b = pathFeet[seg + 1]!
+      return {
+        x: a.x + (b.x - a.x) * localT,
+        y: a.y + (b.y - a.y) * localT,
+      }
+    }
+  }
+  if (movePhased && pathFeet && pathFeet.length >= 1 && !movePhased.slideSynced) {
+    const last = pathFeet[pathFeet.length - 1]!
+    if (movePhased.phase === 'windup') {
+      return pathFeet[0]!
+    }
+    if (movePhased.phase === 'recover') {
+      return last
+    }
+  }
   if (pathFeet && pathFeet.length >= 2 && slide.secPerHex != null) {
     const perMs = slide.secPerHex * 1000
     const elapsed = now - slide.startedMs
@@ -336,7 +374,7 @@ export function combatUnitDrawFootPosition(
     footY = visual.footOverride.y
   }
   if (visual?.slide) {
-    const pos = slideFootPosition(visual.slide, now)
+    const pos = slideFootPosition(visual.slide, now, visual.movePhased)
     footX = pos.x
     footY = pos.y
   }
@@ -399,6 +437,24 @@ export function pickVisualFrame(
   }
   if (visual.slide && (kind === 'Move' || visual.kind === 'Move')) {
     const moveSheet = set.sheets.Move ?? sheet
+    if (visual.movePhased && moveSheet.frames.length > 0) {
+      const mp = visual.movePhased
+      const phaseVisual =
+        mp.slideSynced && mp.timing
+          ? movePhasedVisualAtSlideSync(mp, now)
+          : mp
+      const idx = movePhasedFrameIndex(
+        phaseVisual.phase,
+        [phaseVisual.loopStart, phaseVisual.loopEnd],
+        moveSheet.frames.length,
+        phaseVisual.phaseStartedMs,
+        settings.moveFps,
+        moveEdgeFps(settings),
+        now,
+      )
+      const frame = moveSheet.frames[idx] ?? moveSheet.frames[0]!
+      return { frame, sheetKind: 'Move' }
+    }
     const frame = frameAtProgress(
       moveSheet,
       0,

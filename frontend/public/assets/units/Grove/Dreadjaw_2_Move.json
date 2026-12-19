@@ -20,7 +20,7 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
@@ -45,7 +45,7 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
@@ -70,7 +70,7 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
@@ -95,7 +95,7 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
@@ -120,7 +120,7 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
@@ -145,7 +145,7 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
@@ -170,15 +170,15 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_007": {
       "frame": {
-        "x": 2695,
-        "y": 0,
+        "x": 0,
+        "y": 209,
         "w": 385,
         "h": 209
       },
@@ -195,14 +195,14 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_008": {
       "frame": {
-        "x": 0,
+        "x": 385,
         "y": 209,
         "w": 385,
         "h": 209
@@ -220,14 +220,14 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_009": {
       "frame": {
-        "x": 385,
+        "x": 770,
         "y": 209,
         "w": 385,
         "h": 209
@@ -245,14 +245,14 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_010": {
       "frame": {
-        "x": 770,
+        "x": 1155,
         "y": 209,
         "w": 385,
         "h": 209
@@ -270,14 +270,14 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_011": {
       "frame": {
-        "x": 1155,
+        "x": 1540,
         "y": 209,
         "w": 385,
         "h": 209
@@ -295,14 +295,14 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_012": {
       "frame": {
-        "x": 1540,
+        "x": 1925,
         "y": 209,
         "w": 385,
         "h": 209
@@ -320,14 +320,14 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_013": {
       "frame": {
-        "x": 1925,
+        "x": 2310,
         "y": 209,
         "w": 385,
         "h": 209
@@ -345,15 +345,15 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_014": {
       "frame": {
-        "x": 2310,
-        "y": 209,
+        "x": 0,
+        "y": 418,
         "w": 385,
         "h": 209
       },
@@ -370,15 +370,15 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_015": {
       "frame": {
-        "x": 2695,
-        "y": 209,
+        "x": 385,
+        "y": 418,
         "w": 385,
         "h": 209
       },
@@ -395,14 +395,14 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_016": {
       "frame": {
-        "x": 0,
+        "x": 770,
         "y": 418,
         "w": 385,
         "h": 209
@@ -420,14 +420,14 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_017": {
       "frame": {
-        "x": 385,
+        "x": 1155,
         "y": 418,
         "w": 385,
         "h": 209
@@ -445,14 +445,14 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_018": {
       "frame": {
-        "x": 770,
+        "x": 1540,
         "y": 418,
         "w": 385,
         "h": 209
@@ -470,14 +470,14 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_019": {
       "frame": {
-        "x": 1155,
+        "x": 1925,
         "y": 418,
         "w": 385,
         "h": 209
@@ -495,14 +495,14 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_020": {
       "frame": {
-        "x": 1540,
+        "x": 2310,
         "y": 418,
         "w": 385,
         "h": 209
@@ -520,15 +520,15 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_021": {
       "frame": {
-        "x": 1925,
-        "y": 418,
+        "x": 0,
+        "y": 627,
         "w": 385,
         "h": 209
       },
@@ -545,15 +545,15 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_022": {
       "frame": {
-        "x": 2310,
-        "y": 418,
+        "x": 385,
+        "y": 627,
         "w": 385,
         "h": 209
       },
@@ -570,15 +570,15 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_023": {
       "frame": {
-        "x": 2695,
-        "y": 418,
+        "x": 770,
+        "y": 627,
         "w": 385,
         "h": 209
       },
@@ -595,14 +595,14 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_024": {
       "frame": {
-        "x": 0,
+        "x": 1155,
         "y": 627,
         "w": 385,
         "h": 209
@@ -620,14 +620,14 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_025": {
       "frame": {
-        "x": 385,
+        "x": 1540,
         "y": 627,
         "w": 385,
         "h": 209
@@ -645,14 +645,14 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_026": {
       "frame": {
-        "x": 770,
+        "x": 1925,
         "y": 627,
         "w": 385,
         "h": 209
@@ -670,14 +670,14 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_027": {
       "frame": {
-        "x": 1155,
+        "x": 2310,
         "y": 627,
         "w": 385,
         "h": 209
@@ -695,15 +695,15 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_028": {
       "frame": {
-        "x": 1540,
-        "y": 627,
+        "x": 0,
+        "y": 836,
         "w": 385,
         "h": 209
       },
@@ -720,15 +720,15 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_029": {
       "frame": {
-        "x": 1925,
-        "y": 627,
+        "x": 385,
+        "y": 836,
         "w": 385,
         "h": 209
       },
@@ -745,15 +745,15 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_030": {
       "frame": {
-        "x": 2310,
-        "y": 627,
+        "x": 770,
+        "y": 836,
         "w": 385,
         "h": 209
       },
@@ -770,15 +770,15 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_031": {
       "frame": {
-        "x": 2695,
-        "y": 627,
+        "x": 1155,
+        "y": 836,
         "w": 385,
         "h": 209
       },
@@ -795,14 +795,14 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_032": {
       "frame": {
-        "x": 0,
+        "x": 1540,
         "y": 836,
         "w": 385,
         "h": 209
@@ -820,14 +820,14 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_033": {
       "frame": {
-        "x": 385,
+        "x": 1925,
         "y": 836,
         "w": 385,
         "h": 209
@@ -845,14 +845,14 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_034": {
       "frame": {
-        "x": 770,
+        "x": 2310,
         "y": 836,
         "w": 385,
         "h": 209
@@ -870,15 +870,15 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_035": {
       "frame": {
-        "x": 1155,
-        "y": 836,
+        "x": 0,
+        "y": 1045,
         "w": 385,
         "h": 209
       },
@@ -895,15 +895,15 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_036": {
       "frame": {
-        "x": 1540,
-        "y": 836,
+        "x": 385,
+        "y": 1045,
         "w": 385,
         "h": 209
       },
@@ -920,15 +920,15 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_037": {
       "frame": {
-        "x": 1925,
-        "y": 836,
+        "x": 770,
+        "y": 1045,
         "w": 385,
         "h": 209
       },
@@ -945,15 +945,15 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_038": {
       "frame": {
-        "x": 2310,
-        "y": 836,
+        "x": 1155,
+        "y": 1045,
         "w": 385,
         "h": 209
       },
@@ -970,15 +970,15 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_039": {
       "frame": {
-        "x": 2695,
-        "y": 836,
+        "x": 1540,
+        "y": 1045,
         "w": 385,
         "h": 209
       },
@@ -995,14 +995,14 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_040": {
       "frame": {
-        "x": 0,
+        "x": 1925,
         "y": 1045,
         "w": 385,
         "h": 209
@@ -1020,14 +1020,14 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_041": {
       "frame": {
-        "x": 385,
+        "x": 2310,
         "y": 1045,
         "w": 385,
         "h": 209
@@ -1045,163 +1045,13 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
     "Dreadjaw_2_Move_042": {
       "frame": {
-        "x": 770,
-        "y": 1045,
-        "w": 385,
-        "h": 209
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 385,
-        "h": 209
-      },
-      "sourceSize": {
-        "w": 385,
-        "h": 209
-      },
-      "anchor": {
-        "x": 0.4805,
-        "y": 0.9783
-      },
-      "duration": 67
-    },
-    "Dreadjaw_2_Move_043": {
-      "frame": {
-        "x": 1155,
-        "y": 1045,
-        "w": 385,
-        "h": 209
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 385,
-        "h": 209
-      },
-      "sourceSize": {
-        "w": 385,
-        "h": 209
-      },
-      "anchor": {
-        "x": 0.4805,
-        "y": 0.9783
-      },
-      "duration": 67
-    },
-    "Dreadjaw_2_Move_044": {
-      "frame": {
-        "x": 1540,
-        "y": 1045,
-        "w": 385,
-        "h": 209
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 385,
-        "h": 209
-      },
-      "sourceSize": {
-        "w": 385,
-        "h": 209
-      },
-      "anchor": {
-        "x": 0.4805,
-        "y": 0.9783
-      },
-      "duration": 67
-    },
-    "Dreadjaw_2_Move_045": {
-      "frame": {
-        "x": 1925,
-        "y": 1045,
-        "w": 385,
-        "h": 209
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 385,
-        "h": 209
-      },
-      "sourceSize": {
-        "w": 385,
-        "h": 209
-      },
-      "anchor": {
-        "x": 0.4805,
-        "y": 0.9783
-      },
-      "duration": 67
-    },
-    "Dreadjaw_2_Move_046": {
-      "frame": {
-        "x": 2310,
-        "y": 1045,
-        "w": 385,
-        "h": 209
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 385,
-        "h": 209
-      },
-      "sourceSize": {
-        "w": 385,
-        "h": 209
-      },
-      "anchor": {
-        "x": 0.4805,
-        "y": 0.9783
-      },
-      "duration": 67
-    },
-    "Dreadjaw_2_Move_047": {
-      "frame": {
-        "x": 2695,
-        "y": 1045,
-        "w": 385,
-        "h": 209
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 385,
-        "h": 209
-      },
-      "sourceSize": {
-        "w": 385,
-        "h": 209
-      },
-      "anchor": {
-        "x": 0.4805,
-        "y": 0.9783
-      },
-      "duration": 67
-    },
-    "Dreadjaw_2_Move_048": {
-      "frame": {
         "x": 0,
         "y": 1254,
         "w": 385,
@@ -1220,12 +1070,12 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
-    "Dreadjaw_2_Move_049": {
+    "Dreadjaw_2_Move_043": {
       "frame": {
         "x": 385,
         "y": 1254,
@@ -1245,12 +1095,12 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
-    "Dreadjaw_2_Move_050": {
+    "Dreadjaw_2_Move_044": {
       "frame": {
         "x": 770,
         "y": 1254,
@@ -1270,12 +1120,12 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
-    "Dreadjaw_2_Move_051": {
+    "Dreadjaw_2_Move_045": {
       "frame": {
         "x": 1155,
         "y": 1254,
@@ -1295,12 +1145,12 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
-    "Dreadjaw_2_Move_052": {
+    "Dreadjaw_2_Move_046": {
       "frame": {
         "x": 1540,
         "y": 1254,
@@ -1320,12 +1170,12 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
-    "Dreadjaw_2_Move_053": {
+    "Dreadjaw_2_Move_047": {
       "frame": {
         "x": 1925,
         "y": 1254,
@@ -1345,12 +1195,12 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 67
     },
-    "Dreadjaw_2_Move_Stand": {
+    "Dreadjaw_2_Move_048": {
       "frame": {
         "x": 2310,
         "y": 1254,
@@ -1370,7 +1220,982 @@
         "h": 209
       },
       "anchor": {
-        "x": 0.4805,
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_049": {
+      "frame": {
+        "x": 0,
+        "y": 1463,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_050": {
+      "frame": {
+        "x": 385,
+        "y": 1463,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_051": {
+      "frame": {
+        "x": 770,
+        "y": 1463,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_052": {
+      "frame": {
+        "x": 1155,
+        "y": 1463,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_053": {
+      "frame": {
+        "x": 1540,
+        "y": 1463,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_054": {
+      "frame": {
+        "x": 1925,
+        "y": 1463,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_055": {
+      "frame": {
+        "x": 2310,
+        "y": 1463,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_056": {
+      "frame": {
+        "x": 0,
+        "y": 1672,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_057": {
+      "frame": {
+        "x": 385,
+        "y": 1672,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_058": {
+      "frame": {
+        "x": 770,
+        "y": 1672,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_059": {
+      "frame": {
+        "x": 1155,
+        "y": 1672,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_060": {
+      "frame": {
+        "x": 1540,
+        "y": 1672,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_061": {
+      "frame": {
+        "x": 1925,
+        "y": 1672,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_062": {
+      "frame": {
+        "x": 2310,
+        "y": 1672,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_063": {
+      "frame": {
+        "x": 0,
+        "y": 1881,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_064": {
+      "frame": {
+        "x": 385,
+        "y": 1881,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_065": {
+      "frame": {
+        "x": 770,
+        "y": 1881,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_066": {
+      "frame": {
+        "x": 1155,
+        "y": 1881,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_067": {
+      "frame": {
+        "x": 1540,
+        "y": 1881,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_068": {
+      "frame": {
+        "x": 1925,
+        "y": 1881,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_069": {
+      "frame": {
+        "x": 2310,
+        "y": 1881,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_070": {
+      "frame": {
+        "x": 0,
+        "y": 2090,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_071": {
+      "frame": {
+        "x": 385,
+        "y": 2090,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_072": {
+      "frame": {
+        "x": 770,
+        "y": 2090,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_073": {
+      "frame": {
+        "x": 1155,
+        "y": 2090,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_074": {
+      "frame": {
+        "x": 1540,
+        "y": 2090,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_075": {
+      "frame": {
+        "x": 1925,
+        "y": 2090,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_076": {
+      "frame": {
+        "x": 2310,
+        "y": 2090,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_077": {
+      "frame": {
+        "x": 0,
+        "y": 2299,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_078": {
+      "frame": {
+        "x": 385,
+        "y": 2299,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_079": {
+      "frame": {
+        "x": 770,
+        "y": 2299,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_080": {
+      "frame": {
+        "x": 1155,
+        "y": 2299,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_081": {
+      "frame": {
+        "x": 1540,
+        "y": 2299,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_082": {
+      "frame": {
+        "x": 1925,
+        "y": 2299,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_083": {
+      "frame": {
+        "x": 2310,
+        "y": 2299,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_084": {
+      "frame": {
+        "x": 0,
+        "y": 2508,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_085": {
+      "frame": {
+        "x": 385,
+        "y": 2508,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_086": {
+      "frame": {
+        "x": 770,
+        "y": 2508,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
+        "y": 0.9783
+      },
+      "duration": 67
+    },
+    "Dreadjaw_2_Move_Stand": {
+      "frame": {
+        "x": 1155,
+        "y": 2508,
+        "w": 385,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 385,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 385,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.4566,
         "y": 0.9783
       },
       "duration": 0
@@ -1381,14 +2206,14 @@
     "image": "Dreadjaw_2_Move.png",
     "format": "RGBA8888",
     "size": {
-      "w": 3080,
-      "h": 1463
+      "w": 2695,
+      "h": 2717
     },
     "scale": "1",
     "anim": "Move",
     "loop": true,
     "foot": {
-      "x": 0.4805,
+      "x": 0.4566,
       "y": 0.9783
     },
     "rest_height": 200

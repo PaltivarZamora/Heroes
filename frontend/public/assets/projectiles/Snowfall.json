@@ -1,0 +1,614 @@
+{
+ "frames": {
+  "Snowfall_000": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 300
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 300
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 300
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9666666666666667
+   },
+   "duration": 56
+  },
+  "Snowfall_001": {
+   "frame": {
+    "x": 180,
+    "y": 0,
+    "w": 180,
+    "h": 300
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 300
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 300
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9666666666666667
+   },
+   "duration": 56
+  },
+  "Snowfall_002": {
+   "frame": {
+    "x": 360,
+    "y": 0,
+    "w": 180,
+    "h": 300
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 300
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 300
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9666666666666667
+   },
+   "duration": 56
+  },
+  "Snowfall_003": {
+   "frame": {
+    "x": 540,
+    "y": 0,
+    "w": 180,
+    "h": 300
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 300
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 300
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9666666666666667
+   },
+   "duration": 56
+  },
+  "Snowfall_004": {
+   "frame": {
+    "x": 720,
+    "y": 0,
+    "w": 180,
+    "h": 300
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 300
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 300
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9666666666666667
+   },
+   "duration": 56
+  },
+  "Snowfall_005": {
+   "frame": {
+    "x": 900,
+    "y": 0,
+    "w": 180,
+    "h": 300
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 300
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 300
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9666666666666667
+   },
+   "duration": 56
+  },
+  "Snowfall_006": {
+   "frame": {
+    "x": 0,
+    "y": 300,
+    "w": 180,
+    "h": 300
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 300
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 300
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9666666666666667
+   },
+   "duration": 56
+  },
+  "Snowfall_007": {
+   "frame": {
+    "x": 180,
+    "y": 300,
+    "w": 180,
+    "h": 300
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 300
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 300
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9666666666666667
+   },
+   "duration": 56
+  },
+  "Snowfall_008": {
+   "frame": {
+    "x": 360,
+    "y": 300,
+    "w": 180,
+    "h": 300
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 300
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 300
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9666666666666667
+   },
+   "duration": 56
+  },
+  "Snowfall_009": {
+   "frame": {
+    "x": 540,
+    "y": 300,
+    "w": 180,
+    "h": 300
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 300
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 300
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9666666666666667
+   },
+   "duration": 56
+  },
+  "Snowfall_010": {
+   "frame": {
+    "x": 720,
+    "y": 300,
+    "w": 180,
+    "h": 300
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 300
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 300
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9666666666666667
+   },
+   "duration": 56
+  },
+  "Snowfall_011": {
+   "frame": {
+    "x": 900,
+    "y": 300,
+    "w": 180,
+    "h": 300
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 300
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 300
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9666666666666667
+   },
+   "duration": 56
+  },
+  "Snowfall_012": {
+   "frame": {
+    "x": 0,
+    "y": 600,
+    "w": 180,
+    "h": 300
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 300
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 300
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9666666666666667
+   },
+   "duration": 56
+  },
+  "Snowfall_013": {
+   "frame": {
+    "x": 180,
+    "y": 600,
+    "w": 180,
+    "h": 300
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 300
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 300
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9666666666666667
+   },
+   "duration": 56
+  },
+  "Snowfall_014": {
+   "frame": {
+    "x": 360,
+    "y": 600,
+    "w": 180,
+    "h": 300
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 300
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 300
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9666666666666667
+   },
+   "duration": 56
+  },
+  "Snowfall_015": {
+   "frame": {
+    "x": 540,
+    "y": 600,
+    "w": 180,
+    "h": 300
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 300
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 300
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9666666666666667
+   },
+   "duration": 56
+  },
+  "Snowfall_016": {
+   "frame": {
+    "x": 720,
+    "y": 600,
+    "w": 180,
+    "h": 300
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 300
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 300
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9666666666666667
+   },
+   "duration": 56
+  },
+  "Snowfall_017": {
+   "frame": {
+    "x": 900,
+    "y": 600,
+    "w": 180,
+    "h": 300
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 300
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 300
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9666666666666667
+   },
+   "duration": 56
+  },
+  "Snowfall_018": {
+   "frame": {
+    "x": 0,
+    "y": 900,
+    "w": 180,
+    "h": 300
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 300
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 300
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9666666666666667
+   },
+   "duration": 56
+  },
+  "Snowfall_019": {
+   "frame": {
+    "x": 180,
+    "y": 900,
+    "w": 180,
+    "h": 300
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 300
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 300
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9666666666666667
+   },
+   "duration": 56
+  },
+  "Snowfall_020": {
+   "frame": {
+    "x": 360,
+    "y": 900,
+    "w": 180,
+    "h": 300
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 300
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 300
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9666666666666667
+   },
+   "duration": 56
+  },
+  "Snowfall_021": {
+   "frame": {
+    "x": 540,
+    "y": 900,
+    "w": 180,
+    "h": 300
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 300
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 300
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9666666666666667
+   },
+   "duration": 56
+  },
+  "Snowfall_022": {
+   "frame": {
+    "x": 720,
+    "y": 900,
+    "w": 180,
+    "h": 300
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 300
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 300
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9666666666666667
+   },
+   "duration": 56
+  },
+  "Snowfall_023": {
+   "frame": {
+    "x": 900,
+    "y": 900,
+    "w": 180,
+    "h": 300
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 300
+   },
+   "sourceSize": {
+    "w": 180,
+    "h": 300
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9666666666666667
+   },
+   "duration": 56
+  }
+ },
+ "meta": {
+  "app": "Heroes spell fx",
+  "image": "Snowfall.png",
+  "size": {
+   "w": 1080,
+   "h": 1200
+  },
+  "scale": "1",
+  "fps": 18
+ }
+}

@@ -1487,17 +1487,9 @@ export function startRound(
   opts?: { skipDurationTicks?: boolean },
 ): CombatBattle {
   const skipTicks = opts?.skipDurationTicks === true
-  const stacksIn = battle.stacks.map((row) => {
-    const legacy = row as CombatStack & { autoSplitBornRound?: number }
-    const { autoSplitBornRound, ...rest } = legacy
-    if (rest.appearedRound != null || autoSplitBornRound == null) {
-      return rest
-    }
-    return { ...rest, appearedRound: autoSplitBornRound }
-  })
   const ticked = skipTicks
-    ? { stacks: stacksIn, lines: [] as string[] }
-    : tickRoundConditions(stacksIn, catalog, random)
+    ? { stacks: battle.stacks, lines: [] as string[] }
+    : tickRoundConditions(battle.stacks, catalog, random)
   const newRound = battle.round + 1
   const stacks: CombatStack[] = ticked.stacks.map((stack) => {
     const reset: CombatStack = {

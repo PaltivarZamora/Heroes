@@ -126,6 +126,8 @@ export type AttackExchange = {
   chargeHitPauseLegs?: number[]
   hitBundles?: Record<string, import('./combatDisplayEvent').HitDisplayBundle>
   strikeMomentExtras?: import('./combatDisplayEvent').HitDisplayBundle[]
+  aimHex?: import('../hex/hero').Axial
+  wedgeZone?: number | null
 }
 
 type HexAnchor = { q: number; r: number; x: number; y: number }
@@ -223,6 +225,8 @@ export function buildAttackExchanges(
       strikeMomentExtras: phase.strikeMomentExtras
         ? [...phase.strikeMomentExtras]
         : undefined,
+      aimHex: phase.aimHex ? { ...phase.aimHex } : undefined,
+      wedgeZone: phase.wedgeZone,
     })
     prev = phase.strikeStacks
     if (i + 1 < phases.length) {
@@ -838,13 +842,15 @@ export async function runAttackBeatPresentation(opts: {
     const projectileMismatch =
       rawProjectileRow != null && effectiveRow == null
     const aimHex =
-      targetBefore != null
+      exchange.aimHex ??
+      (targetBefore != null
         ? closestHexOnTargetFootprint(
             striker,
             targetBefore,
             opts.catalog,
           )
-        : { q: striker.q, r: striker.r }
+        : { q: striker.q, r: striker.r })
+    const wedgeZone = exchange.wedgeZone
 
     const shapeMode =
       effectiveRow != null && usesShapeVisual(effectiveRow, attackShape)
@@ -854,7 +860,12 @@ export async function runAttackBeatPresentation(opts: {
       effectiveRow != null &&
       usesReachVisual(effectiveRow, strikerUnit, attackShape) &&
       targetBefore != null &&
-      reachEffectOriginToAimDistance(striker, targetBefore, opts.catalog) > 1
+      reachEffectOriginToAimDistance(
+        striker,
+        targetBefore,
+        opts.catalog,
+        aimHex,
+      ) > 1
     const chainMode =
       effectiveRow != null && usesChainFlight(effectiveRow, attackShape)
     const beamMode =
@@ -958,6 +969,12 @@ export async function runAttackBeatPresentation(opts: {
               polymorphBattleSheet: opts.polymorphBattleSheet,
               stackVisuals: opts.stackVisualsRef?.current,
               paintNowMs: performance.now(),
+              aimHex:
+                fromStack.id === striker.id && toStack.id === targetBefore?.id
+                  ? aimHex
+                  : undefined,
+              wedgeZone:
+                fromStack.id === striker.id ? wedgeZone : undefined,
             })
           : null
       const toFp = targetFootPx(
@@ -1023,6 +1040,7 @@ export async function runAttackBeatPresentation(opts: {
         footOffsetPct: opts.settings.footOffsetPct,
         row: flightRow,
         aimHex,
+        wedgeZone,
       })
       const fromFp =
         fromStack.id === striker.id
@@ -1139,6 +1157,8 @@ export async function runAttackBeatPresentation(opts: {
         row: effectiveRow,
         frameWidth: reachFrame.w,
         frameHeight: reachFrame.h,
+        aimHex,
+        wedgeZone,
       })
       if (placement) {
         reachImpactX = placement.impactX
@@ -1254,6 +1274,8 @@ export async function runAttackBeatPresentation(opts: {
         row: effectiveRow,
         frameWidth: reachFrame.w,
         frameHeight: reachFrame.h,
+        aimHex,
+        wedgeZone,
       })
       if (placement) {
         const shapeId = `reach:${striker.id}:${launchMs}`

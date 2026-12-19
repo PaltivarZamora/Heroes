@@ -1,5 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react'
 import type { BattleAnimSettings } from './battleAnimConfig'
+import { moveEdgeFps, unitMoveEdgeInPlace } from './battleAnimConfig'
 import { blinkFadeSec } from './battleAnimConfig'
 import { battleHitSettings } from './battleAnimConfig'
 import { logBattleReactionTest } from './battleAnimConfig'
@@ -45,6 +46,15 @@ import {
   reportBattleUnitDieNotDrawable,
 } from './battleUnitSheet'
 import { unitAttackShape, unitById, type ReferenceCatalog } from '../town/catalog'
+import {
+  moveLoopFramesValid,
+  movePhasedPhaseDurationMs,
+  moveSlideSyncTiming,
+  moveUnitName,
+  unitMoveLoopFrames,
+  warnMoveLoopFramesFallback,
+  type MoveLoopFrames,
+} from './moveLoopPlayback'
 import {
   battleUnitHasHitSheet,
   formatProceduralHitDevLog,
@@ -110,14 +120,37 @@ async function sleepUntilMs(
   }
 }
 
+function scheduleMoveSoundFadeAtRecoverStart(
+  recoverStartMs: number,
+  isCancelled?: () => boolean,
+): void {
+  void (async () => {
+    await sleepUntilMs(recoverStartMs, isCancelled)
+    if (isCancelled?.()) {
+      return
+    }
+    stopBattleUnitMoveSound(200)
+  })()
+}
+
 export type BattleMovePathVisualSession = {
   mode: 'slide' | 'blink'
   stackId: string
+  /** When phased Move: start of slide (loop) phase; else path visual start. */
   pathStartedMs: number
   secPerHex: number
   useMoveSheet: boolean
   idleFrameCount: number
   setStackVisuals: Dispatch<SetStateAction<Record<string, StackBattleVisual>>>
+  movePhased?: {
+    loop: MoveLoopFrames
+    moveFrameCount: number
+    loopFps: number
+    edgeFps: number
+    pathFeet: Array<{ x: number; y: number }>
+    flipX: boolean
+    slideSynced?: boolean
+  }
 }
 
 function stackUsesBlinkMovement(
@@ -266,6 +299,194 @@ export async function beginBattleMovePathPresentation(opts: {
       setStackVisuals: opts.setStackVisuals,
     }
   }
+  const secPerHex = opts.moveSecPerHex ?? opts.settings.moveSecPerHex
+  const unit = unitById(opts.catalog, opts.stack.unitId)
+  const loopRaw = unitMoveLoopFrames(opts.catalog, unit)
+  const phased =
+    loopRaw != null &&
+    moveLoopFramesValid(loopRaw, opts.moveFrameCount)
+  if (loopRaw != null && !phased && unit) {
+    warnMoveLoopFramesFallback(
+      opts.stack.unitId,
+      moveUnitName(opts.catalog, opts.stack.unitId),
+      `invalid for Move sheet (${opts.moveFrameCount} frames, want [${loopRaw[0]},${loopRaw[1]}])`,
+    )
+  }
+  if (
+    phased &&
+    opts.useMoveSheet &&
+    opts.pathFeet.length >= 2
+  ) {
+    const loop = loopRaw!
+    const flipX = travelFlipXForPathFeet(opts.pathFeet)
+    const loopFps = opts.settings.moveFps
+    const edgeFps = moveEdgeFps(opts.settings)
+    const edgeInPlace = unitMoveEdgeInPlace(opts.catalog, unit, opts.settings)
+    if (!edgeInPlace) {
+      const hexCount = opts.pathFeet.length - 1
+      const sync = moveSlideSyncTiming(
+        loop,
+        opts.moveFrameCount,
+        loopFps,
+        edgeFps,
+        hexCount,
+        secPerHex,
+      )
+      const moveStartedMs = performance.now()
+      const timing = {
+        moveStartedMs,
+        windupMs: sync.windupMs,
+        recoverMs: sync.recoverMs,
+        totalMs: sync.totalMs,
+      }
+      opts.setStackVisuals((prev) => ({
+        ...prev,
+        [opts.stack.id]: {
+          kind: 'Move',
+          startedMs: moveStartedMs,
+          frameOffset: 0,
+          flipX,
+          movePhased: {
+            loopStart: loop[0],
+            loopEnd: loop[1],
+            phase: 'windup',
+            phaseStartedMs: moveStartedMs,
+            slideSynced: true,
+            timing,
+          },
+          slide: {
+            startedMs: moveStartedMs,
+            pathFeet: opts.pathFeet,
+            secPerHex: sync.secPerHex,
+          },
+        },
+      }))
+      if (opts.moveStem) {
+        const soundStart = await beginBattleUnitMoveSound(
+          opts.moveStem,
+          opts.movePartnerStem,
+        )
+        if (soundStart === 'missing') {
+          updateSession((current) =>
+            warnBattleUnitSoundMissing(current, `${opts.moveStem}_Move.mp3`),
+          )
+        }
+      }
+      scheduleMoveSoundFadeAtRecoverStart(
+        moveStartedMs + sync.totalMs - sync.recoverMs,
+        opts.isCancelled,
+      )
+      return {
+        mode: 'slide',
+        stackId: opts.stack.id,
+        pathStartedMs: moveStartedMs,
+        secPerHex: sync.secPerHex,
+        useMoveSheet: opts.useMoveSheet,
+        idleFrameCount: opts.idleFrameCount,
+        setStackVisuals: opts.setStackVisuals,
+        movePhased: {
+          loop,
+          moveFrameCount: opts.moveFrameCount,
+          loopFps,
+          edgeFps,
+          pathFeet: opts.pathFeet,
+          flipX,
+          slideSynced: true,
+        },
+      }
+    }
+    const windupMs = movePhasedPhaseDurationMs(
+      'windup',
+      loop,
+      opts.moveFrameCount,
+      loopFps,
+      edgeFps,
+    )
+    const actionStartedMs = performance.now()
+    opts.setStackVisuals((prev) => ({
+      ...prev,
+      [opts.stack.id]: {
+        kind: 'Move',
+        startedMs: actionStartedMs,
+        frameOffset: 0,
+        flipX,
+        movePhased: {
+          loopStart: loop[0],
+          loopEnd: loop[1],
+          phase: 'windup',
+          phaseStartedMs: actionStartedMs,
+        },
+        slide: {
+          startedMs: actionStartedMs,
+          pathFeet: opts.pathFeet,
+          secPerHex,
+        },
+      },
+    }))
+    if (opts.moveStem) {
+      const soundStart = await beginBattleUnitMoveSound(
+        opts.moveStem,
+        opts.movePartnerStem,
+      )
+      if (soundStart === 'missing') {
+        updateSession((current) =>
+          warnBattleUnitSoundMissing(current, `${opts.moveStem}_Move.mp3`),
+        )
+      }
+    }
+    if (windupMs > 0) {
+      await sleepMs(windupMs, opts.isCancelled)
+      if (opts.isCancelled?.()) {
+        return {
+          mode: 'slide',
+          stackId: opts.stack.id,
+          pathStartedMs: actionStartedMs,
+          secPerHex,
+          useMoveSheet: opts.useMoveSheet,
+          idleFrameCount: opts.idleFrameCount,
+          setStackVisuals: opts.setStackVisuals,
+        }
+      }
+    }
+    const slideStartedMs = performance.now()
+    opts.setStackVisuals((prev) => ({
+      ...prev,
+      [opts.stack.id]: {
+        kind: 'Move',
+        startedMs: actionStartedMs,
+        frameOffset: 0,
+        flipX,
+        movePhased: {
+          loopStart: loop[0],
+          loopEnd: loop[1],
+          phase: 'loop',
+          phaseStartedMs: slideStartedMs,
+        },
+        slide: {
+          startedMs: slideStartedMs,
+          pathFeet: opts.pathFeet,
+          secPerHex,
+        },
+      },
+    }))
+    return {
+      mode: 'slide',
+      stackId: opts.stack.id,
+      pathStartedMs: slideStartedMs,
+      secPerHex,
+      useMoveSheet: opts.useMoveSheet,
+      idleFrameCount: opts.idleFrameCount,
+      setStackVisuals: opts.setStackVisuals,
+      movePhased: {
+        loop,
+        moveFrameCount: opts.moveFrameCount,
+        loopFps,
+        edgeFps,
+        pathFeet: opts.pathFeet,
+        flipX,
+      },
+    }
+  }
   const pathStartedMs = await beginBattleMovePathVisual({
     stackId: opts.stack.id,
     pathFeet: opts.pathFeet,
@@ -277,7 +498,6 @@ export async function beginBattleMovePathPresentation(opts: {
     moveFrameCount: opts.moveFrameCount,
     setStackVisuals: opts.setStackVisuals,
   })
-  const secPerHex = opts.moveSecPerHex ?? opts.settings.moveSecPerHex
   return {
     mode: 'slide',
     stackId: opts.stack.id,
@@ -311,6 +531,68 @@ export async function endBattleMovePathPresentation(
   catalog: ReferenceCatalog,
   isCancelled?: () => boolean,
 ): Promise<void> {
+  if (session.mode === 'slide' && session.movePhased) {
+    if (session.movePhased.slideSynced) {
+      session.setStackVisuals((prev) => ({
+        ...prev,
+        [session.stackId]: restoreIdleStackVisual(
+          session.stackId,
+          session.idleFrameCount,
+          prev,
+        ),
+      }))
+      return
+    }
+    const { loop, moveFrameCount, loopFps, edgeFps, flipX } =
+      session.movePhased
+    const feet = session.movePhased.pathFeet
+    const recoverMs = movePhasedPhaseDurationMs(
+      'recover',
+      loop,
+      moveFrameCount,
+      loopFps,
+      edgeFps,
+    )
+    if (session.useMoveSheet) {
+      stopBattleUnitMoveSound(200)
+    }
+    const recoverStartedMs = performance.now()
+    session.setStackVisuals((prev) => ({
+      ...prev,
+      [session.stackId]: {
+        kind: 'Move',
+        startedMs: recoverStartedMs,
+        frameOffset: 0,
+        flipX,
+        movePhased: {
+          loopStart: loop[0],
+          loopEnd: loop[1],
+          phase: 'recover',
+          phaseStartedMs: recoverStartedMs,
+        },
+        slide: {
+          startedMs: recoverStartedMs,
+          pathFeet: feet,
+          secPerHex: session.secPerHex,
+        },
+      },
+    }))
+    if (recoverMs > 0) {
+      await sleepMs(recoverMs, isCancelled)
+    }
+    if (isCancelled?.()) {
+      return
+    }
+    session.setStackVisuals((prev) => ({
+      ...prev,
+      [session.stackId]: restoreIdleStackVisual(
+        session.stackId,
+        session.idleFrameCount,
+        prev,
+      ),
+    }))
+    return
+  }
   if (session.mode === 'blink') {
     if (isCancelled?.()) {
       session.setStackVisuals((prev) => ({

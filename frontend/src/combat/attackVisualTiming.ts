@@ -164,15 +164,17 @@ export function reachEffectOriginToAimDistance(
   striker: CombatStack,
   target: CombatStack,
   catalog: ReferenceCatalog,
+  aimHex?: Axial,
 ): number {
-  const aimHex = closestHexOnTargetFootprint(striker, target, catalog)
+  const resolved =
+    aimHex ?? closestHexOnTargetFootprint(striker, target, catalog)
   const origin = actionOriginFootprintHex(
     { q: striker.q, r: striker.r },
     striker,
     catalog,
-    aimHex,
+    resolved,
   )
-  return hexDistance(origin, aimHex)
+  return hexDistance(origin, resolved)
 }
 
 export function usesReachVisual(
@@ -307,10 +309,7 @@ export function shapeVisualPlacement(opts: {
       rotate: false,
     }
   }
-  const target = opts.primaryTarget
-  const aim = target
-    ? closestHexOnTargetFootprint(opts.striker, target, opts.catalog)
-    : opts.aimHex
+  const aim = opts.aimHex
   const origin = actionOriginFootprintHex(
     { q: opts.striker.q, r: opts.striker.r },
     opts.striker,
@@ -334,12 +333,13 @@ export function shapeVisualPlacement(opts: {
   ) {
     const mouth = computeProjectileFlightStart({
       striker: opts.striker,
-      target: opts.primaryTarget,
+      target: opts.primaryTarget!,
       catalog: opts.catalog,
       anchors: opts.anchors,
       hexPx: opts.hexPx,
       footOffsetPct: opts.footOffsetPct,
       row: opts.projectileRow,
+      aimHex: opts.aimHex,
       unitSheets: opts.unitSheets,
       polymorphBattleSheet: opts.polymorphBattleSheet,
       stackVisuals: opts.stackVisual

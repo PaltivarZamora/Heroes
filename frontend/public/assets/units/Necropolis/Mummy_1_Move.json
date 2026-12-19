@@ -900,10 +900,485 @@
       },
       "duration": 76
     },
-    "Mummy_1_Move_Stand": {
+    "Mummy_1_Move_036": {
       "frame": {
         "x": 147,
         "y": 1045,
+        "w": 147,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 147,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 147,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.5114,
+        "y": 0.9839
+      },
+      "duration": 76
+    },
+    "Mummy_1_Move_037": {
+      "frame": {
+        "x": 294,
+        "y": 1045,
+        "w": 147,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 147,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 147,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.5114,
+        "y": 0.9839
+      },
+      "duration": 76
+    },
+    "Mummy_1_Move_038": {
+      "frame": {
+        "x": 441,
+        "y": 1045,
+        "w": 147,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 147,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 147,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.5114,
+        "y": 0.9839
+      },
+      "duration": 76
+    },
+    "Mummy_1_Move_039": {
+      "frame": {
+        "x": 588,
+        "y": 1045,
+        "w": 147,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 147,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 147,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.5114,
+        "y": 0.9839
+      },
+      "duration": 76
+    },
+    "Mummy_1_Move_040": {
+      "frame": {
+        "x": 735,
+        "y": 1045,
+        "w": 147,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 147,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 147,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.5114,
+        "y": 0.9839
+      },
+      "duration": 76
+    },
+    "Mummy_1_Move_041": {
+      "frame": {
+        "x": 882,
+        "y": 1045,
+        "w": 147,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 147,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 147,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.5114,
+        "y": 0.9839
+      },
+      "duration": 76
+    },
+    "Mummy_1_Move_042": {
+      "frame": {
+        "x": 0,
+        "y": 1254,
+        "w": 147,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 147,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 147,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.5114,
+        "y": 0.9839
+      },
+      "duration": 76
+    },
+    "Mummy_1_Move_043": {
+      "frame": {
+        "x": 147,
+        "y": 1254,
+        "w": 147,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 147,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 147,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.5114,
+        "y": 0.9839
+      },
+      "duration": 76
+    },
+    "Mummy_1_Move_044": {
+      "frame": {
+        "x": 294,
+        "y": 1254,
+        "w": 147,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 147,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 147,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.5114,
+        "y": 0.9839
+      },
+      "duration": 76
+    },
+    "Mummy_1_Move_045": {
+      "frame": {
+        "x": 441,
+        "y": 1254,
+        "w": 147,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 147,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 147,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.5114,
+        "y": 0.9839
+      },
+      "duration": 76
+    },
+    "Mummy_1_Move_046": {
+      "frame": {
+        "x": 588,
+        "y": 1254,
+        "w": 147,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 147,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 147,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.5114,
+        "y": 0.9839
+      },
+      "duration": 76
+    },
+    "Mummy_1_Move_047": {
+      "frame": {
+        "x": 735,
+        "y": 1254,
+        "w": 147,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 147,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 147,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.5114,
+        "y": 0.9839
+      },
+      "duration": 76
+    },
+    "Mummy_1_Move_048": {
+      "frame": {
+        "x": 882,
+        "y": 1254,
+        "w": 147,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 147,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 147,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.5114,
+        "y": 0.9839
+      },
+      "duration": 76
+    },
+    "Mummy_1_Move_049": {
+      "frame": {
+        "x": 0,
+        "y": 1463,
+        "w": 147,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 147,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 147,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.5114,
+        "y": 0.9839
+      },
+      "duration": 76
+    },
+    "Mummy_1_Move_050": {
+      "frame": {
+        "x": 147,
+        "y": 1463,
+        "w": 147,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 147,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 147,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.5114,
+        "y": 0.9839
+      },
+      "duration": 76
+    },
+    "Mummy_1_Move_051": {
+      "frame": {
+        "x": 294,
+        "y": 1463,
+        "w": 147,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 147,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 147,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.5114,
+        "y": 0.9839
+      },
+      "duration": 76
+    },
+    "Mummy_1_Move_052": {
+      "frame": {
+        "x": 441,
+        "y": 1463,
+        "w": 147,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 147,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 147,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.5114,
+        "y": 0.9839
+      },
+      "duration": 76
+    },
+    "Mummy_1_Move_053": {
+      "frame": {
+        "x": 588,
+        "y": 1463,
+        "w": 147,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 147,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 147,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.5114,
+        "y": 0.9839
+      },
+      "duration": 76
+    },
+    "Mummy_1_Move_054": {
+      "frame": {
+        "x": 735,
+        "y": 1463,
+        "w": 147,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 147,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 147,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.5114,
+        "y": 0.9839
+      },
+      "duration": 76
+    },
+    "Mummy_1_Move_Stand": {
+      "frame": {
+        "x": 882,
+        "y": 1463,
         "w": 147,
         "h": 209
       },
@@ -932,7 +1407,7 @@
     "format": "RGBA8888",
     "size": {
       "w": 1029,
-      "h": 1254
+      "h": 1672
     },
     "scale": "1",
     "anim": "Move",

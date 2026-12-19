@@ -900,10 +900,385 @@
       },
       "duration": 74
     },
-    "Darkness_2_Move_Stand": {
+    "Darkness_2_Move_036": {
       "frame": {
         "x": 184,
         "y": 1045,
+        "w": 184,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 184,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.6077,
+        "y": 0.9763
+      },
+      "duration": 74
+    },
+    "Darkness_2_Move_037": {
+      "frame": {
+        "x": 368,
+        "y": 1045,
+        "w": 184,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 184,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.6077,
+        "y": 0.9763
+      },
+      "duration": 74
+    },
+    "Darkness_2_Move_038": {
+      "frame": {
+        "x": 552,
+        "y": 1045,
+        "w": 184,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 184,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.6077,
+        "y": 0.9763
+      },
+      "duration": 74
+    },
+    "Darkness_2_Move_039": {
+      "frame": {
+        "x": 736,
+        "y": 1045,
+        "w": 184,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 184,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.6077,
+        "y": 0.9763
+      },
+      "duration": 74
+    },
+    "Darkness_2_Move_040": {
+      "frame": {
+        "x": 920,
+        "y": 1045,
+        "w": 184,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 184,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.6077,
+        "y": 0.9763
+      },
+      "duration": 74
+    },
+    "Darkness_2_Move_041": {
+      "frame": {
+        "x": 1104,
+        "y": 1045,
+        "w": 184,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 184,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.6077,
+        "y": 0.9763
+      },
+      "duration": 74
+    },
+    "Darkness_2_Move_042": {
+      "frame": {
+        "x": 0,
+        "y": 1254,
+        "w": 184,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 184,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.6077,
+        "y": 0.9763
+      },
+      "duration": 74
+    },
+    "Darkness_2_Move_043": {
+      "frame": {
+        "x": 184,
+        "y": 1254,
+        "w": 184,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 184,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.6077,
+        "y": 0.9763
+      },
+      "duration": 74
+    },
+    "Darkness_2_Move_044": {
+      "frame": {
+        "x": 368,
+        "y": 1254,
+        "w": 184,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 184,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.6077,
+        "y": 0.9763
+      },
+      "duration": 74
+    },
+    "Darkness_2_Move_045": {
+      "frame": {
+        "x": 552,
+        "y": 1254,
+        "w": 184,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 184,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.6077,
+        "y": 0.9763
+      },
+      "duration": 74
+    },
+    "Darkness_2_Move_046": {
+      "frame": {
+        "x": 736,
+        "y": 1254,
+        "w": 184,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 184,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.6077,
+        "y": 0.9763
+      },
+      "duration": 74
+    },
+    "Darkness_2_Move_047": {
+      "frame": {
+        "x": 920,
+        "y": 1254,
+        "w": 184,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 184,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.6077,
+        "y": 0.9763
+      },
+      "duration": 74
+    },
+    "Darkness_2_Move_048": {
+      "frame": {
+        "x": 1104,
+        "y": 1254,
+        "w": 184,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 184,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.6077,
+        "y": 0.9763
+      },
+      "duration": 74
+    },
+    "Darkness_2_Move_049": {
+      "frame": {
+        "x": 0,
+        "y": 1463,
+        "w": 184,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 184,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.6077,
+        "y": 0.9763
+      },
+      "duration": 74
+    },
+    "Darkness_2_Move_050": {
+      "frame": {
+        "x": 184,
+        "y": 1463,
+        "w": 184,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 184,
+        "h": 209
+      },
+      "anchor": {
+        "x": 0.6077,
+        "y": 0.9763
+      },
+      "duration": 74
+    },
+    "Darkness_2_Move_Stand": {
+      "frame": {
+        "x": 368,
+        "y": 1463,
         "w": 184,
         "h": 209
       },
@@ -932,7 +1307,7 @@
     "format": "RGBA8888",
     "size": {
       "w": 1288,
-      "h": 1254
+      "h": 1672
     },
     "scale": "1",
     "anim": "Move",

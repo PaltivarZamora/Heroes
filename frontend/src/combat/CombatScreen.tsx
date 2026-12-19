@@ -186,7 +186,6 @@ import {
   awaitVanishPaintPresentation,
   CombatVanishPaintController,
   activeStackVanishUnfadeId,
-  syncVanishPaintForBattle,
   vanishVisibilityChanged,
 } from './combatVanishPaint'
 import { axialNeighborDirs } from '../hex/pathfinding'
@@ -331,6 +330,7 @@ import {
   unitAttackBlockLogLine,
   isPolymorphed,
   isStunned,
+  isVanished,
   isUnitAttackBlocked,
   pickFleeSteps,
   polymorphConditionName,
@@ -871,6 +871,12 @@ export function CombatScreen({
   const movingRef = useRef(false)
   const walkGenRef = useRef(0)
   const fieldRef = useRef<FieldView | null>(null)
+  /** Bumped when committed battle or field tiles change (hover stand-search cache). */
+  const hoverBattleCommitVersionRef = useRef(0)
+  const hoverBattleCommitMarkerRef = useRef<{
+    battle: CombatBattle | null
+    tiles: CombatTile[] | undefined
+  }>({ battle: null, tiles: undefined })
   /** Same field object must not write the opening log twice (effect re-run). */
   const battleSetupFieldRef = useRef<FieldView | null>(null)
   const aiTurnLockedRef = useRef(false)
@@ -1152,6 +1158,22 @@ export function CombatScreen({
   // see prev===field and skip the initial army spawn.
   if (field && fieldRef.current?.battleStarts === field.battleStarts) {
     fieldRef.current = field
+  }
+  const hoverFieldTiles = field?.tiles
+  if (
+    battle !== hoverBattleCommitMarkerRef.current.battle ||
+    hoverFieldTiles !== hoverBattleCommitMarkerRef.current.tiles
+  ) {
+    if (
+      hoverBattleCommitMarkerRef.current.battle != null ||
+      hoverBattleCommitMarkerRef.current.tiles != null
+    ) {
+      hoverBattleCommitVersionRef.current += 1
+    }
+    hoverBattleCommitMarkerRef.current = {
+      battle,
+      tiles: hoverFieldTiles,
+    }
   }
   {
     const acting = battle && !log && !moving && !summary ? activeStack(battle) : null
@@ -1482,7 +1504,6 @@ export function CombatScreen({
                   r: intent.r,
                   arrowDeg: intent.arrowDeg,
                   steps: [],
-                  afterMove: intent.afterMove,
                   fire: true,
                 },
                 catalog,
@@ -1742,7 +1763,6 @@ export function CombatScreen({
           steps: next.steps,
           attackTargetId: null,
           fire: false,
-          afterMove: null,
           impactKeys: [],
           label: `WP ${next.waypoints.length} · ${formatMp(next.remaining)} left`,
         })
@@ -3780,21 +3800,6 @@ export function CombatScreen({
       const now = performance.now()
       battlePaintNowMsRef.current = now
       advanceBattlePaintClock(now)
-      const liveBattle = battleRef.current
-      const cat = catalogRef.current
-      if (
-        liveBattle &&
-        cat &&
-        battleSheetPreloadKeyRef.current > 0 &&
-        !summary
-      ) {
-        syncVanishPaintForBattle(
-          vanishPaintRef.current,
-          liveBattle.stacks,
-          cat,
-          now,
-        )
-      }
       combatFctSinkRef.current?._tick?.(now)
       raf = requestAnimationFrame(loop)
     }
@@ -3846,16 +3851,32 @@ export function CombatScreen({
     }
   }, [battle, catalog, battleSheetPreloadKey])
 
+  const vanishSyncStacksKey = useMemo(() => {
+    if (!battle || !catalog) {
+      return ''
+    }
+    return battle.stacks
+      .filter((row) => row.qty > 0)
+      .map((row) => `${row.id}:${isVanished(row, catalog) ? 1 : 0}`)
+      .join(',')
+  }, [battle, catalog])
+
   useEffect(() => {
-    if (!battle || !catalog || battleSheetPreloadKey === 0) {
+    const stacks = battleRef.current?.stacks
+    if (!stacks || !catalog || battleSheetPreloadKey === 0) {
       return
     }
     vanishPaintRef.current.syncStacks(
-      battle.stacks,
+      stacks,
       catalog,
       performance.now(),
     )
-  }, [battle, catalog, battleSheetPreloadKey, polymorphStacksKey])
+  }, [
+    catalog,
+    battleSheetPreloadKey,
+    polymorphStacksKey,
+    vanishSyncStacksKey,
+  ])
 
   useEffect(() => {
     setBattleAnimLogSink((line) => {
@@ -6231,6 +6252,8 @@ export function CombatScreen({
         )
       }
       let lastHoverKey = ''
+      let hoverCacheScopeKey = ''
+      const hoverIntentCache = new Map<string, CombatHover | null>()
       const clearHover = () => {
         drawReach([])
         lastHoverKey = ''
@@ -6304,7 +6327,6 @@ export function CombatScreen({
               steps: [],
               attackTargetId: null,
               fire: false,
-              afterMove: null,
               impactKeys: [],
             })
             return
@@ -6373,7 +6395,6 @@ export function CombatScreen({
             steps: [],
             attackTargetId: null,
             fire: true,
-            afterMove: null,
             impactKeys: impact,
             label: tomb ? tombstoneName(currentCatalog, tomb) : undefined,
           })
@@ -6421,7 +6442,6 @@ export function CombatScreen({
                   steps: [],
                   attackTargetId: null,
                   fire: false,
-                  afterMove: null,
                   impactKeys: [],
                   label: tombstoneName(currentCatalog, tomb),
                 }
@@ -6430,6 +6450,13 @@ export function CombatScreen({
           return
         }
         const zone = zoneAt(event, hex)
+        const turnKey = `${currentBattle.round}:${stack.id}:${stack.q},${stack.r}:${currentBattle.activeIndex}`
+        const cacheScopeKey = `${turnKey}§${hoverBattleCommitVersionRef.current}`
+        if (cacheScopeKey !== hoverCacheScopeKey) {
+          hoverCacheScopeKey = cacheScopeKey
+          hoverIntentCache.clear()
+          lastHoverKey = ''
+        }
         const hoverKey = `${stack.id}:${stack.q},${stack.r}->${hex.q},${hex.r}:${zone}`
         if (hoverKey === lastHoverKey) {
           return
@@ -6452,7 +6479,6 @@ export function CombatScreen({
             steps: [],
             attackTargetId: null,
             fire: false,
-            afterMove: null,
             impactKeys: [],
           })
           return
@@ -6466,28 +6492,38 @@ export function CombatScreen({
           onHoverRef.current(null)
           return
         }
-        const intent = combatHover(
-          stack,
-          { q: hex.q, r: hex.r },
-          currentBattle,
-          liveTiles(),
-          currentCatalog,
-          zone,
-          combatHeroesRef.current,
-        )
         const plan = waypointPlanRef.current
+        const cacheKey = `${hoverKey}|wp:${plan?.end.q ?? ''},${plan?.end.r ?? ''}:${plan?.waypoints.length ?? 0}`
+        let intent = hoverIntentCache.get(cacheKey)
+        if (intent === undefined) {
+          intent = combatHover(
+            stack,
+            { q: hex.q, r: hex.r },
+            currentBattle,
+            liveTiles(),
+            currentCatalog,
+            zone,
+            combatHeroesRef.current,
+          )
+          hoverIntentCache.set(cacheKey, intent)
+        }
         const planKeys = waypointStepKeys(plan)
         const hoverSteps = intent?.steps ?? []
         // Preview from last waypoint when a plan is staged.
         const previewFromPlan =
           plan && plan.waypoints.length > 0
             ? (() => {
+                const wpKey = `${cacheKey}|fromWp`
+                const cachedWp = hoverIntentCache.get(wpKey)
+                if (cachedWp !== undefined) {
+                  return cachedWp
+                }
                 const virtual = {
                   ...stack,
                   q: plan.end.q,
                   r: plan.end.r,
                 }
-                return combatHover(
+                const wpIntent = combatHover(
                   virtual,
                   { q: hex.q, r: hex.r },
                   currentBattle,
@@ -6496,6 +6532,8 @@ export function CombatScreen({
                   zone,
                   combatHeroesRef.current,
                 )
+                hoverIntentCache.set(wpKey, wpIntent)
+                return wpIntent
               })()
             : null
         const preview = previewFromPlan ?? intent
@@ -6533,7 +6571,6 @@ export function CombatScreen({
                   steps: plan?.steps ?? [],
                   attackTargetId: null,
                   fire: false,
-                  afterMove: null,
                   impactKeys: [],
                   label: plan
                     ? `WP ${plan.waypoints.length} · ${formatMp(plan.remaining)} left`
@@ -6551,7 +6588,6 @@ export function CombatScreen({
             steps: [],
             attackTargetId: null,
             fire: false,
-            afterMove: null,
             impactKeys: [],
             label: tombstoneName(currentCatalog, tomb),
           })
