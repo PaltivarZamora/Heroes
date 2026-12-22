@@ -16,9 +16,15 @@ export const BLINK_FADE_SEC_KEY = 'blink_fade_sec'
 export const VANISH_ALPHA_PCT_KEY = 'vanish_alpha_pct'
 export const VANISH_FADE_SEC_KEY = 'vanish_fade_sec'
 export const IMPACT_SCALE_PCT_KEY = 'impact_scale_pct'
+export const SPELL_FLIGHT_LENGTH_HEX_KEY = 'spell_flight_length_hex'
+
+const SPELL_FLIGHT_LENGTH_WARN_KEY = 'spell_flight_length_hex'
+
+const DEFAULT_SPELL_FLIGHT_LENGTH_HEX = 1
 
 const BATTLE_IDLE_FPS_KEY = 'battle_idle_fps'
 const BATTLE_MOVE_FPS_KEY = 'battle_move_fps'
+const PUSH_SLIDE_SEC_PER_HEX_KEY = 'push_slide_sec_per_hex'
 const MOVE_EDGE_SPEED_PCT_KEY = 'move_edge_speed_pct'
 const MOVE_EDGE_IN_PLACE_TYPES_KEY = 'move_edge_in_place_types'
 export const EXTRA_SHOT_GAP_SEC_KEY = 'extra_shot_gap_sec'
@@ -289,30 +295,127 @@ export function vanishPaintConfig(
 const FLIGHT_IMPACT_SCALE_WARN_KEY = 'flight_impact_scale_pct'
 
 /** Flight impact display height (px); null after one warn — no impact drawn. */
+/** Hero spell flight art length (px); picture width faces along travel. */
+export function spellFlightDisplayLengthPx(
+  catalog: ReferenceCatalog | null | undefined,
+  hexPx: number,
+  stepScalePct: number,
+): number {
+  let hexLen = positiveAnimConfig(catalog, SPELL_FLIGHT_LENGTH_HEX_KEY)
+  if (hexLen == null) {
+    if (!warnedKeys.has(SPELL_FLIGHT_LENGTH_WARN_KEY)) {
+      warnedKeys.add(SPELL_FLIGHT_LENGTH_WARN_KEY)
+      appendBattleAnimCombatLog(
+        `[Dev] [anim_config] ${SPELL_FLIGHT_LENGTH_HEX_KEY} missing or invalid — using ${DEFAULT_SPELL_FLIGHT_LENGTH_HEX}.`,
+      )
+    }
+    hexLen = DEFAULT_SPELL_FLIGHT_LENGTH_HEX
+  }
+  return Math.max(
+    4,
+    hexLen * hexPx * (Math.max(0, stepScalePct) / 100),
+  )
+}
+
+export function spellFlightDisplaySizePx(
+  catalog: ReferenceCatalog | null | undefined,
+  hexPx: number,
+  stepScalePct: number,
+  frameWidth: number,
+  frameHeight: number,
+): { displayWidthPx: number; displayHeightPx: number } {
+  const displayWidthPx = spellFlightDisplayLengthPx(
+    catalog,
+    hexPx,
+    stepScalePct,
+  )
+  const w = Math.max(1, frameWidth)
+  const h = Math.max(1, frameHeight)
+  return {
+    displayWidthPx,
+    displayHeightPx: displayWidthPx * (h / w),
+  }
+}
+
+/** Spell FX step impact height (anim_config impact_scale_pct × step scale). */
+export function spellFxImpactDisplayHeightPx(
+  catalog: ReferenceCatalog | null | undefined,
+  hexPx: number,
+  stepScalePct: number,
+): number | null {
+  const pct = nonNegativeAnimConfig(catalog, IMPACT_SCALE_PCT_KEY)
+  if (pct == null) {
+    if (!warnedKeys.has(FLIGHT_IMPACT_SCALE_WARN_KEY)) {
+      warnedKeys.add(FLIGHT_IMPACT_SCALE_WARN_KEY)
+      appendBattleAnimCombatLog(
+        `[Dev] [anim_config] ${IMPACT_SCALE_PCT_KEY} missing or invalid — flight impacts are not drawn.`,
+      )
+    }
+    return null
+  }
+  return Math.max(4, (pct / 100) * hexPx * (Math.max(0, stepScalePct) / 100))
+}
+
+function flightImpactScalePct(
+  row: ProjectileRow | null | undefined,
+  catalog: ReferenceCatalog | null | undefined,
+): number | null {
+  if (!row) {
+    return null
+  }
+  if (row.impact_scale_pct != null && Number.isFinite(row.impact_scale_pct)) {
+    return row.impact_scale_pct
+  }
+  const pct = nonNegativeAnimConfig(catalog, IMPACT_SCALE_PCT_KEY)
+  if (pct == null) {
+    if (!warnedKeys.has(FLIGHT_IMPACT_SCALE_WARN_KEY)) {
+      warnedKeys.add(FLIGHT_IMPACT_SCALE_WARN_KEY)
+      appendBattleAnimCombatLog(
+        `[Dev] [anim_config] ${IMPACT_SCALE_PCT_KEY} missing or invalid — flight impacts are not drawn.`,
+      )
+    }
+    return null
+  }
+  return pct
+}
+
 export function flightImpactDisplayHeightPx(
   row: ProjectileRow | null | undefined,
   catalog: ReferenceCatalog | null | undefined,
   hexPx: number,
 ): number | null {
-  if (!row) {
+  const pct = flightImpactScalePct(row, catalog)
+  if (pct == null) {
     return null
   }
-  let pct: number | null = null
-  if (row.impact_scale_pct != null && Number.isFinite(row.impact_scale_pct)) {
-    pct = row.impact_scale_pct
-  } else {
-    pct = nonNegativeAnimConfig(catalog, IMPACT_SCALE_PCT_KEY)
-    if (pct == null) {
-      if (!warnedKeys.has(FLIGHT_IMPACT_SCALE_WARN_KEY)) {
-        warnedKeys.add(FLIGHT_IMPACT_SCALE_WARN_KEY)
-        appendBattleAnimCombatLog(
-          `[Dev] [anim_config] ${IMPACT_SCALE_PCT_KEY} missing or invalid — flight impacts are not drawn.`,
-        )
-      }
-      return null
-    }
-  }
   return Math.max(4, (pct / 100) * hexPx)
+}
+
+/** Ranged AoE flight burst: width = area hex span × impact_scale_pct; height from frame aspect. */
+export function flightAoeImpactDisplayHeightPx(
+  row: ProjectileRow | null | undefined,
+  catalog: ReferenceCatalog | null | undefined,
+  hexPx: number,
+  aoeHexSpan: number,
+  frameWidth: number,
+  frameHeight: number,
+): number | null {
+  const pct = flightImpactScalePct(row, catalog)
+  if (pct == null) {
+    return null
+  }
+  const span = Math.max(1, aoeHexSpan)
+  const displayWidthPx = Math.max(4, span * hexPx * (pct / 100))
+  const w = Math.max(1, frameWidth)
+  const h = Math.max(1, frameHeight)
+  return displayWidthPx * (h / w)
+}
+
+/** Knocked-back / pushed stacks: idle art slide per hex (anim_config.push_slide_sec_per_hex). */
+export function pushSlideSecPerHex(
+  catalog: ReferenceCatalog | null | undefined,
+): number {
+  return positiveAnimConfig(catalog, PUSH_SLIDE_SEC_PER_HEX_KEY) ?? 0.12
 }
 
 /** Battlefield move slide timing for one stack (unit override or global anim_config). */

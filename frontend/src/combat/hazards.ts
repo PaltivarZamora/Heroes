@@ -12,6 +12,7 @@ export type HazardTick = MoatTick & {
   /** Moat / non-fire lines only (Fire is summarized separately when walking). */
   moatLines: string[]
   displayBundles?: import('./combatDisplayEvent').HitDisplayBundle[]
+  spellFxMoments?: import('./spellFxMoments').SpellFxMoment[]
 }
 
 /**
@@ -37,6 +38,10 @@ export function applyStandingHazards(
     heroes,
     random,
   )
+  const spellFxMoments = [
+    ...(moat.spellFxMoments ?? []),
+    ...(fire.spellFxMoments ?? []),
+  ]
   return {
     battle: fire.battle,
     lines: [...moat.lines, ...fire.lines],
@@ -50,5 +55,6 @@ export function applyStandingHazards(
       ...(moat.displayBundles ?? []),
       ...(fire.displayBundles ?? []),
     ],
+    ...(spellFxMoments.length > 0 ? { spellFxMoments } : {}),
   }
 }

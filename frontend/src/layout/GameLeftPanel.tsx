@@ -9,7 +9,7 @@ import {
   heroPortraitUrl,
 } from '../town/slotArt'
 import { garrisonTooltipText } from '../town/garrisonTooltip'
-import { heroTooltipText } from '../town/HeroTooltip'
+import { sessionHeroHoverTipBody } from '../town/HeroTooltip'
 import {
   findTownById,
   humanPlayer,
@@ -288,7 +288,7 @@ export function GameLeftPanel({
           heroId: partner.id,
           portraitLabel: partner.name,
           portraitFilename: partner.image_path,
-          portraitTip: heroTooltipText(catalog, partner, session),
+          portraitTip: sessionHeroHoverTipBody(catalog, partner, session),
           orientation: 'vertical',
           showPortrait: true,
           padSlotsTo: 8,
@@ -306,7 +306,7 @@ export function GameLeftPanel({
           heroId: otherOnTown.id,
           portraitLabel: otherOnTown.name,
           portraitFilename: otherOnTown.image_path,
-          portraitTip: heroTooltipText(catalog, otherOnTown, session),
+          portraitTip: sessionHeroHoverTipBody(catalog, otherOnTown, session),
           orientation: 'vertical',
           showPortrait: true,
           padSlotsTo: 8,
@@ -341,7 +341,7 @@ export function GameLeftPanel({
         heroId: selectedHeroId,
         portraitLabel: activeHero.name ?? visitingHeroName,
         portraitFilename: activeHero.image_path,
-        portraitTip: heroTooltipText(catalog, activeHero, session),
+        portraitTip: sessionHeroHoverTipBody(catalog, activeHero, session),
         orientation: 'vertical',
         showPortrait: true,
         padSlotsTo: 8,
@@ -395,7 +395,9 @@ export function GameLeftPanel({
 
         <ScrollColumn className="game-panel-heroes" dimmed={dimHeroes}>
           {heroes.map((row) => {
-            const tip = catalog ? heroTooltipText(catalog, row, session) : null
+            const tip = catalog
+              ? sessionHeroHoverTipBody(catalog, row, session)
+              : null
             const btn = (
               <button
                 type="button"
@@ -407,7 +409,12 @@ export function GameLeftPanel({
               </button>
             )
             return tip ? (
-              <AbilityTip key={row.id} description={tip} placement="portal-right">
+              <AbilityTip
+                key={row.id}
+                description={tip}
+                placement="portal-right"
+                rich
+              >
                 {btn}
               </AbilityTip>
             ) : (

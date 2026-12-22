@@ -80,6 +80,18 @@ export function unitHasNoCorpseOnWipe(
   )
 }
 
+/** Wipe death uses Hit then field-disappear (no Die sheet, skull, or corpse). */
+export function stackUsesNoCorpseWipeDeathVisual(
+  catalog: ReferenceCatalog | null | undefined,
+  unit: UnitRow | null | undefined,
+  stack?: { mirrorImageCopy?: boolean } | null,
+): boolean {
+  if (stack?.mirrorImageCopy) {
+    return true
+  }
+  return unitHasNoCorpseOnWipe(catalog, unit)
+}
+
 export function unitLeavesCorpseOnWipe(
   catalog: ReferenceCatalog | null | undefined,
   unit: UnitRow | null | undefined,

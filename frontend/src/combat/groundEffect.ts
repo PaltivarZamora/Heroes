@@ -27,6 +27,11 @@ import {
 } from './attack'
 import { tryInflictSpec, applyBreaksOnDamage } from './condition'
 import {
+  EXPLOSIVE_TRAP_ABILITY_ID,
+  pushSpellFxMoment,
+  type SpellFxMoment,
+} from './spellFxMoments'
+import {
   chanceRollLog,
   rollChancePct,
   rollChancePctDetailed,
@@ -38,6 +43,7 @@ import { syncTombstonesFromWipes } from './tombstone'
 import { placeShadowOnEmptyHexes, SHADOW_GROUND_EFFECT_ID } from './shadow'
 import { applySelfRezThenTombstones } from './confluence'
 import { isSiegeEngineUnit, isWallSegmentUnit } from './siege'
+import { isTerrainLosBlockerStack } from './terrainLosBlocker'
 import { smokeBombEvasionPct } from './abilityStatMath'
 import type { DmgKind } from './attack'
 import { resolveGroundEffectTemplate } from './groundEffectCatalogResolve'
@@ -45,6 +51,7 @@ import {
   damageKillStackBundle,
   stackDisplayBundle,
 } from './combatDisplayBuilders'
+import { noteGuardianAngelSaveFromDamage } from './guardianAngelSave'
 
 export { zoneEvasionPctForStack, visibleGroundEffects } from './groundEvasion'
 
@@ -55,6 +62,27 @@ let groundEffectSeq = 0
 function nextGroundId(): string {
   groundEffectSeq += 1
   return `ge-${groundEffectSeq}`
+}
+
+/** G22-44: one `CombatGroundEffect` row per hex (clearers match preview disk). */
+function splitGroundEffectPerHex(
+  effect: CombatGroundEffect,
+): CombatGroundEffect[] {
+  const unique = [...new Set(effect.hexKeys.filter((key) => key.length > 0))]
+  if (unique.length === 0) {
+    return []
+  }
+  if (unique.length === 1) {
+    return [{ ...effect, hexKeys: [unique[0]!] }]
+  }
+  return unique.map((key) => ({
+    ...effect,
+    id: nextGroundId(),
+    hexKeys: [key],
+    tilePrevious: effect.tilePrevious?.filter(
+      (snap) => occupancyKey(snap.q, snap.r) === key,
+    ),
+  }))
 }
 
 function asFinite(value: unknown): number | null {
@@ -672,7 +700,7 @@ export function buildPassiveZoneFromTemplate(
 
 /**
  * Place template on empty hexes only (never overwrite an existing ground effect).
- * Merges into an existing same-side, same-template zone when present.
+ * One battle record per hex (no same-template merge).
  */
 export function placeGroundEffectOnEmptyHexes(
   battle: CombatBattle,
@@ -687,63 +715,26 @@ export function placeGroundEffectOnEmptyHexes(
   if (toPlace.length === 0) {
     return { battle, ...(tiles ? { tiles } : {}) }
   }
-  const existing = (battle.groundEffects ?? []).find(
-    (zone) =>
-      zone.templateId === templateId && zone.casterSide === casterSide,
-  )
-  if (existing) {
-    const merged: CombatGroundEffect = {
-      ...existing,
-      hexKeys: [...new Set([...existing.hexKeys, ...toPlace])],
+  let nextBattle = battle
+  let nextTiles = tiles
+  for (const key of toPlace) {
+    const zone = buildPassiveZoneFromTemplate(
+      catalog,
+      templateId,
+      [key],
+      casterSide,
+    )
+    if (!zone) {
+      continue
     }
-    if (
-      tiles &&
-      (merged.blocksMovement === true || merged.blocksLos === true)
-    ) {
-      const stamped = stampBlockingOntoTiles(
-        tiles,
-        toPlace,
-        merged.blocksMovement === true,
-        merged.blocksLos === true,
-      )
-      return {
-        battle: {
-          ...battle,
-          groundEffects: (battle.groundEffects ?? []).map((zone) =>
-            zone.id === existing.id
-              ? {
-                  ...merged,
-                  tilePrevious: [
-                    ...(existing.tilePrevious ?? []),
-                    ...stamped.previous,
-                  ],
-                }
-              : zone,
-          ),
-        },
-        tiles: stamped.tiles,
-      }
-    }
-    return {
-      battle: {
-        ...battle,
-        groundEffects: (battle.groundEffects ?? []).map((zone) =>
-          zone.id === existing.id ? merged : zone,
-        ),
-      },
-      ...(tiles ? { tiles } : {}),
-    }
+    const placed = placeGroundEffectOnBattle(nextBattle, zone, nextTiles)
+    nextBattle = placed.battle
+    nextTiles = placed.tiles ?? nextTiles
   }
-  const zone = buildPassiveZoneFromTemplate(
-    catalog,
-    templateId,
-    toPlace,
-    casterSide,
-  )
-  if (!zone) {
-    return { battle, ...(tiles ? { tiles } : {}) }
+  return {
+    battle: nextBattle,
+    ...(nextTiles ? { tiles: nextTiles } : {}),
   }
-  return placeGroundEffectOnBattle(battle, zone, tiles)
 }
 
 /** Unit ground-effect leave chance — only `ground_effect_chance_pct` (flat %). */
@@ -1019,9 +1010,35 @@ export function placeGroundEffectOnBattle(
   effect: CombatGroundEffect,
   tiles?: CombatTile[],
 ): { battle: CombatBattle; tiles?: CombatTile[] } {
+  const parts = splitGroundEffectPerHex(effect)
+  if (parts.length === 0) {
+    return { battle, ...(tiles ? { tiles } : {}) }
+  }
+  let nextBattle = battle
+  let nextTiles = tiles
+  for (const part of parts) {
+    const placed = placeOneHexGroundEffectOnBattle(nextBattle, part, nextTiles)
+    nextBattle = placed.battle
+    nextTiles = placed.tiles ?? nextTiles
+  }
+  return {
+    battle: nextBattle,
+    ...(nextTiles ? { tiles: nextTiles } : {}),
+  }
+}
+
+function placeOneHexGroundEffectOnBattle(
+  battle: CombatBattle,
+  effect: CombatGroundEffect,
+  tiles?: CombatTile[],
+): { battle: CombatBattle; tiles?: CombatTile[] } {
+  const hexKey = effect.hexKeys[0]
+  if (!hexKey || effect.hexKeys.length !== 1) {
+    return { battle, ...(tiles ? { tiles } : {}) }
+  }
   // Restore tile stamps only on hexes this placement is overwriting.
   let nextTiles = tiles
-  const want = new Set(effect.hexKeys)
+  const want = new Set([hexKey])
   if (nextTiles) {
     const snaps: NonNullable<CombatGroundEffect['tilePrevious']> = []
     for (const row of battle.groundEffects ?? []) {
@@ -1038,7 +1055,7 @@ export function placeGroundEffectOnBattle(
       nextTiles = restoreTilesFromSnapshots(nextTiles, snaps)
     }
   }
-  const kept = replaceOverlappingGroundEffects(battle, effect.hexKeys)
+  const kept = replaceOverlappingGroundEffects(battle, [hexKey])
   let placed: CombatGroundEffect = effect
   if (
     nextTiles &&
@@ -1046,7 +1063,7 @@ export function placeGroundEffectOnBattle(
   ) {
     const stamped = stampBlockingOntoTiles(
       nextTiles,
-      effect.hexKeys,
+      [hexKey],
       effect.blocksMovement === true,
       effect.blocksLos === true,
     )
@@ -1114,6 +1131,7 @@ export function placeFireOnHexKeys(
     cost: 0,
     cooldown_id: 0,
     stats,
+    fx: null,
   }
   const base = buildGroundEffectFromAbility(
     catalog,
@@ -1185,6 +1203,7 @@ export function placeStormOnHexKeys(
     cost: 0,
     cooldown_id: 0,
     stats,
+    fx: null,
   }
   const base = buildGroundEffectFromAbility(
     catalog,
@@ -1354,6 +1373,7 @@ export type GroundTriggerResult = {
   lines: string[]
   hitKeys: string[]
   displayBundles?: import('./combatDisplayEvent').HitDisplayBundle[]
+  spellFxMoments?: import('./spellFxMoments').SpellFxMoment[]
 }
 
 export type FireHazardResult = GroundTriggerResult & {
@@ -1388,7 +1408,13 @@ export function applyFireGroundDamage(
     label: '',
   }
   const stack = battle.stacks.find((row) => row.id === stackId)
-  if (!stack || stack.qty <= 0 || stack.indestructible || isHeroStack(stack)) {
+  if (
+    !stack ||
+    stack.qty <= 0 ||
+    stack.indestructible ||
+    isHeroStack(stack) ||
+    isTerrainLosBlockerStack(stack, catalog)
+  ) {
     return empty
   }
   const unit = unitById(catalog, stack.unitId)
@@ -1452,6 +1478,8 @@ export function applyFireGroundDamage(
     broken.stack ??
     applied.stack ??
     ({ ...stack, qty: 0, topHealth: 0 } as CombatStack)
+  const spellFxMoments: SpellFxMoment[] = []
+  noteGuardianAngelSaveFromDamage(spellFxMoments, catalog, applied)
   return {
     battle: nextBattle,
     lines: [`${line}.`, ...broken.lines, ...rez.lines],
@@ -1463,6 +1491,7 @@ export function applyFireGroundDamage(
       damageKillStackBundle(after, damage, applied.killed),
       ...(rez.displayBundles ?? []),
     ],
+    ...(spellFxMoments.length > 0 ? { spellFxMoments } : {}),
   }
 }
 
@@ -1557,6 +1586,8 @@ export function tryTriggerGroundEffectsOnEnter(
   let nextBattle = battle
   const lines: string[] = []
   const hitKeys: string[] = []
+  const displayBundles: import('./combatDisplayEvent').HitDisplayBundle[] = []
+  const spellFxMoments: SpellFxMoment[] = []
 
   for (const zone of zones) {
     if (zone.mechanicType !== 'trigger_zone') {
@@ -1585,6 +1616,12 @@ export function tryTriggerGroundEffectsOnEnter(
       nextBattle = boom.battle
       lines.push(...boom.lines)
       hitKeys.push(...boom.hitKeys)
+      if (boom.displayBundles) {
+        displayBundles.push(...boom.displayBundles)
+      }
+      if (boom.spellFxMoments) {
+        spellFxMoments.push(...boom.spellFxMoments)
+      }
     } else if (zone.effect === UNIT_TRAP_BLAST_EFFECT) {
       const boom = detonateUnitTrap(
         nextBattle,
@@ -1610,7 +1647,13 @@ export function tryTriggerGroundEffectsOnEnter(
       ),
     }
   }
-  return { battle: nextBattle, lines, hitKeys: [...new Set(hitKeys)] }
+  return {
+    battle: nextBattle,
+    lines,
+    hitKeys: [...new Set(hitKeys)],
+    ...(displayBundles.length > 0 ? { displayBundles } : {}),
+    ...(spellFxMoments.length > 0 ? { spellFxMoments } : {}),
+  }
 }
 
 export function placeUnitTrapOnHex(
@@ -1761,9 +1804,15 @@ function detonateUnitTrap(
   const hitKeys: string[] = []
   const parts: string[] = []
   const displayBundles: import('./combatDisplayEvent').HitDisplayBundle[] = []
+  const spellFxMoments: SpellFxMoment[] = []
 
   for (const target of [...stacks]) {
-    if (target.qty <= 0 || isHeroStack(target) || target.indestructible) {
+    if (
+      target.qty <= 0 ||
+      isHeroStack(target) ||
+      target.indestructible ||
+      isTerrainLosBlockerStack(target, catalog)
+    ) {
       continue
     }
     if (target.side === zone.casterSide) {
@@ -1788,6 +1837,7 @@ function detonateUnitTrap(
     displayBundles.push(
       damageKillStackBundle(after, mit.damage, applied.killed),
     )
+    noteGuardianAngelSaveFromDamage(spellFxMoments, catalog, applied)
     stacks = stacks.map((row) =>
       row.id === live.id ? (applied.stack ?? { ...live, qty: 0 }) : row,
     )
@@ -1816,7 +1866,13 @@ function detonateUnitTrap(
     { ...nextBattle, stacks },
     catalog,
   )
-  return { battle: nextBattle, lines, hitKeys, displayBundles }
+  return {
+    battle: nextBattle,
+    lines,
+    hitKeys,
+    displayBundles,
+    ...(spellFxMoments.length > 0 ? { spellFxMoments } : {}),
+  }
 }
 
 function detonateTrap(
@@ -1845,12 +1901,18 @@ function detonateTrap(
   const hitKeys: string[] = []
   const fuseParts: string[] = []
   const displayBundles: import('./combatDisplayEvent').HitDisplayBundle[] = []
+  const guardianMoments: SpellFxMoment[] = []
   if (logKind !== 'fuse') {
     lines.push(`${zone.name} detonates!`)
   }
 
   for (const target of [...stacks]) {
-    if (target.qty <= 0 || isHeroStack(target) || target.indestructible) {
+    if (
+      target.qty <= 0 ||
+      isHeroStack(target) ||
+      target.indestructible ||
+      isTerrainLosBlockerStack(target, catalog)
+    ) {
       continue
     }
     // Explosive Trap is inert to the caster's army: never dmg / stun friendlies,
@@ -1883,6 +1945,7 @@ function detonateTrap(
     displayBundles.push(
       damageKillStackBundle(afterHit, mit.damage, applied.killed),
     )
+    noteGuardianAngelSaveFromDamage(guardianMoments, catalog, applied)
     stacks = stacks.map((row) =>
       row.id === live.id ? (applied.stack ?? { ...live, qty: 0 }) : row,
     )
@@ -1959,5 +2022,39 @@ function detonateTrap(
     { ...nextBattle, stacks },
     catalog,
   )
-  return { battle: nextBattle, lines, hitKeys, displayBundles }
+  const spellFxMoments: SpellFxMoment[] = [...guardianMoments]
+  const trapHex = centers.map((row) => ({ q: row.q, r: row.r }))
+  const targetIds = displayBundles.map((row) => row.targetId)
+  const conditionApplied: string[] = []
+  for (const bundle of displayBundles) {
+    const hasStun = bundle.events.some((ev) =>
+      ev.lines.some((line) => line.kind === 'condition_bad'),
+    )
+    const resisted = bundle.events.some((ev) =>
+      ev.lines.some((line) => line.kind === 'resisted'),
+    )
+    if (hasStun && !resisted) {
+      conditionApplied.push(bundle.targetId)
+    }
+  }
+  pushSpellFxMoment(
+    spellFxMoments,
+    catalog,
+    EXPLOSIVE_TRAP_ABILITY_ID,
+    'trigger',
+    {
+      trap_hex: trapHex,
+      targets: targetIds,
+      enemies_hit: targetIds,
+      condition_applied: conditionApplied,
+    },
+    { bundles: displayBundles },
+  )
+  return {
+    battle: nextBattle,
+    lines,
+    hitKeys,
+    displayBundles,
+    ...(spellFxMoments.length > 0 ? { spellFxMoments } : {}),
+  }
 }

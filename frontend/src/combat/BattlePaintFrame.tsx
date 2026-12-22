@@ -1,12 +1,20 @@
-import type { ReactNode } from 'react'
+import { memo, type MutableRefObject, type ReactNode } from 'react'
 import { useBattlePaintNow } from './useBattlePaintNow'
 
-/** Re-renders only this subtree on the battle RAF clock (~60 Hz). */
-export function BattlePaintFrame({
-  children,
+export type BattlePaintRenderRef = MutableRefObject<
+  (paintNowMs: number) => ReactNode
+>
+
+/** ~60 Hz via paint clock only; parent re-renders refresh children through renderRef. */
+export const BattlePaintFrame = memo(function BattlePaintFrame({
+  renderRef,
+  overlaySuppressKey,
 }: {
-  children: (paintNowMs: number) => ReactNode
+  renderRef: BattlePaintRenderRef
+  /** Bust memo when battle overlays must drop immediately (summary / battle end). */
+  overlaySuppressKey: string
 }) {
   const paintNowMs = useBattlePaintNow()
-  return children(paintNowMs)
-}
+  void overlaySuppressKey
+  return renderRef.current(paintNowMs)
+})

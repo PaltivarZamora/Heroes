@@ -35,6 +35,7 @@ import { hasPassiveKey, PASSIVE_KEY } from '../town/heroPassiveKey'
 import { hexDistance } from '../hex/pathfinding'
 import { occupancyKey } from './occupancy'
 import { isCreatureArmyUnit } from './siege'
+import { isTerrainLosBlockerStack } from './terrainLosBlocker'
 import {
   nearestReviveAnchorForTombstone,
   applyTombToLivingStack,
@@ -66,6 +67,7 @@ export function isDamagedCreature(
     stack.qty > 0 &&
     !isHeroStack(stack) &&
     !stack.indestructible &&
+    !isTerrainLosBlockerStack(stack, catalog) &&
     isCreatureArmyUnit(unitById(catalog, stack.unitId)) &&
     frontDeficit(stack, catalog) > 0
   )

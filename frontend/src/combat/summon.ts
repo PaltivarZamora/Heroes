@@ -26,7 +26,14 @@ import type {
   CombatStack,
   CombatTile,
 } from './battle'
-import { insertIntoRemainingInitiative, isHeroStack, stackMaxHealth } from './battle'
+import {
+  combatStackDisplayName,
+  insertIntoRemainingInitiative,
+  isHeroStack,
+  stackMaxHealth,
+  stampStackRecurringHealIconTags,
+} from './battle'
+import { stripTerrainLosBlockerEffects } from './terrainLosBlocker'
 import {
   ATTACKER_COL,
   ATTACKER_HERO_COL,
@@ -819,6 +826,10 @@ export function spawnSummonedStack(
     ...extras,
     appearedRound: battle.round,
   }
+  const summonedTagged = stripTerrainLosBlockerEffects(
+    stampStackRecurringHealIconTags(battle, summoned, catalog),
+    catalog,
+  )
   let order = battle.order
   // Null-speed units (Wall, Arcane Shield, …) never enter initiative.
   if (unitTakesTurns(chosenUnit) && !order.includes(id)) {
@@ -826,7 +837,7 @@ export function spawnSummonedStack(
   }
   let next: CombatBattle = {
     ...battle,
-    stacks: [...battle.stacks, summoned],
+    stacks: [...battle.stacks, summonedTagged],
     order,
   }
   if (insertIntoRemaining && unitTakesTurns(chosenUnit)) {
@@ -1180,6 +1191,42 @@ export function applySummonFromStats(
   )
 }
 
+function mirrorImageCombatStack(
+  target: CombatStack,
+  id: string,
+  hex: Axial,
+  copyMaxHp: number,
+  battle: CombatBattle,
+  casterSide: CombatSide,
+): CombatStack {
+  const copy = structuredClone(target)
+  copy.id = id
+  copy.side = casterSide
+  copy.slot = nextOverflowSlot(battle, casterSide)
+  copy.q = hex.q
+  copy.r = hex.r
+  copy.qty = target.qty
+  copy.topHealth = copyMaxHp
+  copy.startingQty = target.qty
+  copy.mirrorImageCopy = true
+  copy.mirrorPerUnitMaxHp = copyMaxHp
+  copy.hasActedThisRound = false
+  copy.movedThisTurn = undefined
+  copy.attackedThisTurn = undefined
+  copy.turnStartHex = undefined
+  copy.extraTurnThisRound = undefined
+  copy.extraTurnChanceChain = undefined
+  copy.sessionStackId = undefined
+  copy.armySlot = undefined
+  copy.persistOnSummon = false
+  copy.fromSummonOnKill = undefined
+  copy.summonSeq = nextSummonSeq(battle.stacks)
+  copy.spawnedRound = battle.round
+  copy.appearedRound = battle.round
+  copy.startHex = { q: hex.q, r: hex.r }
+  return copy
+}
+
 /** Mirror Image: duplicate a friendly stack with INT-capped HP. */
 export function applyMirrorImage(
   battle: CombatBattle,
@@ -1227,35 +1274,46 @@ export function applyMirrorImage(
   }
   const heroStats = heroEffectiveStatsForHero(catalog, caster)
   const maxHp = stackMaxHealth(target, catalog)
-  const topHealth =
+  const copyMaxHp =
     mirrorImageTopHealth(heroStats.intel, stats, maxHp) ??
     Math.max(1, maxHp)
-  const persists = stats.persists_on_summon === true
   const insertQueue = stats.insert_into_current_round_queue === true
-  const spawned = spawnSummonedStack(
-    battle,
-    catalog,
-    tiles,
-    ability,
-    unit,
-    target.qty,
-    persists,
-    casterSide,
+  const id = nextSummonId(battle.stacks, casterSide)
+  const mirrored = mirrorImageCombatStack(
+    target,
+    id,
     hex,
-    {
-      spawnedRound: battle.round,
-      topHealth,
-      // Fresh duplicate — unit abilities come from catalog; no inherited buffs.
-    },
-    insertQueue,
+    copyMaxHp,
+    battle,
+    casterSide,
   )
+  const mirroredTagged = stampStackRecurringHealIconTags(
+    battle,
+    mirrored,
+    catalog,
+  )
+  let order = battle.order
+  if (unitTakesTurns(unit) && !order.includes(id)) {
+    order = [...order, id]
+  }
+  let nextBattle: CombatBattle = {
+    ...battle,
+    stacks: [...battle.stacks, mirroredTagged],
+    order,
+  }
+  if (insertQueue && unitTakesTurns(unit)) {
+    nextBattle = insertIntoRemainingInitiative(nextBattle, catalog, id)
+  }
+  const display = combatStackDisplayName(catalog, mirrored)
+  const appears: MidBattleAppearSlot[] = []
+  registerMidBattleAppear(appears, id, unit.id)
   return {
-    battle: spawned.battle,
+    battle: nextBattle,
     lines: [
-      `${ability.name}: mirrored ${target.qty} ${unit.name} (${topHealth}/${maxHp} HP).`,
+      `${ability.name}: mirrored ${target.qty} ${display} (${copyMaxHp}/${copyMaxHp} HP).`,
     ],
-    flashes: spawned.flashes,
-    appears: spawned.appears,
+    flashes: [],
+    appears,
   }
 }
 

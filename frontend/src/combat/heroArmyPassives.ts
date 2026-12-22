@@ -9,6 +9,7 @@ import {
   firstUnitWithNamedTag,
   unitHasNamedTag,
 } from '../town/unitTags'
+import { isTerrainLosBlockerStack } from './terrainLosBlocker'
 import {
   missingPassiveStatKey,
   passiveStatNumber,
@@ -24,7 +25,7 @@ import type {
   CombatSide,
   CombatStack,
 } from './battle'
-import { emptyStatFlat, isHeroStack } from './battle'
+import { isHeroStack } from './battle'
 import {
   isUnitOfHeroFaction,
   isUnitOfTownId,
@@ -166,7 +167,12 @@ export function applyBattleStartArmyPassives(
   townCounts: ArmyTownCounts,
 ): CombatStack[] {
   return stacks.map((stack) => {
-    if (stack.qty <= 0 || isHeroStack(stack) || stack.indestructible) {
+    if (
+      stack.qty <= 0 ||
+      isHeroStack(stack) ||
+      stack.indestructible ||
+      isTerrainLosBlockerStack(stack, catalog)
+    ) {
       return stack
     }
     if (!isCreatureArmyUnit(unitById(catalog, stack.unitId))) {
@@ -503,19 +509,15 @@ export function totemTypeToUnitName(type: string): TotemUnitName | null {
 
 /** Totem HP override extras from summoning hero INT. */
 export function totemSpawnExtras(
-  unit: UnitRow,
+  _unit: UnitRow,
   intel: number,
 ): Partial<CombatStack> {
   const hp = Math.max(1, Math.floor(intel))
-  const base = Math.max(0, unit.health ?? 0)
   return {
     topHealth: hp,
     startingQty: 1,
     spawnedRound: 0,
-    statFlat: {
-      ...emptyStatFlat(),
-      health: hp - base,
-    },
+    statBuff: { maxHp: hp },
   }
 }
 

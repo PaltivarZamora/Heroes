@@ -35,15 +35,21 @@ export function PortraitFace({
 }
 
 function maybeTip(
-  description: string | null | undefined,
+  description: ReactNode | null | undefined,
   child: ReactNode,
   placement?: 'default' | 'beside-right' | 'beside-left',
+  rich?: boolean,
 ) {
-  if (!description) {
+  if (description == null || description === '') {
     return child
   }
+  const useRich = rich ?? typeof description !== 'string'
   return (
-    <AbilityTip description={description} placement={placement ?? 'default'}>
+    <AbilityTip
+      description={description}
+      placement={placement ?? 'default'}
+      rich={useRich}
+    >
       {child}
     </AbilityTip>
   )
@@ -84,8 +90,8 @@ export function ArmyRow({
   portraitLabel: string
   portraitFilename: string | null
   armyStacks: UnitStackView[]
-  portraitTip?: string | null
-  slotTip?: (slot: number, stack: UnitStackView) => string | null
+  portraitTip?: ReactNode | null
+  slotTip?: (slot: number, stack: UnitStackView) => ReactNode | null
   slotActions?: (slot: number, stack: UnitStackView) => ArmySlotActions
   onSlotPointerDown?: (slot: number, event: ReactPointerEvent) => void
   onEmptySlotPointerDown?: (slot: number, event: ReactPointerEvent) => void
@@ -233,7 +239,7 @@ export function ArmyRow({
         )
         return (
           <span key={index} className="town-army-slot-tip-wrap">
-            {maybeTip(tip, box, 'beside-right')}
+            {maybeTip(tip, box, 'beside-right', true)}
           </span>
         )
       })}

@@ -1,7 +1,7 @@
 import type { ReferenceCatalog } from '../town/catalog'
 import {
-  abilityStatsIcon,
-  conditionIcon,
+  abilityStatsIconLineKey,
+  conditionIconLineKey,
   conditionIsBuff,
   conditionName,
   unitById,
@@ -14,6 +14,7 @@ import type {
   CombatStack,
 } from './battle'
 import { inspectActiveEffectsForIconLine } from './inspect'
+import { isTerrainLosBlockerStack } from './terrainLosBlocker'
 
 export type IconLineEffect = {
   iconKey: string
@@ -139,7 +140,8 @@ export function stackEffectToneGood(
       return false
     case 'Resistance':
       return (stack.resistancePct ?? 0) >= 0
-    case 'Mutation': {
+    case 'Mutation':
+    case 'Shaman totems': {
       const flat = stack.statFlat
       if (!flat) {
         return false
@@ -188,6 +190,7 @@ export function stackEffectToneGood(
     case 'Parry':
     case 'Barrage':
     case 'Battle Cry':
+    case 'Brisk Renewal':
     case 'Deflect':
     case 'Immunity':
     case 'Double Tap':
@@ -275,14 +278,23 @@ export function resolveIconLineIconKey(
   const label = effectLabel.trim()
   const abilityId = sourceAbilityIdForLabel(stack, label)
   if (abilityId != null) {
-    const fromStats = abilityStatsIcon(catalog, abilityId)
+    const fromStats = abilityStatsIconLineKey(catalog, abilityId)
+    if (fromStats === 'none') {
+      return null
+    }
     if (fromStats) {
       return fromStats
     }
   }
   const conditionId = conditionIdForName(stack, catalog, label)
   if (conditionId != null) {
-    return conditionIcon(catalog, conditionId)
+    const fromCond = conditionIconLineKey(catalog, conditionId)
+    if (fromCond === 'none') {
+      return null
+    }
+    if (fromCond) {
+      return fromCond
+    }
   }
   const good = stackEffectToneGood(stack, catalog, label)
   return good ? 'Up' : 'Down'
@@ -322,5 +334,8 @@ export function iconLineInspectableEffects(
   battle?: CombatBattle,
   heroes?: CombatHeroes,
 ): IconLineEffect[] {
+  if (isTerrainLosBlockerStack(stack, catalog)) {
+    return []
+  }
   return iconLineActiveIcons(stack, catalog, viewerSide, battle, heroes)
 }

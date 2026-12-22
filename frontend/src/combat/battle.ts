@@ -11,6 +11,7 @@ import {
   applyTurnStartConditionHooks,
   tickRoundConditions,
   tickTurnEndConditions,
+  resumeConditionRoundTicks,
   isSlowed,
   SLOW_SPEED_REDUCTION_PCT,
   type ConditionExtra,
@@ -24,6 +25,10 @@ import {
   tryVanishOnMoveNoAttack,
 } from './vanishOnMove'
 import { applyStackHeal } from './attack'
+import {
+  BRISK_RENEWAL_ABILITY_ID,
+  pushSpellFxMoment,
+} from './spellFxMoments'
 import type { CombatHeroes } from './attack'
 import type { FootprintCode } from './footprint'
 import { layerFieldValue } from './combatStatLayer'
@@ -33,6 +38,11 @@ import {
   applyBattleStartArmyPassives,
   freezeArmyTownCounts,
 } from './heroArmyPassives'
+import {
+  stripTerrainLosBlockerEffects,
+  stripTerrainLosBlockerEffectsOnStacks,
+  isTerrainLosBlockerStack,
+} from './terrainLosBlocker'
 import { applyTempleEndOfRoundPassives } from './templePassive'
 import {
   applyShamanBattleStartTotems,
@@ -315,6 +325,8 @@ export type CombatStack = {
   lastStand?: { minQty: number; lastUnitHp: number }
   /** Flat deltas on live combat stats (Mutation). Current HP is never stored here. */
   statFlat?: CombatStatFlat
+  /** Inspect/icon label for statFlat when not the Mutation spell (e.g. Shaman totems). */
+  statFlatSource?: string
   /**
    * Permanent battle-long shred (Ghoul etc.): replaces catalog base for each
    * field before temporary buffs (Rend, Guard, …).
@@ -330,12 +342,19 @@ export type CombatStack = {
   silenced?: boolean
   /** Battle round when this stack was summoned. */
   spawnedRound?: number
-  /** Battle round this stack appeared (summon, split, etc.); no auto_split that round (G14-25). */
+  /** Battle round this stack appeared (mid-battle summon, mirror image, etc.). */
   appearedRound?: number
   /** Unstable Rift: remaining scheduled shots before dissipate. Independent per stack. */
   silenceShotsLeft?: number
   /** Curse: outgoing attacks cannot crit for N rounds. */
   preventsCriticalRoundsLeft?: number
+  /** Mirror Image duplicate — battle-only, not a permanent army stack. */
+  mirrorImageCopy?: boolean
+  /**
+   * Mirror Image: per-creature max HP cap (INT formula at cast time).
+   * When set, stackMaxHealth returns this instead of catalog max + flat HP.
+   */
+  mirrorPerUnitMaxHp?: number
 }
 
 export type CombatOutputMods = {
@@ -510,8 +529,23 @@ export function stackMaxHealth(
   stack: CombatStack,
   catalog: ReferenceCatalog,
 ): number {
+  if (
+    stack.mirrorPerUnitMaxHp != null &&
+    Number.isFinite(stack.mirrorPerUnitMaxHp) &&
+    stack.mirrorPerUnitMaxHp > 0
+  ) {
+    return Math.max(1, Math.floor(stack.mirrorPerUnitMaxHp))
+  }
   const base = layerFieldValue(stack, catalog, 'maxHp')
   return Math.max(1, base + (stack.statFlat?.health ?? 0))
+}
+
+export function combatStackDisplayName(
+  catalog: ReferenceCatalog,
+  stack: CombatStack,
+): string {
+  const base = unitById(catalog, stack.unitId)?.name ?? 'Unknown'
+  return stack.mirrorImageCopy ? `${base} Copy` : base
 }
 
 /**
@@ -759,6 +793,8 @@ export type CombatBattle = {
   roundLog?: string[]
   /** FCT bundles emitted with roundLog (Brisk Renewal, etc.). */
   roundDisplayBundles?: import('./combatDisplayEvent').HitDisplayBundle[]
+  /** G22-14 tick/trigger FX bundled with roundDisplayBundles. */
+  roundSpellFxMoments?: import('./spellFxMoments').SpellFxMoment[]
   /** End-of-round splash keys (Cleric heal / legacy Temple passives). */
   roundHitKeys?: string[]
   roundHealKeys?: string[]
@@ -768,7 +804,15 @@ export type CombatBattle = {
     healPctStat: number
     healMin: number
     intel: number
+    sourceAbilityId?: number
   }>
+  /**
+   * Rally: when this stack completes its activation, skip remaining turns
+   * this round and start the next round (see advanceTurn).
+   */
+  rallyEndAfterStackId?: string
+  /** Rally: pass through to startRound as skipDurationTicks. */
+  rallySkipDurationTicks?: boolean
 }
 
 /**
@@ -1119,76 +1163,188 @@ export function combatSpeedChangedSides(
   return [...sides]
 }
 
+function compareInitiativeTieBreak(
+  a: CombatStack,
+  b: CombatStack,
+  orderIndex: Map<string, number>,
+): number {
+  const idxA = orderIndex.get(a.id) ?? 0
+  const idxB = orderIndex.get(b.id) ?? 0
+  if (idxA !== idxB) {
+    return idxA - idxB
+  }
+  return a.slot - b.slot
+}
+
+export type InitiativeHandover = {
+  newActiveStackId: string
+  previousActiveStackId: string
+}
+
+export type InitiativeResortResult = {
+  battle: CombatBattle
+  handover?: InitiativeHandover
+}
+
+/** Unacted stack eligible for mid-round speed resort (incl. current actor when idle). */
+export function stackEligibleForMidRoundResort(
+  stack: CombatStack,
+  opts: { isCurrentActor: boolean },
+): boolean {
+  if (stack.qty <= 0) {
+    return false
+  }
+  if (opts.isCurrentActor) {
+    // Hero spells at turn start do not count — only move / attack / unit ability.
+    return stack.movedThisTurn !== true && stack.attackedThisTurn !== true
+  }
+  return !stack.hasActedThisRound
+}
+
+function resortTailSegment(
+  segment: string[],
+  byId: Map<string, CombatStack>,
+  catalog: ReferenceCatalog,
+  currentActorInPool: boolean,
+): string[] | null {
+  const segmentIndex = new Map(segment.map((id, index) => [id, index]))
+  const movable: CombatStack[] = []
+  for (let i = 0; i < segment.length; i += 1) {
+    const id = segment[i]!
+    if (i === 0 && !currentActorInPool) {
+      continue
+    }
+    const stack = byId.get(id)
+    if (!stack || stack.qty <= 0) {
+      continue
+    }
+    const isCurrent = currentActorInPool && i === 0
+    const eligible = stackEligibleForMidRoundResort(stack, {
+      isCurrentActor: isCurrent,
+    })
+    if (!eligible) {
+      continue
+    }
+    if (stackCombatSpeed(stack, catalog) == null) {
+      continue
+    }
+    movable.push(stack)
+  }
+  if (movable.length < 2) {
+    return null
+  }
+  const sorted = [...movable].sort((a, b) => {
+    const speedA = stackCombatSpeed(a, catalog) ?? 0
+    const speedB = stackCombatSpeed(b, catalog) ?? 0
+    if (speedB !== speedA) {
+      return speedB - speedA
+    }
+    return compareInitiativeTieBreak(a, b, segmentIndex)
+  })
+  const movableIds = new Set(movable.map((stack) => stack.id))
+  let cursor = 0
+  return segment.map((id, i) => {
+    if (i === 0 && !currentActorInPool) {
+      return id
+    }
+    if (!movableIds.has(id)) {
+      return id
+    }
+    const isCurrent = currentActorInPool && i === 0
+    const stack = byId.get(id)
+    if (
+      !stack ||
+      !stackEligibleForMidRoundResort(stack, { isCurrentActor: isCurrent })
+    ) {
+      return id
+    }
+    const nextId = sorted[cursor]!.id
+    cursor += 1
+    return nextId
+  })
+}
+
 /**
- * Re-sort only the remaining (not-yet-acted) suffix of this round's queue.
- * Prefix through the current actor is frozen. Other sides' suffix slots stay
- * put; `side`'s remaining entries permute among their existing suffix slots by
- * live speed (desc), then army slot (asc). No RNG.
- *
- * Call once per side that had a speed buff or debuff — slowed enemies must
- * shift later the same way hastened allies shift earlier.
+ * Re-sort every not-yet-acted stack from the current actor onward by live Speed
+ * desc when eligible; ties keep prior order, then army slot. Prefix before the
+ * current actor stays frozen.
  */
 export function resortRemainingInitiative(
   battle: CombatBattle,
   catalog: ReferenceCatalog,
-  side: CombatSide,
-): CombatBattle {
+): InitiativeResortResult {
   const actorIdx = battle.activeIndex
   if (actorIdx < 0 || actorIdx >= battle.order.length) {
-    return battle
-  }
-  const prefix = battle.order.slice(0, actorIdx + 1)
-  const suffix = battle.order.slice(actorIdx + 1)
-  if (suffix.length === 0) {
-    return battle
+    return { battle }
   }
   const byId = new Map(battle.stacks.map((stack) => [stack.id, stack]))
-  const movable: { index: number; stack: CombatStack }[] = []
-  suffix.forEach((id, index) => {
-    const stack = byId.get(id)
-    if (
-      !stack ||
-      stack.qty <= 0 ||
-      stack.side !== side ||
-      stack.hasActedThisRound
-    ) {
-      return
-    }
-    movable.push({ index, stack })
-  })
-  if (movable.length < 2) {
-    return battle
+  const currentId = battle.order[actorIdx]!
+  const currentStack = byId.get(currentId)
+  const currentInPool =
+    currentStack != null &&
+    stackEligibleForMidRoundResort(currentStack, { isCurrentActor: true }) &&
+    stackCombatSpeed(currentStack, catalog) != null
+  const head = battle.order.slice(0, actorIdx)
+  const tailSegment = battle.order.slice(actorIdx)
+  if (tailSegment.length <= 1 && !currentInPool) {
+    return { battle }
   }
-  const sorted = [...movable].sort((a, b) => {
-    const speedA = stackCombatSpeed(a.stack, catalog) ?? 0
-    const speedB = stackCombatSpeed(b.stack, catalog) ?? 0
-    if (speedB !== speedA) {
-      return speedB - speedA
-    }
-    return a.stack.slot - b.stack.slot
-  })
-  const nextSuffix = [...suffix]
-  movable.forEach((slot, i) => {
-    nextSuffix[slot.index] = sorted[i]!.stack.id
-  })
-  const nextOrder = [...prefix, ...nextSuffix]
+  const nextTail = resortTailSegment(
+    tailSegment,
+    byId,
+    catalog,
+    currentInPool,
+  )
+  if (nextTail == null) {
+    return { battle }
+  }
+  const nextOrder = [...head, ...nextTail]
   if (nextOrder.join('\0') === battle.order.join('\0')) {
-    return battle
+    return { battle }
   }
-  return { ...battle, order: nextOrder }
+  let nextActiveIndex = actorIdx
+  let handover: InitiativeHandover | undefined
+  if (currentInPool) {
+    const idx = nextOrder.findIndex((id) => {
+      const stack = byId.get(id)
+      return stack != null && stack.qty > 0 && !stack.hasActedThisRound
+    })
+    if (idx >= 0) {
+      nextActiveIndex = idx
+    }
+    const newActiveId = nextOrder[nextActiveIndex]
+    if (newActiveId && newActiveId !== currentId) {
+      handover = {
+        newActiveStackId: newActiveId,
+        previousActiveStackId: currentId,
+      }
+    }
+  }
+  return {
+    battle: { ...battle, order: nextOrder, activeIndex: nextActiveIndex },
+    handover,
+  }
 }
 
-/** Re-sort each listed side's remaining initiative (buff or debuff). */
+/** After any live speed change, re-sort the unacted tail once. */
+export function resortBattleAfterCombatSpeedChange(
+  before: CombatBattle,
+  after: CombatBattle,
+  catalog: ReferenceCatalog,
+): InitiativeResortResult {
+  if (combatSpeedChangedSides(before, after, catalog).length === 0) {
+    return { battle: after }
+  }
+  return resortRemainingInitiative(after, catalog)
+}
+
+/** @deprecated Use resortBattleAfterCombatSpeedChange — kept for call-site clarity. */
 export function resortRemainingInitiativeForSides(
   battle: CombatBattle,
   catalog: ReferenceCatalog,
-  sides: readonly CombatSide[],
+  _sides?: readonly CombatSide[],
 ): CombatBattle {
-  let next = battle
-  for (const side of sides) {
-    next = resortRemainingInitiative(next, catalog, side)
-  }
-  return next
+  return resortRemainingInitiative(battle, catalog).battle
 }
 
 /**
@@ -1547,6 +1703,40 @@ export function startRound(
   })
 }
 
+/** Icon line + inspect labels for battle-long recurring heals (Brisk Renewal). */
+export function stampStackRecurringHealIconTags(
+  battle: CombatBattle,
+  stack: CombatStack,
+  catalog: ReferenceCatalog,
+): CombatStack {
+  if (isTerrainLosBlockerStack(stack, catalog)) {
+    return stripTerrainLosBlockerEffects(stack, catalog)
+  }
+  let out = stack
+  for (const entry of battle.recurringHeals ?? []) {
+    const abilityId = entry.sourceAbilityId
+    if (abilityId == null || entry.side !== stack.side || stack.qty <= 0) {
+      continue
+    }
+    const row = catalog.ability.find((ability) => ability.id === abilityId)
+    const label = row?.name?.trim()
+    if (!label) {
+      continue
+    }
+    if (out.effectSourceAbilityId?.[label] === abilityId) {
+      continue
+    }
+    out = {
+      ...out,
+      effectSourceAbilityId: {
+        ...out.effectSourceAbilityId,
+        [label]: abilityId,
+      },
+    }
+  }
+  return out
+}
+
 /** End-of-round recurring heals (Brisk Renewal), then start the next round. */
 function applyRecurringEndOfRoundHeals(
   battle: CombatBattle,
@@ -1555,14 +1745,16 @@ function applyRecurringEndOfRoundHeals(
   battle: CombatBattle
   lines: string[]
   displayBundles: import('./combatDisplayEvent').HitDisplayBundle[]
+  spellFxMoments: import('./spellFxMoments').SpellFxMoment[]
 } {
   const entries = battle.recurringHeals ?? []
   if (entries.length === 0) {
-    return { battle, lines: [], displayBundles: [] }
+    return { battle, lines: [], displayBundles: [], spellFxMoments: [] }
   }
   let stacks = battle.stacks
   const lines: string[] = []
   const displayBundles: import('./combatDisplayEvent').HitDisplayBundle[] = []
+  const spellFxMoments: import('./spellFxMoments').SpellFxMoment[] = []
   for (const entry of entries) {
     const amount = Math.max(
       entry.healMin,
@@ -1576,7 +1768,8 @@ function applyRecurringEndOfRoundHeals(
         stack.side !== entry.side ||
         stack.qty <= 0 ||
         isHeroStack(stack) ||
-        stack.indestructible
+        stack.indestructible ||
+        isTerrainLosBlockerStack(stack, catalog)
       ) {
         continue
       }
@@ -1595,13 +1788,26 @@ function applyRecurringEndOfRoundHeals(
       lines.push(
         `Brisk Renewal: ${stack.qty} ${unit?.name ?? 'unit'} healed ${healed.healed}.`,
       )
-      displayBundles.push(healStackBundle(healed.stack, healed.healed))
+      const bundle = healStackBundle(healed.stack, healed.healed)
+      displayBundles.push(bundle)
+      pushSpellFxMoment(
+        spellFxMoments,
+        catalog,
+        BRISK_RENEWAL_ABILITY_ID,
+        'tick',
+        {
+          healed: [stack.id],
+          targets: [stack.id],
+        },
+        { syncStackId: stack.id, bundles: [bundle] },
+      )
     }
   }
   return {
     battle: { ...battle, stacks },
     lines,
     displayBundles,
+    spellFxMoments,
   }
 }
 
@@ -1614,6 +1820,30 @@ export function advanceTurn(
     heroes?: CombatHeroes
   },
 ): CombatBattle {
+  const rallyId = battle.rallyEndAfterStackId
+  if (rallyId) {
+    const rallyStack = battle.stacks.find((row) => row.id === rallyId)
+    if (rallyStack != null && rallyStack.hasActedThisRound) {
+      const skipTicks = battle.rallySkipDurationTicks === true
+      const cleared: CombatBattle = {
+        ...battle,
+        rallyEndAfterStackId: undefined,
+        rallySkipDurationTicks: undefined,
+      }
+      const ended = forceEndRound(cleared, catalog, random, {
+        skipDurationTicks: skipTicks,
+        tiles: opts?.tiles,
+        heroes: opts?.heroes,
+      })
+      return {
+        ...ended,
+        roundLog: [
+          'Rally: round ended, turn order restarts',
+          ...(ended.roundLog ?? []),
+        ],
+      }
+    }
+  }
   const next = battle.order.findIndex((id) => {
     const stack = battle.stacks.find((row) => row.id === id)
     return stack != null && !stack.hasActedThisRound
@@ -1718,11 +1948,14 @@ export function forceEndRound(
   ]
   const roundDisplayBundles =
     healed.displayBundles.length > 0 ? healed.displayBundles : undefined
+  const roundSpellFxMoments =
+    healed.spellFxMoments.length > 0 ? healed.spellFxMoments : undefined
   if (
     prefix.length === 0 &&
     hitKeys.length === 0 &&
     healKeys.length === 0 &&
-    !roundDisplayBundles
+    !roundDisplayBundles &&
+    !roundSpellFxMoments
   ) {
     return totems.battle
   }
@@ -1730,6 +1963,7 @@ export function forceEndRound(
     ...totems.battle,
     roundLog: [...prefix, ...(totems.battle.roundLog ?? [])],
     ...(roundDisplayBundles ? { roundDisplayBundles } : {}),
+    ...(roundSpellFxMoments ? { roundSpellFxMoments } : {}),
     roundHitKeys: hitKeys.length > 0 ? hitKeys : undefined,
     roundHealKeys: healKeys.length > 0 ? healKeys : undefined,
   }
@@ -1826,11 +2060,14 @@ export function createBattle(
     startHex: stack.startHex ?? { q: stack.q, r: stack.r },
   }))
   const armyTownCounts = freezeArmyTownCounts(stacksRaw, catalog)
-  const stacks = applyBattleStartArmyPassives(
-    stacksRaw,
+  const stacks = stripTerrainLosBlockerEffectsOnStacks(
+    applyBattleStartArmyPassives(
+      stacksRaw,
+      catalog,
+      { atk: attacker, def: defender },
+      armyTownCounts,
+    ),
     catalog,
-    { atk: attacker, def: defender },
-    armyTownCounts,
   )
   const gate =
     siege?.drawbridge && siege.drawbridgeMoat
@@ -1870,6 +2107,21 @@ export function activeStack(battle: CombatBattle): CombatStack | null {
     return null
   }
   return battle.stacks.find((stack) => stack.id === id) ?? null
+}
+
+/** Turn scheduling: active, living, and has not spent this round yet. */
+export function stackMayTakeTurn(
+  battle: CombatBattle,
+  stackId: string,
+): CombatStack | null {
+  const active = activeStack(battle)
+  if (!active || active.id !== stackId || active.qty <= 0) {
+    return null
+  }
+  if (active.hasActedThisRound) {
+    return null
+  }
+  return active
 }
 
 export function moveStack(
@@ -1936,11 +2188,11 @@ export function endStackTurn(
       attackedThisTurn: undefined,
     }
     if (grantExtra) {
-      return {
+      return resumeConditionRoundTicks({
         ...cleared,
         hasActedThisRound: false,
         extraTurnThisRound: false,
-      }
+      })
     }
     return {
       ...cleared,
@@ -1995,7 +2247,7 @@ export function grantFervorExtraTurn(
         return row
       }
       const buff = row.fervor
-      return {
+      return resumeConditionRoundTicks({
         ...row,
         hasActedThisRound: false,
         movedThisTurn: undefined,
@@ -2003,7 +2255,7 @@ export function grantFervorExtraTurn(
         fervor: buff
           ? { ...buff, streak: (buff.streak ?? 0) + 1 }
           : undefined,
-      }
+      })
     }),
   }
   return snapshotTurnStartHex(next, stackId)

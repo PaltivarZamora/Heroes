@@ -105,24 +105,24 @@ export function relocateRandom(
   stackId: string,
   stats: Record<string, unknown>,
   random: () => number = Math.random,
-): { battle: CombatBattle; moved: boolean; to: Axial | null } {
+): { battle: CombatBattle; moved: boolean; to: Axial | null; path: Axial[] } {
   if (stats.move_type !== 'random') {
-    return { battle, moved: false, to: null }
+    return { battle, moved: false, to: null, path: [] }
   }
   const stack = battle.stacks.find((row) => row.id === stackId)
   if (!stack || stack.qty <= 0 || isHeroStack(stack)) {
-    return { battle, moved: false, to: null }
+    return { battle, moved: false, to: null, path: [] }
   }
   const unit = unitById(catalog, stack.unitId)
   if (!unit) {
-    return { battle, moved: false, to: null }
+    return { battle, moved: false, to: null, path: [] }
   }
   const from = { q: stack.q, r: stack.r }
   const open = landableHexes(battle, catalog, tiles, stack, unit).filter(
     (hex) => occupancyKey(hex.q, hex.r) !== occupancyKey(from.q, from.r),
   )
   if (open.length === 0) {
-    return { battle, moved: false, to: null }
+    return { battle, moved: false, to: null, path: [] }
   }
   const range = asDistRange(stats.move_dist_range)
   let pick: Axial | null = null
@@ -140,12 +140,13 @@ export function relocateRandom(
     pick = open[Math.min(open.length - 1, Math.floor(random() * open.length))] ?? null
   }
   if (!pick) {
-    return { battle, moved: false, to: null }
+    return { battle, moved: false, to: null, path: [] }
   }
   return {
     battle: moveStack(battle, stackId, pick.q, pick.r),
     moved: true,
     to: pick,
+    path: [pick],
   }
 }
 
@@ -224,6 +225,59 @@ export function relocateToHex(
   }
 }
 
+function relocateAlongDir(
+  battle: CombatBattle,
+  catalog: ReferenceCatalog,
+  tiles: CombatTile[],
+  stackId: string,
+  dir: Axial,
+  distance: number,
+): {
+  battle: CombatBattle
+  moved: boolean
+  to: Axial | null
+  steps: number
+  path: Axial[]
+} {
+  const stack = battle.stacks.find((row) => row.id === stackId)
+  if (!stack || stack.qty <= 0 || isHeroStack(stack) || distance <= 0) {
+    return { battle, moved: false, to: null, steps: 0, path: [] }
+  }
+  const unit = unitById(catalog, stack.unitId)
+  if (!unit) {
+    return { battle, moved: false, to: null, steps: 0, path: [] }
+  }
+  const open = new Set(
+    landableHexes(battle, catalog, tiles, stack, unit).map((hex) =>
+      occupancyKey(hex.q, hex.r),
+    ),
+  )
+  let cur = { q: stack.q, r: stack.r }
+  let lastGood: Axial | null = null
+  let steps = 0
+  const path: Axial[] = []
+  for (let i = 0; i < distance; i += 1) {
+    const next = { q: cur.q + dir.q, r: cur.r + dir.r }
+    if (!open.has(occupancyKey(next.q, next.r))) {
+      break
+    }
+    cur = next
+    lastGood = next
+    path.push(next)
+    steps += 1
+  }
+  if (!lastGood || (lastGood.q === stack.q && lastGood.r === stack.r)) {
+    return { battle, moved: false, to: null, steps: 0, path: [] }
+  }
+  return {
+    battle: moveStack(battle, stackId, lastGood.q, lastGood.r),
+    moved: true,
+    to: lastGood,
+    steps,
+    path,
+  }
+}
+
 /**
  * Push Back: walk `distance` steps away from `from` along the caster→target
  * line. Stops at the farthest landable hex if blocked early.
@@ -235,42 +289,45 @@ export function relocateAwayFrom(
   stackId: string,
   from: Axial,
   distance: number,
-): { battle: CombatBattle; moved: boolean; to: Axial | null; steps: number } {
+): {
+  battle: CombatBattle
+  moved: boolean
+  to: Axial | null
+  steps: number
+  path: Axial[]
+} {
   const stack = battle.stacks.find((row) => row.id === stackId)
-  if (!stack || stack.qty <= 0 || isHeroStack(stack) || distance <= 0) {
-    return { battle, moved: false, to: null, steps: 0 }
-  }
-  const unit = unitById(catalog, stack.unitId)
-  if (!unit) {
-    return { battle, moved: false, to: null, steps: 0 }
+  if (!stack) {
+    return { battle, moved: false, to: null, steps: 0, path: [] }
   }
   const dir = incomingDir(from, { q: stack.q, r: stack.r })
-  const open = new Set(
-    landableHexes(battle, catalog, tiles, stack, unit).map((hex) =>
-      occupancyKey(hex.q, hex.r),
-    ),
-  )
-  let cur = { q: stack.q, r: stack.r }
-  let lastGood: Axial | null = null
-  let steps = 0
-  for (let i = 0; i < distance; i += 1) {
-    const next = { q: cur.q + dir.q, r: cur.r + dir.r }
-    if (!open.has(occupancyKey(next.q, next.r))) {
-      break
-    }
-    cur = next
-    lastGood = next
-    steps += 1
+  return relocateAlongDir(battle, catalog, tiles, stackId, dir, distance)
+}
+
+/**
+ * Push along the victim's row toward its own deployment edge (atk −q, def +q).
+ * Stops at the farthest landable hex if blocked early.
+ */
+export function relocateTowardOwnEdge(
+  battle: CombatBattle,
+  catalog: ReferenceCatalog,
+  tiles: CombatTile[],
+  stackId: string,
+  distance: number,
+): {
+  battle: CombatBattle
+  moved: boolean
+  to: Axial | null
+  steps: number
+  path: Axial[]
+} {
+  const stack = battle.stacks.find((row) => row.id === stackId)
+  if (!stack) {
+    return { battle, moved: false, to: null, steps: 0, path: [] }
   }
-  if (!lastGood || (lastGood.q === stack.q && lastGood.r === stack.r)) {
-    return { battle, moved: false, to: null, steps: 0 }
-  }
-  return {
-    battle: moveStack(battle, stackId, lastGood.q, lastGood.r),
-    moved: true,
-    to: lastGood,
-    steps,
-  }
+  const along = footprintAlong(stack.side)
+  const dir = { q: -along, r: 0 }
+  return relocateAlongDir(battle, catalog, tiles, stackId, dir, distance)
 }
 
 export type { CombatSide }

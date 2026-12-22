@@ -9,6 +9,47 @@ import {
 import { combatBattleUnitScaleForSheetSet, combatBattleUnitSpriteScale, stackArtBox, stackArtBoxFoot } from './combatStackArtBox'
 import { polymorphSheepBattleSpriteScale, unitDrawnBox } from './unitDrawnBox'
 import {
+  spellFxPinsAtFoot,
+  stackSpellFxFootPoint,
+  stackSpellFxMidBody,
+  type SpellFxPinContext,
+} from './spellFxPlacement'
+import { spellFxStillFadeOpacity } from './spellFxArtTiming'
+import type { BattleUnitFrame } from './battleUnitSheet'
+
+function spellFxInPlacePaint(
+  fx: {
+    startedMs: number
+    durationMs: number
+    frames: BattleUnitFrame[]
+    animFps: number
+    spellFxStill?: boolean
+  },
+  now: number,
+): { frame: BattleUnitFrame; opacity: number } | null {
+  const progress = progressForTimedAnim(fx.startedMs, fx.durationMs, now)
+  if (progress >= 1) {
+    return null
+  }
+  if (fx.spellFxStill) {
+    const frame = fx.frames[0]
+    if (!frame) {
+      return null
+    }
+    return { frame, opacity: spellFxStillFadeOpacity(progress) }
+  }
+  const elapsed = (now - fx.startedMs) / 1000
+  const frameIdx = Math.min(
+    fx.frames.length - 1,
+    Math.floor(elapsed * fx.animFps),
+  )
+  const frame = fx.frames[frameIdx]
+  if (!frame) {
+    return null
+  }
+  return { frame, opacity: 1 }
+}
+import {
   battleUnitSheetForUnit,
   flipBattleUnitForSide,
   type BattleUnitSheetSet,
@@ -19,8 +60,12 @@ import {
   progressForTimedAnim,
   travelFlipXForSlide,
   type CombatImpactVisual,
+  type CombatSpellGroundVisual,
   type CombatProjectileVisual,
   type CombatShapeVisual,
+  type CombatSpellBehindVisual,
+  type CombatSpellBoltVisual,
+  type CombatSpellUnitGlowVisual,
   stackBattlePaintOpacity,
   type StackBattleVisual,
 } from './combatUnitAnimVisual'
@@ -32,12 +77,14 @@ import {
   CombatBattleImpactEffect,
   CombatBattleProjectile,
   CombatBattleShapeVisual,
+  CombatBattleSpellBolt,
   CombatBattleUnitArt,
 } from './CombatBattleUnitArt'
 import type { CombatBattle, CombatStack } from './battle'
 import { isHeroStack } from './battle'
 import type { ReferenceCatalog } from '../town/catalog'
 import { unitById, unitFootprint, unitSpriteScalePct } from '../town/catalog'
+import { unitHasNoCorpseOnWipe } from '../town/unitTags'
 import { combatStackFootprint, moveKindForUnit } from './movement'
 import { proceduralIdleMotionForStack, proceduralIdleTransformCss } from './proceduralBattleIdle'
 import { proceduralHitTransformCss, proceduralHitTransformOrigin } from './proceduralBattleHit'
@@ -46,8 +93,10 @@ import {
   resolveLivingBattlePaintOrder,
   stackBattleFootPaintY,
   type AboveUnitsGroundEffectPaint,
+  type BlockerGroundEffectPaint,
   type CorpsePaintEntry,
 } from './battleStackPaintOrder'
+import { groundEffectBarrierDropVisual } from './barrierDropPresentation'
 import { CombatGroundEffectArt } from './CombatGroundEffectArt'
 import { tombCorpseDrawFoot } from './combatCorpsePaint'
 import {
@@ -103,7 +152,11 @@ import {
   appearRiseFootClipStyle,
   resolveAppearPaintTransform,
 } from './combatAppearPaint'
-import { resolveDisappearPaintTransform } from './combatDisappearPaint'
+import {
+  resolveDisappearPaintTransform,
+  resolveStackWipeDisappearPaint,
+  stackInWipeDisappearMotion,
+} from './combatDisappearPaint'
 import type { Hero } from '../session/types'
 import type { UnitStackView } from '../town/unitStack'
 import { unitBattleSpriteStem } from './battleUnitSheet'
@@ -116,6 +169,7 @@ import {
   CombatBattleHeroPortraitArt,
   livingStaticArtBoxAtFoot,
 } from './CombatBattleLivingArt'
+import { resolveStandPictureLayout } from './standPictureFoot'
 import type { CombatHeroes } from './attack'
 import {
   heroShowsMountArt,
@@ -209,6 +263,9 @@ function paintCorpseNode(
     visual,
     now,
   )
+  if (visual?.dieFallbackFx && !visual.corpseBody) {
+    return null
+  }
   const set = sheetSetForUnit(unitId, catalog, unitSheets)
   const tombUnit = unitById(catalog, unitId)
   const drawPct = unitSpriteScalePct(tombUnit)
@@ -292,6 +349,7 @@ function paintCorpseNode(
           : undefined
       }
       unitDrawScalePct={drawPct}
+      unitSheetSet={set}
     />
   )
 }
@@ -338,6 +396,10 @@ export function CombatBattleCorpseLayer({
   }
 
   for (const tomb of battle.tombstones ?? []) {
+    const tombUnit = unitById(catalog, tomb.unitId)
+    if (unitHasNoCorpseOnWipe(catalog, tombUnit)) {
+      continue
+    }
     const visual = stackVisuals[tomb.id]
     const anchor = anchorAt(field.anchors, tomb.q, tomb.r)
     if (!anchor) {
@@ -375,6 +437,9 @@ export function CombatBattleCorpseLayer({
     }
     const pic = resolveCoverPaintPicture(stack, catalog, visual, now)
     if (!pic.showCorpse) {
+      continue
+    }
+    if (!visual?.corpseBody) {
       continue
     }
     if (painted.has(stack.id)) {
@@ -433,6 +498,41 @@ export function CombatBattleCorpseLayer({
   )
 }
 
+/** Spell ground rings — below living units, above terrain and below_units ground effects. */
+export function CombatBattleSpellGroundLayer({
+  paintNowMs,
+  ground,
+}: {
+  paintNowMs: number
+  ground: CombatSpellGroundVisual[]
+}) {
+  const now = paintNowMs
+  const nodes: ReactNode[] = []
+  for (const fx of ground) {
+    const painted = spellFxInPlacePaint(fx, now)
+    if (!painted) {
+      continue
+    }
+    nodes.push(
+      <CombatBattleImpactEffect
+        key={fx.id}
+        x={fx.x}
+        y={fx.y}
+        frame={painted.frame}
+        displayHeightPx={fx.displayHeightPx}
+        blend={fx.blend}
+        tint={fx.tint}
+        paintOpacity={painted.opacity}
+      />,
+    )
+  }
+  return (
+    <div className="combat-battle-spell-ground-layer" aria-hidden="true">
+      {nodes}
+    </div>
+  )
+}
+
 export function CombatBattleLivingSpritesLayer({
   battle,
   field,
@@ -450,10 +550,17 @@ export function CombatBattleLivingSpritesLayer({
   sheetsPreloadActive = false,
   vanishPaint = null,
   aboveUnitsGroundEffects = [],
+  blockerUnitsGroundEffects = [],
+  barrierDropPaint = null,
   iconLinePaint = null,
   stackIconLineSnaps = null,
   combatHeroes: _combatHeroes,
-}: LayerProps) {
+  spellBehindEffects = [],
+}: LayerProps & {
+  spellBehindEffects?: CombatSpellBehindVisual[]
+  blockerUnitsGroundEffects?: BlockerGroundEffectPaint[]
+  barrierDropPaint?: MidBattleAppearPaint | null
+}) {
   const settings = settingsProp ?? battleAnimSettings(catalog)
   const idleSettings = battleIdleSettings(catalog)
   const now = paintNowMs
@@ -489,6 +596,7 @@ export function CombatBattleLivingSpritesLayer({
   const paintEntries = resolveLivingBattlePaintOrder(
     battle.stacks,
     aboveUnitsGroundEffects,
+    blockerUnitsGroundEffects,
     field.anchors,
     catalog,
     stackVisuals,
@@ -499,6 +607,9 @@ export function CombatBattleLivingSpritesLayer({
   const stacksById = new Map(battle.stacks.map((row) => [row.id, row]))
   const geByPlacement = new Map(
     aboveUnitsGroundEffects.map((row) => [row.placementId, row]),
+  )
+  const blockerGeByPlacement = new Map(
+    blockerUnitsGroundEffects.map((row) => [row.placementId, row]),
   )
   const scheduled: ScheduledMidBattleAppear[] = appearPaint?.scheduled ?? []
   const disappearScheduled: ScheduledMidBattleDisappear[] =
@@ -524,6 +635,51 @@ export function CombatBattleLivingSpritesLayer({
             width: 0,
             height: 0,
             overflow: 'visible',
+          }}
+        >
+          <CombatGroundEffectArt
+            imagePath={ge.imagePath}
+            label={ge.label}
+            hexPx={field.hexPx}
+            catalog={catalog}
+            paintNowMs={now}
+            placementId={ge.placementId}
+          />
+        </div>,
+      )
+      continue
+    }
+    if (paintEntry.kind === 'blocker_ge') {
+      const ge = blockerGeByPlacement.get(paintEntry.placementId)
+      if (!ge) {
+        continue
+      }
+      const drop = groundEffectBarrierDropVisual(
+        ge.placementId,
+        barrierDropPaint,
+        now,
+        field.height,
+        field.hexPx,
+      )
+      const hiddenClass =
+        ge.hidden || drop.hidden ? ' combat-ground-effect-hidden' : ''
+      const motionStyle =
+        drop.offsetY !== 0
+          ? { transform: `translateY(${drop.offsetY}px)` }
+          : undefined
+      nodes.push(
+        <div
+          key={`ge:blocker:${ge.placementId}`}
+          className={`combat-ground-effect combat-ground-effect-depth-sorted${hiddenClass}`}
+          data-ground-effect={ge.templateId}
+          title={ge.label}
+          style={{
+            left: ge.footX,
+            top: ge.footY,
+            width: 0,
+            height: 0,
+            overflow: 'visible',
+            ...motionStyle,
           }}
         >
           <CombatGroundEffectArt
@@ -569,7 +725,7 @@ export function CombatBattleLivingSpritesLayer({
     const disappearRow = disappearScheduled.find(
       (row) => row.stackId === stack.id,
     )
-    const disappearMotion =
+    const scheduledDisappearMotion =
       disappearRow && stackInDisappearMotion(stack.id, now, disappearScheduled)
         ? resolveDisappearPaintTransform(
             disappearRow,
@@ -579,6 +735,20 @@ export function CombatBattleLivingSpritesLayer({
             settings,
           )
         : null
+    const wipeDisappearMotion = stackInWipeDisappearMotion(
+      stackVisualEarly,
+      now,
+    )
+      ? resolveStackWipeDisappearPaint(
+          stack.id,
+          stackVisualEarly,
+          now,
+          unitSheets.get(stack.unitId) ?? null,
+          settings,
+        )
+      : null
+    const disappearMotion =
+      scheduledDisappearMotion ?? wipeDisappearMotion
     if (disappearMotion?.fadeOpacity != null) {
       paintOpacity *= disappearMotion.fadeOpacity
     }
@@ -815,6 +985,7 @@ export function CombatBattleLivingSpritesLayer({
             visual: stackVisualEarly,
             nowMs: now,
           })
+          const standLayout = resolveStandPictureLayout(stack.unitId, set ?? null)
           const staticArt = (
             <CombatBattleFootboxedLivingArt
               key={`static:${stack.id}`}
@@ -826,6 +997,7 @@ export function CombatBattleLivingSpritesLayer({
               catalog={catalog}
               drawnWidth={drawnStatic.width}
               drawnHeight={drawnStatic.height}
+              standLayout={standLayout}
               motionStyle={motionStyle}
               paintOpacity={paintOpacity}
             />
@@ -920,7 +1092,7 @@ export function CombatBattleLivingSpritesLayer({
     const animatedDisappearRow = disappearScheduled.find(
       (row) => row.stackId === stack.id,
     )
-    const animatedDisappearMotion =
+    const scheduledAnimatedDisappear =
       animatedDisappearRow &&
       stackInDisappearMotion(stack.id, now, disappearScheduled)
         ? resolveDisappearPaintTransform(
@@ -931,6 +1103,11 @@ export function CombatBattleLivingSpritesLayer({
             settings,
           )
         : null
+    const wipeAnimatedDisappear = stackInWipeDisappearMotion(visual, now)
+      ? resolveStackWipeDisappearPaint(stack.id, visual, now, set, settings)
+      : null
+    const animatedDisappearMotion =
+      scheduledAnimatedDisappear ?? wipeAnimatedDisappear
     const rainStill =
       appearRow?.kind === 'rain' && appearMotion
         ? unitRainStillForBattle(stack.unitId)
@@ -1037,6 +1214,53 @@ export function CombatBattleLivingSpritesLayer({
     const spriteGlow = liveAnimSheet?.borrowedGlow
       ? advFallbackGlow(catalog)
       : null
+    const behindForStack = spellBehindEffects.filter(
+      (row) => row.stackId === stack.id,
+    )
+    const behindNodes = behindForStack.map((behind) => {
+      const painted = spellFxInPlacePaint(behind, now)
+      if (!painted) {
+        return null
+      }
+      const frame = painted.frame
+      const anchor = anchorAt(field.anchors, stack.q, stack.r)
+      if (!anchor) {
+        return null
+      }
+      const pinCtx: SpellFxPinContext = {
+        catalog,
+        anchors: field.anchors,
+        hexPx: field.hexPx,
+        settings,
+        unitSheets,
+        stackVisuals,
+        nowMs: now,
+      }
+      let pinX = behind.pinX
+      let pinY = behind.pinY
+      if (pinX == null || pinY == null) {
+        const pin = spellFxPinsAtFoot(frame)
+          ? stackSpellFxFootPoint(stack, pinCtx)
+          : stackSpellFxMidBody(stack, pinCtx)
+        if (!pin) {
+          return null
+        }
+        pinX = pin.x
+        pinY = pin.y
+      }
+      return (
+        <CombatBattleImpactEffect
+          key={behind.id}
+          x={pinX}
+          y={pinY}
+          frame={frame}
+          displayHeightPx={behind.displayHeightPx}
+          blend={behind.blend}
+          tint={behind.tint}
+          paintOpacity={painted.opacity}
+        />
+      )
+    })
     const art = (
       <CombatBattleUnitArt
         frame={picked.frame}
@@ -1044,7 +1268,9 @@ export function CombatBattleLivingSpritesLayer({
         footX={footX}
         footY={footY}
         flipX={
-          visual.slide && !visual.blinkFade
+          visual.slide &&
+          !visual.blinkFade &&
+          visual.kind !== 'idle'
             ? travelFlipXForSlide(visual.slide, now)
             : resolveBattleUnitFlipX(stack.side, visual)
         }
@@ -1075,6 +1301,7 @@ export function CombatBattleLivingSpritesLayer({
         </div>
       ) : (
         <>
+          {behindNodes}
           {art}
           {animIcon}
         </>
@@ -1094,12 +1321,27 @@ export function CombatBattleBattlefieldFxLayer({
   projectiles,
   impacts,
   shapes,
+  glows,
+  battle,
+  catalog,
+  field,
+  unitSheets,
+  settings: settingsProp,
+  stackVisuals,
 }: {
   paintNowMs: number
   projectiles: CombatProjectileVisual[]
   impacts?: CombatImpactVisual[]
   shapes?: CombatShapeVisual[]
+  glows?: CombatSpellUnitGlowVisual[]
+  battle?: CombatBattle
+  catalog?: ReferenceCatalog
+  field?: { anchors: Array<{ q: number; r: number; x: number; y: number }>; hexPx: number }
+  unitSheets?: Map<number, BattleUnitSheetSet | null>
+  settings?: BattleAnimSettings
+  stackVisuals?: Record<string, StackBattleVisual>
 }) {
+  const settings = settingsProp ?? battleAnimSettings(catalog)
   const now = paintNowMs
   const nodes: ReactNode[] = []
   for (const proj of projectiles) {
@@ -1129,9 +1371,64 @@ export function CombatBattleBattlefieldFxLayer({
         y={y}
         angleDeg={angleDeg}
         displayHeightPx={proj.displayHeightPx}
+        displayWidthPx={proj.displayWidthPx}
         staticUrl={proj.staticUrl}
         sheetFrame={sheetFrame}
         flipY={flipY}
+        blend={proj.blend}
+        tint={proj.tint}
+        spellFx={proj.spellFx}
+      />,
+    )
+  }
+  for (const glow of glows ?? []) {
+    const painted = spellFxInPlacePaint(glow, now)
+    if (!painted) {
+      continue
+    }
+    const frame = painted.frame
+    let pinX = glow.pinX
+    let pinY = glow.pinY
+    if (
+      (pinX == null || pinY == null) &&
+      battle &&
+      catalog &&
+      field
+    ) {
+      const stack =
+        battle.stacks.find((row) => row.id === glow.stackId) ?? null
+      if (stack && stack.qty > 0) {
+        const pinCtx: SpellFxPinContext = {
+          catalog,
+          anchors: field.anchors,
+          hexPx: field.hexPx,
+          settings,
+          unitSheets: unitSheets ?? new Map(),
+          stackVisuals,
+          nowMs: now,
+        }
+        const pin = spellFxPinsAtFoot(frame)
+          ? stackSpellFxFootPoint(stack, pinCtx)
+          : stackSpellFxMidBody(stack, pinCtx)
+        if (pin) {
+          pinX = pin.x
+          pinY = pin.y
+        }
+      }
+    }
+    if (pinX == null || pinY == null) {
+      continue
+    }
+    nodes.push(
+      <CombatBattleImpactEffect
+        key={glow.id}
+        x={pinX}
+        y={pinY}
+        frame={frame}
+        displayHeightPx={glow.displayHeightPx}
+        blend={glow.blend}
+        tint={glow.tint}
+        paintOpacity={painted.opacity}
       />,
     )
   }
@@ -1167,32 +1464,90 @@ export function CombatBattleBattlefieldFxLayer({
     )
   }
   for (const fx of impacts ?? []) {
-    const progress = progressForTimedAnim(fx.startedMs, fx.durationMs, now)
-    if (progress >= 1) {
+    const painted = spellFxInPlacePaint(fx, now)
+    if (!painted) {
       continue
     }
-    const elapsed = (now - fx.startedMs) / 1000
-    const frameIdx = Math.min(
-      fx.frames.length - 1,
-      Math.floor(elapsed * fx.animFps),
-    )
-    const frame = fx.frames[frameIdx]
-    if (!frame) {
-      continue
+    let ix = fx.x
+    let iy = fx.y
+    if (
+      !fx.spellFx &&
+      fx.attachStackId &&
+      battle &&
+      catalog &&
+      field
+    ) {
+      const stack = battle.stacks.find((row) => row.id === fx.attachStackId)
+      if (stack && stack.qty > 0) {
+        const anchor = field.anchors.find(
+          (row) => row.q === stack.q && row.r === stack.r,
+        )
+        if (anchor) {
+          const drawn = unitDrawnBox({
+            stack,
+            anchor,
+            catalog,
+            hexPx: field.hexPx,
+            footOffsetPct: settings.footOffsetPct,
+            settings,
+            unitSheets: unitSheets ?? new Map(),
+            polymorphBattleSheet: null,
+            visual: stackVisuals?.[stack.id],
+            nowMs: now,
+          })
+          ix = anchor.x
+          iy = drawn ? drawn.top + drawn.height * 0.45 : anchor.y
+        }
+      }
     }
     nodes.push(
       <CombatBattleImpactEffect
         key={fx.id}
-        x={fx.x}
-        y={fx.y}
-        frame={frame}
+        x={ix}
+        y={iy}
+        frame={painted.frame}
         displayHeightPx={fx.displayHeightPx}
+        blend={fx.blend}
+        tint={fx.tint}
+        paintOpacity={painted.opacity}
       />,
     )
   }
   return (
     <div className="combat-battle-battlefield-fx-layer" aria-hidden="true">
       {nodes}
+    </div>
+  )
+}
+
+/** Spell bolts — above units, impacts, die FX, FCT, and stack chrome. */
+export function CombatBattleSpellBoltLayer({
+  paintNowMs,
+  bolts,
+}: {
+  paintNowMs: number
+  bolts?: CombatSpellBoltVisual[]
+}) {
+  const now = paintNowMs
+  return (
+    <div className="combat-battle-spell-bolt-layer" aria-hidden="true">
+      {(bolts ?? []).map((bolt) => (
+        <CombatBattleSpellBolt
+          key={bolt.id}
+          fromX={bolt.fromX}
+          fromY={bolt.fromY}
+          toX={bolt.toX}
+          toY={bolt.toY}
+          frame={bolt.frame}
+          thicknessPx={bolt.thicknessPx}
+          startedMs={bolt.startedMs}
+          holdMs={bolt.holdMs}
+          fadeMs={bolt.fadeMs}
+          nowMs={now}
+          blend={bolt.blend}
+          tint={bolt.tint}
+        />
+      ))}
     </div>
   )
 }
@@ -1256,24 +1611,26 @@ export function CombatBattleDieFxLayer({
     const living = battle.stacks.find((row) => row.id === id)
     const tomb = battle.tombstones?.find((row) => row.id === id)
     const unitId =
-      living?.unitId ?? tomb?.unitId ?? visual?.dieFxAnchor?.unitId
-    const paintStack: CombatStack | null =
-      living ??
-      (unitId != null
+      living?.unitId ??
+      tomb?.unitId ??
+      visual?.dieFxAnchor?.unitId
+    const synthStack =
+      unitId != null
         ? ({
             id,
             unitId,
             q,
             r,
             side,
-            qty: 0,
-            slot: 0,
-            topHealth: 0,
-            startingQty: 0,
+            qty: Math.max(1, living?.qty ?? 1),
+            slot: living?.slot ?? 0,
+            topHealth: living?.topHealth ?? 1,
+            startingQty: living?.startingQty ?? 1,
             hasActedThisRound: false,
             retaliationsLeft: 0,
           } as CombatStack)
-        : null)
+        : null
+    const paintStack: CombatStack | null = living ?? synthStack
     const paintFootprint = paintStack
       ? combatStackFootprint(paintStack, catalog)
       : footprint
@@ -1294,13 +1651,15 @@ export function CombatBattleDieFxLayer({
     const foot = drawn
       ? { footX: drawn.footX, footY: drawn.footY }
       : stackArtBoxFoot(
-          stackArtBox(anchor, field.hexPx, footprint, side),
+          stackArtBox(anchor, field.hexPx, paintFootprint, side),
           field.hexPx,
           settings.footOffsetPct,
         )
     const drawnHeight =
-      drawn?.height ??
-      stackArtBox(anchor, field.hexPx, paintFootprint, side).height
+      unitId != null
+        ? (drawn?.height ?? 0)
+        : (drawn?.height ??
+          stackArtBox(anchor, field.hexPx, paintFootprint, side).height)
     const runtime =
       coverRuntime ??
       (schedule

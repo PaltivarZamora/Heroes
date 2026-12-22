@@ -27,6 +27,7 @@ import {
   stopOnlyForMover,
 } from './movement'
 import { isCreatureArmyUnit, openBridgeMoatKeys, isUntargetableStack } from './siege'
+import { isTerrainLosBlockerStack } from './terrainLosBlocker'
 import { tombstoneOccupancyBodies } from './tombstone'
 
 export const FEAR_CONDITION_ID = 1
@@ -51,8 +52,11 @@ export const SLOW_SPEED_REDUCTION_PCT = 33
 export type ConditionExtra = {
   /** Duration ticks down at the end of this stack's own turn (hero + unit inflicts). */
   roundTick?: boolean
-  /** Inflicted mid-activation: skip the first turn-end tick (count from next turn). */
-  skipNextTurnEndTick?: boolean
+  /**
+   * Inflicted after this stack already acted this round — no turn-end ticks until
+   * its next activation (turn start, Fervor, extra turn).
+   */
+  roundTickPausedUntilNextActivation?: boolean
   /** Vanish from vanish_on_move_no_attack: cleared when this stack's turn begins. */
   untilOwnNextTurn?: boolean
   /** Decrement duration once per hit taken (Taunt), not per round. */
@@ -67,8 +71,6 @@ export type InflictSpec = {
   duration: number
   requiredTag?: number | null
   extra?: ConditionExtra
-  /** Target is currently activating — first turn-end tick is deferred. */
-  deferFirstTurnEndTick?: boolean
 }
 
 export function conditionRemaining(
@@ -537,6 +539,7 @@ function canReceiveCondition(
   if (
     target.indestructible ||
     isHeroStack(target) ||
+    isTerrainLosBlockerStack(target, catalog) ||
     !isCreatureArmyUnit(unitById(catalog, target.unitId))
   ) {
     return false
@@ -549,9 +552,6 @@ function canReceiveCondition(
 
 function normalizeInflictConditionExtra(spec: InflictSpec): ConditionExtra {
   const merged: ConditionExtra = { ...(spec.extra ?? {}) }
-  if (spec.deferFirstTurnEndTick) {
-    merged.skipNextTurnEndTick = true
-  }
   if (merged.hitTick) {
     merged.roundTick = undefined
     return merged
@@ -560,6 +560,28 @@ function normalizeInflictConditionExtra(spec: InflictSpec): ConditionExtra {
     merged.roundTick = true
   }
   return merged
+}
+
+/** AI / preview: would a new condition attempt do anything (not immune, not already active)? */
+export function conditionInflictWouldBeUseful(
+  target: CombatStack,
+  catalog: ReferenceCatalog,
+  conditionId: number,
+  requiredTag?: number | null,
+): boolean {
+  if (conditionId <= 0 || !canReceiveCondition(target, catalog, requiredTag)) {
+    return false
+  }
+  if (conditionRemaining(target, conditionId) > 0) {
+    return false
+  }
+  if ((target.conditionImmunityUsesLeft ?? 0) > 0) {
+    return false
+  }
+  if ((target.debuffImmunityRoundsLeft ?? 0) > 0) {
+    return false
+  }
+  return true
 }
 
 export function tryInflictSpec(
@@ -615,16 +637,21 @@ export function tryInflictSpec(
     ...target,
     conditions: { ...(target.conditions ?? {}), [spec.conditionId]: duration },
   }
+  const extra = normalizeInflictConditionExtra(spec)
+  if (extra.roundTick && target.hasActedThisRound === true) {
+    extra.roundTickPausedUntilNextActivation = true
+  }
   next = {
     ...next,
     conditionExtra: {
       ...(target.conditionExtra ?? {}),
-      [spec.conditionId]: normalizeInflictConditionExtra(spec),
+      [spec.conditionId]: extra,
     },
   }
+  const turnLabel = duration === 1 ? '1 turn' : `${duration} turns`
   return {
     stack: next,
-    lines: [`${target.qty} ${name} are afflicted with ${label}.`],
+    lines: [`${target.qty} ${name} are afflicted with ${label} (${turnLabel}).`],
     fctLines: [fctConditionLine(catalog, spec.conditionId)],
   }
 }
@@ -660,18 +687,15 @@ export function tryInflictCondition(
   target: CombatStack,
   catalog: ReferenceCatalog,
   random: () => number = Math.random,
-  battle?: CombatBattle,
+  _battle?: CombatBattle,
 ): { stack: CombatStack; lines: string[]; fctLines: FctLine[] } {
   const abilities = unitAttackShape(unitById(catalog, striker.unitId))
   const conditionId = abilities.inflictsCondition
   if (conditionId == null || conditionId <= 0) {
     return { stack: target, lines: [], fctLines: [] }
   }
-  const activeId = battle?.order[battle.activeIndex]
   const inflictSpec: InflictSpec = {
     ...inflictSpecFromUnitAttack(abilities, conditionId),
-    deferFirstTurnEndTick:
-      activeId != null && activeId.length > 0 && activeId === target.id,
   }
   // Weeping Angel / similar: chance_pct gates the condition when it is not an
   // Assassin-style extra-attack roll (extra_attack_on_attack_only).
@@ -815,15 +839,7 @@ export function tickTurnEndConditions(
     if (!Number.isInteger(conditionId) || conditionRemaining(live, conditionId) <= 0) {
       continue
     }
-    if (spec.skipNextTurnEndTick) {
-      const { skipNextTurnEndTick: _skip, ...rest } = spec
-      live = {
-        ...live,
-        conditionExtra: {
-          ...(live.conditionExtra ?? {}),
-          [conditionId]: rest,
-        },
-      }
+    if (spec.roundTickPausedUntilNextActivation) {
       continue
     }
     const label = conditionName(catalog, conditionId)
@@ -836,6 +852,28 @@ export function tickTurnEndConditions(
   return { stack: live, lines }
 }
 
+/** Clear turn-end pause when this stack begins a new activation (G22-72). */
+export function resumeConditionRoundTicks(stack: CombatStack): CombatStack {
+  const extra = stack.conditionExtra
+  if (!extra) {
+    return stack
+  }
+  let touched = false
+  const nextExtra: typeof extra = { ...extra }
+  for (const [rawId, spec] of Object.entries(extra)) {
+    if (!spec?.roundTickPausedUntilNextActivation) {
+      continue
+    }
+    const { roundTickPausedUntilNextActivation: _pause, ...rest } = spec
+    nextExtra[Number(rawId)] = rest
+    touched = true
+  }
+  if (!touched) {
+    return stack
+  }
+  return { ...stack, conditionExtra: nextExtra }
+}
+
 export function applyTurnStartConditionHooks(
   battle: CombatBattle,
   stackId: string,
@@ -846,9 +884,18 @@ export function applyTurnStartConditionHooks(
   if (!stack || stack.qty <= 0) {
     return { battle, lines: [] }
   }
-  const broke = tryConditionBreakRollsAtTurnStart(stack, catalog, random)
-  if (broke.lines.length === 0 && broke.stack === stack) {
-    return { battle, lines: [] }
+  const resumed = resumeConditionRoundTicks(stack)
+  const broke = tryConditionBreakRollsAtTurnStart(resumed, catalog, random)
+  if (broke.lines.length === 0 && broke.stack === resumed) {
+    return {
+      battle: {
+        ...battle,
+        stacks: battle.stacks.map((row) =>
+          row.id === stackId ? resumed : row,
+        ),
+      },
+      lines: [],
+    }
   }
   return {
     battle: {

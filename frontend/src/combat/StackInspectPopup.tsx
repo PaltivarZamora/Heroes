@@ -2,6 +2,7 @@ import type { CombatBattle, CombatSide, CombatStack } from './battle'
 import type { ReferenceCatalog } from '../town/catalog'
 import type { CombatHeroes } from './attack'
 import { inspectActiveEffects, inspectRows } from './inspect'
+import { capitalizeTooltipEffectText } from './tooltipEffectText'
 
 type StackInspectPopupProps = {
   catalog: ReferenceCatalog
@@ -56,8 +57,8 @@ export function StackInspectPopup({
             <ul>
               {effects.map((row) => (
                 <li key={`${row.label}:${row.value}`}>
-                  <span>{row.label}</span>
-                  <span>{row.value}</span>
+                  <span>{capitalizeTooltipEffectText(row.label)}</span>
+                  <span>{capitalizeTooltipEffectText(row.value)}</span>
                 </li>
               ))}
             </ul>

@@ -57,6 +57,7 @@ export function UnitStaticArtImg({
   glowScale = 1,
   className,
   preferFilename = false,
+  style,
 }: {
   filename: string | null
   townName?: string | null
@@ -65,6 +66,7 @@ export function UnitStaticArtImg({
   glowScale?: number
   className?: string
   preferFilename?: boolean
+  style?: import('react').CSSProperties
 }) {
   const unit = unitId != null ? unitById(catalog ?? null, unitId) : null
   const candidates = useMemo(() => {
@@ -119,7 +121,11 @@ export function UnitStaticArtImg({
       className={imgClass}
       src={candidate.url}
       alt=""
-      style={glowFilter ? { filter: glowFilter } : undefined}
+      style={
+        glowFilter || style
+          ? { ...style, ...(glowFilter ? { filter: glowFilter } : {}) }
+          : undefined
+      }
       onLoad={() => {
         if (candidate.glow && unit && catalog) {
           noteAdvancedPictureBorrow(unit.id)

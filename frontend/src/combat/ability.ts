@@ -18,11 +18,12 @@ import {
   addStatFlat,
   clearStatDebuffs,
   combatSpeedChangedSides,
-  forceEndRound,
   hasDebuffImmunity,
   isHeroStack,
   noteUnitDeaths,
-  resortRemainingInitiativeForSides,
+  resortBattleAfterCombatSpeedChange,
+  combatStackDisplayName,
+  resortRemainingInitiative,
   stackCombatSpeed,
   stackMaxDmg,
   stackMaxHealth,
@@ -36,6 +37,8 @@ import {
 import {
   ENERGY_RESOURCE_ID,
 } from './abilityStatMath'
+import type { SpellFxMoment } from './spellFxMoments'
+import { queueGuardianAngelSaveMoment } from './guardianAngelSave'
 import {
   heroStatForAbilityResource,
   isEnergyAbilityResource,
@@ -48,6 +51,7 @@ import {
   formatStatBonus,
   multiBoltCount,
   hitCountFromStatDiv,
+  pushBackDistance,
   scaledResourceStat,
   statDiv,
 } from './abilityStatMath'
@@ -59,9 +63,11 @@ import {
   relocateNearestTo,
   relocateRandom,
   relocateToHex,
+  relocateTowardOwnEdge,
   landableHexes,
 } from './relocate'
 import {
+  barrierAxisFromPointer,
   barrierLineDir,
   barrierLineHexes,
 } from './factory'
@@ -94,6 +100,10 @@ import {
   isWallSegmentUnit,
   liveWallLosKeys,
 } from './siege'
+import {
+  aimKeysExcludingTerrainBlockerOccupants,
+  isTerrainLosBlockerStack,
+} from './terrainLosBlocker'
 import { combatCanLandOn, stackOccupyingHex } from './movement'
 import {
   applyIceShardPlacement,
@@ -127,6 +137,7 @@ import {
   isVanished,
   liveResistance,
   tryInflictSpec,
+  resumeConditionRoundTicks,
 } from './condition'
 import type { HitDisplayBundle } from './combatDisplayEvent'
 import { tombReviveDisplayBundle } from './coverSwapDisplay'
@@ -145,6 +156,11 @@ import {
   tryTriggerGroundEffectsOnEnter,
 } from './groundEffect'
 import { zoneEvasionPctForStack } from './groundEvasion'
+import {
+  spellDamageElementFromStats,
+  spellElementImmunityLogLabel,
+  stackImmuneToSpellElement,
+} from './spellElementImmunity'
 import type { Axial } from '../hex/hero'
 
 export const ABILITY_TYPE_BUFF = 2
@@ -191,6 +207,18 @@ export type AbilityResolve = {
   /** Barrier / Barricade / terrain stamps: updated combat tiles for the field. */
   tiles?: CombatTile[]
   displayBundles?: import('./combatDisplayEvent').HitDisplayBundle[]
+  /** G22-14: deferred trigger/tick spell FX moments from this resolve. */
+  spellFxMoments?: import('./spellFxMoments').SpellFxMoment[]
+  /** Occupancy keys in path order for reveal_ground trail (Wildfire). */
+  spellPlacedTrailKeys?: string[]
+  /** Every multi-hex bolt landing, hit or empty (Meteor aim_points). */
+  spellAimHexes?: Array<{ q: number; r: number }>
+  /** Chain jumps in resolve order, including a stack hit more than once. */
+  chainHitStackIds?: string[]
+  /** Per-hex placement ids (`ge-n:q,r`) in cast order for Barrier drop-in. */
+  barrierDropPlacementIds?: string[]
+  /** Display-only knockback slides (hit first, then slide). */
+  pushSlides?: import('./pushSlidePresentation').PushSlidePresentation[]
 }
 
 export type TargetGroup = 'friend' | 'enemy' | 'either'
@@ -294,6 +322,40 @@ export function parseTarget(
       ? 'aoe'
       : 'single'
   return { group, spread }
+}
+
+/** Shape + radius for a hero cast — same inputs as collectTargets / AoE preview. */
+export function abilityCastShapeSpec(
+  catalog: ReferenceCatalog,
+  ability: AbilityRow,
+  caster: Hero | null | undefined,
+): UnitCombatAbilities {
+  const parsed = parseTarget(catalog, ability)
+  const stats = asRecord(ability.stats) ?? {}
+  return shapeSpecFromStats(
+    stats,
+    parsed.spread,
+    caster ?? null,
+    catalog,
+    ability.resource_id ?? MANA_RESOURCE_ID,
+  )
+}
+
+/** AoE cast radius in hexes (for spell ground rings at aim); null when not an area target. */
+export function abilitySpellAreaRadius(
+  catalog: ReferenceCatalog,
+  ability: AbilityRow,
+  caster: Hero | null | undefined,
+): number | null {
+  const parsed = parseTarget(catalog, ability)
+  if (parsed.spread !== 'aoe') {
+    return null
+  }
+  const spec = abilityCastShapeSpec(catalog, ability, caster)
+  if (spec.shape !== 'aoe') {
+    return null
+  }
+  return Math.max(1, spec.radius)
 }
 
 export function abilityNeedsHexTarget(
@@ -494,6 +556,10 @@ export function abilityUsesLinePlacementPreview(
   return isBarrierStats(stats) || isWildfireStats(stats)
 }
 
+export function abilityIsBarrierPlacement(ability: AbilityRow): boolean {
+  return isBarrierStats(asRecord(ability.stats))
+}
+
 function isUnlimitedEmptyHexPlacement(
   stats: Record<string, unknown> | null | undefined,
 ): boolean {
@@ -616,29 +682,34 @@ export function abilityAimImpactKeys(
   hover: Axial,
   caster?: Hero | null,
   lineDir?: Axial | null,
+  lineAnchor?: Axial | null,
 ): string[] {
   const parsed = parseTarget(catalog, ability)
   const valid = abilityValidHexKeys(catalog, ability, casterSide, battle, tiles)
   const stats = asRecord(ability.stats)
   const resourceId = ability.resource_id ?? MANA_RESOURCE_ID
   if (stats && isBarrierStats(stats) && caster) {
-    const hoverKey = occupancyKey(hover.q, hover.r)
-    if (!valid.includes(hoverKey)) {
-      return []
-    }
     const lengthDiv = asFinite(stats.line_length_stat_div) ?? 5
     const length = Math.max(
       1,
       Math.floor(casterStat(catalog, caster, resourceId) / lengthDiv),
     )
-    const dir = barrierLineDir(
-      heroCasterHex(battle, casterSide),
-      hover,
-      lineDir,
-    )
+    if (!lineAnchor) {
+      const hoverKey = occupancyKey(hover.q, hover.r)
+      if (!valid.includes(hoverKey)) {
+        return []
+      }
+      return [hoverKey]
+    }
+    const centerKey = occupancyKey(lineAnchor.q, lineAnchor.r)
+    if (!valid.includes(centerKey)) {
+      return []
+    }
+    const dir =
+      lineDir ?? barrierAxisFromPointer(lineAnchor, hover)
     const occupied = occupiedHexes(battle.stacks, catalog)
     const line = barrierLineHexes(
-      hover,
+      lineAnchor,
       length,
       dir,
       boardKeys(tiles),
@@ -773,6 +844,35 @@ export function abilityAimImpactKeys(
   return [...new Set(hexes.map((hex) => occupancyKey(hex.q, hex.r)))]
 }
 
+/** Omit hexes whose sole occupant is a terrain_los_blocker fixture (damage/buff previews). */
+export function filterAbilityAimImpactKeys(
+  catalog: ReferenceCatalog,
+  ability: AbilityRow,
+  battle: CombatBattle,
+  keys: string[],
+): string[] {
+  const stats = asRecord(ability.stats)
+  if (!stats) {
+    return keys
+  }
+  if (isPlaceOnlyGroundEffect(stats)) {
+    return keys
+  }
+  if (isBarrierStats(stats)) {
+    return keys
+  }
+  if (isUnlimitedEmptyHexPlacement(stats)) {
+    return keys
+  }
+  if (asFlag(stats.targets_empty_hexes) || stats.clears_terrain === true) {
+    return keys
+  }
+  if (isIceShardStats(stats) || isRadiusTerrainDropStats(stats)) {
+    return keys
+  }
+  return aimKeysExcludingTerrainBlockerOccupants(keys, battle, catalog)
+}
+
 function matchesGroup(
   stack: CombatStack,
   casterSide: CombatSide,
@@ -796,7 +896,8 @@ function livingCreatures(
       row.qty > 0 &&
       !row.indestructible &&
       isCreatureArmyUnit(unitById(catalog, row.unitId)) &&
-      !isUntargetableStack(row, catalog),
+      !isUntargetableStack(row, catalog) &&
+      !isTerrainLosBlockerStack(row, catalog),
   )
 }
 
@@ -922,14 +1023,7 @@ function collectTargets(
       return []
     }
   }
-  const shape = shapeFromStats(stats)
-  const spec = shapeSpecFromStats(
-    stats,
-    spread,
-    caster,
-    catalog,
-    ability.resource_id ?? MANA_RESOURCE_ID,
-  )
+  const spec = abilityCastShapeSpec(catalog, ability, caster)
   const casterHex =
     heroCasterHex(battle, casterSide) ?? aim.hex
   const origin = dummyCaster(casterSide, casterHex)
@@ -964,7 +1058,7 @@ function collectTargets(
     }
     return hits
   }
-  if (shape === 'chain' || shape === 'multi' || shape === 'rain') {
+  if (spec.shape === 'chain' || spec.shape === 'multi' || spec.shape === 'rain') {
     const hits = resolveShapeHits(
       origin,
       aim.hex,
@@ -1259,7 +1353,7 @@ function applyOutputAndMitigationKeys(
 }
 
 function stackName(catalog: ReferenceCatalog, stack: CombatStack): string {
-  return unitById(catalog, stack.unitId)?.name ?? 'Unknown'
+  return combatStackDisplayName(catalog, stack)
 }
 
 function outputField(
@@ -1272,6 +1366,46 @@ function outputField(
   return part === 'min' ? 'physicalMin' : part === 'max' ? 'physicalMax' : 'physicalTotal'
 }
 
+function timedSpeedBuffRounds(
+  stats: Record<string, unknown>,
+  catalog: ReferenceCatalog,
+  caster: Hero,
+  ability: AbilityRow,
+): number | null {
+  const durationDiv = statDiv(stats, 'duration_stat_div')
+  if (durationDiv != null && durationDiv > 0) {
+    const rounds = Math.floor(
+      casterStat(catalog, caster, ability.resource_id) / durationDiv,
+    )
+    return rounds > 0 ? rounds : null
+  }
+  const flat = asFinite(stats.duration)
+  if (flat != null && flat > 0) {
+    return Math.floor(flat)
+  }
+  return null
+}
+
+function mergeTimedSpeedBoost(
+  stack: CombatStack,
+  casterSide: CombatSide,
+  signed: number,
+  rounds: number,
+): CombatStack {
+  const prev = stack.speedBoost
+  const amount =
+    prev != null && prev.amount > 0 && signed > 0 ? prev.amount : signed
+  return {
+    ...stack,
+    speedMod: undefined,
+    speedBoost: {
+      amount,
+      roundsLeft: rounds,
+      casterSide,
+    },
+  }
+}
+
 function applyRollAndSpeedKeys(
   stats: Record<string, unknown>,
   ability: AbilityRow,
@@ -1279,6 +1413,7 @@ function applyRollAndSpeedKeys(
   caster: Hero,
   target: CombatStack,
   random: () => number,
+  casterSide: CombatSide,
 ): { stack: CombatStack; notes: string[] } {
   let stack = target
   const notes: string[] = []
@@ -1333,7 +1468,18 @@ function applyRollAndSpeedKeys(
         continue
       }
       const uses = Math.max(0, Math.floor(asFinite(stats.uses) ?? 0))
-      if (uses > 0) {
+      const durationRounds = timedSpeedBuffRounds(
+        stats,
+        catalog,
+        caster,
+        ability,
+      )
+      if (durationRounds != null && uses <= 0) {
+        stack = mergeTimedSpeedBoost(stack, casterSide, signed, durationRounds)
+        notes.push(
+          `${stackName(catalog, target)} speed ${signed > 0 ? '+' : ''}${stack.speedBoost!.amount} (${durationRounds} round${durationRounds === 1 ? '' : 's'})`,
+        )
+      } else if (uses > 0) {
         stack = {
           ...stack,
           speedUses: { amount: signed, usesLeft: uses },
@@ -1801,18 +1947,13 @@ function applyPrecisionTraits(
   if (speedFlatStat != null && speedFlatStat !== 0) {
     const heroSpeed = heroEffectiveStatsForHero(catalog, caster).speed
     const amount = Math.max(0, Math.floor(heroSpeed * speedFlatStat))
-    const rounds = Math.max(1, Math.floor(asFinite(stats.duration) ?? 1))
-    if (amount > 0) {
-      stack = {
-        ...stack,
-        speedBoost: {
-          amount,
-          roundsLeft: rounds,
-          casterSide,
-        },
-      }
+    const rounds =
+      timedSpeedBuffRounds(stats, catalog, caster, ability) ??
+      Math.max(1, Math.floor(asFinite(stats.duration) ?? 1))
+    if (amount > 0 && rounds > 0) {
+      stack = mergeTimedSpeedBoost(stack, casterSide, amount, rounds)
       notes.push(
-        `${stackName(catalog, target)} speed +${amount} (${rounds} round${rounds === 1 ? '' : 's'})`,
+        `${stackName(catalog, target)} speed +${stack.speedBoost!.amount} (${rounds} round${rounds === 1 ? '' : 's'})`,
       )
     }
   }
@@ -2218,6 +2359,7 @@ function applyOneEffect(
   random: () => number,
   tiles: CombatTile[],
   aimHex?: Axial,
+  spellFxMoments?: SpellFxMoment[],
 ): {
   battle: CombatBattle
   dealt: number
@@ -2227,6 +2369,9 @@ function applyOneEffect(
   tiles?: CombatTile[]
   appears?: MidBattleAppearSlot[]
   displayBundles?: HitDisplayBundle[]
+  pushSlides?: import('./pushSlidePresentation').PushSlidePresentation[]
+  chainHitStackIds?: string[]
+  spellAimHexes?: Array<{ q: number; r: number }>
 } {
   let stacks = battle.stacks
   let tombstones = [...(battle.tombstones ?? [])]
@@ -2236,6 +2381,10 @@ function applyOneEffect(
   const beats: AbilityBeat[] = []
   const appears: MidBattleAppearSlot[] = []
   const displayBundles: HitDisplayBundle[] = []
+  const pushSlides: import('./pushSlidePresentation').PushSlidePresentation[] =
+    []
+  const chainHitStackIds: string[] = []
+  const spellAimHexes: Array<{ q: number; r: number }> = []
   let pacedBeatBundles: HitDisplayBundle[] | null = null
   const pushSpellBundle = (bundle: HitDisplayBundle | null | undefined) => {
     if (!bundle) {
@@ -2264,7 +2413,12 @@ function applyOneEffect(
   const liveTargets = () =>
     targets
       .map((row) => stacks.find((s) => s.id === row.id))
-      .filter((row): row is CombatStack => row != null && row.qty > 0)
+      .filter(
+        (row): row is CombatStack =>
+          row != null &&
+          row.qty > 0 &&
+          !isTerrainLosBlockerStack(row, catalog),
+      )
 
   if (statsForcesReturnToStart(stats)) {
     for (const target of liveTargets()) {
@@ -2585,6 +2739,7 @@ function scaleDamageVsTag(
   return Math.max(0, Math.floor(damage * mult))
 }
 
+const spellElement = spellDamageElementFromStats(stats)
 let flushSpellFctPerHit = false
   const hitOne = (
     target: CombatStack,
@@ -2593,6 +2748,20 @@ let flushSpellFctPerHit = false
   ) => {
     const flushNow = flushAfter === true || flushSpellFctPerHit
     let victim = stacks.find((row) => row.id === target.id) ?? target
+    if (
+      raw > 0 &&
+      spellElement != null &&
+      stackImmuneToSpellElement(catalog, victim, spellElement)
+    ) {
+      const meta = spellFct.begin(victim)
+      meta.elementImmune = true
+      const victimName = stackName(catalog, victim)
+      lines.push(
+        `${victimName} is immune to ${spellElementImmunityLogLabel(spellElement)}.`,
+      )
+      spellFct.flush(victim.id, victim)
+      return occupancyKey(victim.q, victim.r)
+    }
     const evadePct = Math.max(
       victim.evasion?.pct ?? 0,
       zoneEvasionPctForStack(
@@ -2687,6 +2856,9 @@ let flushSpellFctPerHit = false
     lines.push(
       `${ability.name} hit ${victim.qty} ${stackName(catalog, victim)} for ${taken} dmg${block}${died}${saved}.`,
     )
+    if (applied.guardianSaved === true && spellFxMoments && applied.stack) {
+      queueGuardianAngelSaveMoment(spellFxMoments, catalog, applied.stack)
+    }
     const after =
       stacks.find((row) => row.id === victim.id) ?? applied.stack ?? victim
     meta.damageAttempted = true
@@ -2703,8 +2875,11 @@ let flushSpellFctPerHit = false
     if (!live || live.qty <= 0) {
       return null
     }
-    const pushAway = stats.push_direction === 'away_from_caster'
-    if (!pushAway && stats.move_type !== 'random') {
+    const pushDir =
+      typeof stats.push_direction === 'string' ? stats.push_direction : null
+    const directedPush =
+      pushDir === 'away_from_caster' || pushDir === 'toward_own_edge'
+    if (!directedPush && stats.move_type !== 'random') {
       return null
     }
     const chancePct = asFinite(stats.chance_pct)
@@ -2736,40 +2911,44 @@ let flushSpellFctPerHit = false
       battle: CombatBattle
       moved: boolean
       to: { q: number; r: number } | null
+      path: Array<{ q: number; r: number }>
     }
-    if (pushAway) {
-      const flatDist = asFinite(stats.push_dist)
-      const pushDiv = asFinite(stats.push_dist_stat_div)
-      let distance = 0
-      if (flatDist != null && flatDist > 0) {
-        distance = Math.max(0, Math.floor(flatDist))
-      } else if (pushDiv != null && pushDiv > 0) {
-        distance = Math.max(
-          0,
-          Math.floor(
-            casterStat(
-              catalog,
-              caster,
-              ability.resource_id ?? ENERGY_RESOURCE_ID,
-            ) / pushDiv,
+    if (directedPush) {
+      const distance =
+        pushBackDistance(
+          casterStat(
+            catalog,
+            caster,
+            ability.resource_id ?? ENERGY_RESOURCE_ID,
           ),
-        )
-      }
+          stats,
+        ) ?? 0
       if (distance <= 0) {
         return null
       }
-      const from =
-        heroCasterHex({ ...battle, stacks }, casterSide) ??
-        aimHex ??
-        { q: live.q, r: live.r }
-      relocated = relocateAwayFrom(
-        { ...battle, stacks },
-        catalog,
-        workingTiles,
-        targetId,
-        from,
-        distance,
-      )
+      const battleSnap = { ...battle, stacks }
+      if (pushDir === 'toward_own_edge') {
+        relocated = relocateTowardOwnEdge(
+          battleSnap,
+          catalog,
+          workingTiles,
+          targetId,
+          distance,
+        )
+      } else {
+        const from =
+          heroCasterHex(battleSnap, casterSide) ??
+          aimHex ??
+          { q: live.q, r: live.r }
+        relocated = relocateAwayFrom(
+          battleSnap,
+          catalog,
+          workingTiles,
+          targetId,
+          from,
+          distance,
+        )
+      }
     } else {
       relocated = relocateRandom(
         { ...battle, stacks },
@@ -2801,6 +2980,14 @@ let flushSpellFctPerHit = false
     stacks = nextBattle.stacks
     battle = { ...nextBattle, stacks, groundEffects }
     if (relocated.moved && relocated.to) {
+      const from = { q: live.q, r: live.r }
+      const path =
+        relocated.path.length > 0 ? relocated.path : [relocated.to]
+      pushSlides.push({
+        stackId: targetId,
+        from,
+        path,
+      })
       lines.push(
         `${ability.name}: ${stackName(catalog, live)} knocked to (${relocated.to.q},${relocated.to.r}).`,
       )
@@ -2821,7 +3008,7 @@ let flushSpellFctPerHit = false
     const shape = shapeFromStats(stats)
     const skipFriendlyDmg = stats.friendly_takes_dmg === false
     const paceMultiHits = shape === 'multi' && stats.move_type === 'random'
-    flushSpellFctPerHit = paceMultiHits
+    flushSpellFctPerHit = shape === 'multi'
     const nextRaw = () => {
       const rolled = rollEachHit
         ? rawAbilityDamage(stats, catalog, caster, random)
@@ -2929,6 +3116,7 @@ let flushSpellFctPerHit = false
             break
           }
           spikeHex = { q: hex.q, r: hex.r }
+          spellAimHexes.push(spikeHex)
           const hexKey = occupancyKey(hex.q, hex.r)
           const occupant =
             stackOccupyingHex(stacks, hex.q, hex.r, catalog) ??
@@ -2940,7 +3128,8 @@ let flushSpellFctPerHit = false
             !occupant.indestructible &&
             !isHeroStack(occupant) &&
             isCreatureArmyUnit(unitById(catalog, occupant.unitId)) &&
-            !isUntargetableStack(occupant, catalog)
+            !isUntargetableStack(occupant, catalog) &&
+            !isTerrainLosBlockerStack(occupant, catalog)
               ? stacks.find((row) => row.id === occupant.id) ?? occupant
               : null
           if (!hittable) {
@@ -3163,6 +3352,7 @@ let flushSpellFctPerHit = false
         if (key) {
           keys.push(key)
           spellGeHitHexes.push(hit.hex)
+          chainHitStackIds.push(live.id)
         }
       }
     } else {
@@ -3337,7 +3527,11 @@ let flushSpellFctPerHit = false
     }
   }
 
-  if (spellGeHitHexes.length > 0 && asFinite(stats.ground_effect_id) != null) {
+  if (
+    spellGeHitHexes.length > 0 &&
+    asFinite(stats.ground_effect_id) != null &&
+    !isWildfireStats(stats)
+  ) {
     const ge = tryPlaceGroundEffectFromAbilityHits(
       { ...battle, stacks, tombstones, groundEffects },
       catalog,
@@ -3445,6 +3639,7 @@ let flushSpellFctPerHit = false
       caster,
       next.stack,
       random,
+      casterSide,
     )
     const mutated = applyDeltaAllStats(
       stats,
@@ -3535,7 +3730,7 @@ let flushSpellFctPerHit = false
       let revivedAny = false
       for (const target of liveTargets()) {
         const live = stacks.find((row) => row.id === target.id)
-        if (!live || live.qty <= 0) {
+        if (!live || live.qty <= 0 || live.mirrorImageCopy) {
           continue
         }
         const dead = Math.max(0, live.startingQty - live.qty)
@@ -3680,7 +3875,6 @@ let flushSpellFctPerHit = false
           continue
         }
       }
-      const activeId = battle.order[battle.activeIndex]
       const inflicted = tryInflictSpec(
         live,
         catalog,
@@ -3695,11 +3889,6 @@ let flushSpellFctPerHit = false
             breaksOnDamage: stats.breaks_on_damage === true,
             breakChancePctStat: asFinite(stats.break_chance_pct_stat) ?? undefined,
           },
-          deferFirstTurnEndTick:
-            hitBudget == null &&
-            activeId != null &&
-            activeId.length > 0 &&
-            activeId === live.id,
         },
         random,
       )
@@ -3760,6 +3949,7 @@ let flushSpellFctPerHit = false
             row.qty > 0 &&
             !isHeroStack(row) &&
             !primaryIds.has(row.id) &&
+            !isTerrainLosBlockerStack(row, catalog) &&
             hasNegativeCondition(row, catalog),
         )
         const picks = pickRandomSubset(pool, want, random)
@@ -3896,11 +4086,12 @@ let flushSpellFctPerHit = false
         continue
       }
       const alreadyActed = live.hasActedThisRound
-      stacks = writeCombatStack(stacks, live.id, {
+      const granted = resumeConditionRoundTicks({
         ...live,
         hasActedThisRound: alreadyActed ? false : live.hasActedThisRound,
         extraTurnThisRound: alreadyActed ? false : true,
       })
+      stacks = writeCombatStack(stacks, live.id, granted)
       lines.push(
         alreadyActed
           ? `${ability.name}: ${stackName(catalog, live)} act again now.`
@@ -4091,6 +4282,24 @@ let flushSpellFctPerHit = false
         healPctStat,
         healMin,
         intel: casterStat(catalog, caster, MANA_RESOURCE_ID),
+        sourceAbilityId: ability.id,
+      })
+      const briskLabel = ability.name.trim()
+      stacks = stacks.map((row) => {
+        if (
+          row.qty <= 0 ||
+          row.side !== casterSide ||
+          isTerrainLosBlockerStack(row, catalog)
+        ) {
+          return row
+        }
+        return {
+          ...row,
+          effectSourceAbilityId: {
+            ...row.effectSourceAbilityId,
+            [briskLabel]: ability.id,
+          },
+        }
       })
       lines.push(`${ability.name}: renews each round for the rest of battle.`)
       flashes.push({
@@ -4161,7 +4370,75 @@ let flushSpellFctPerHit = false
     ...(appears.length > 0 ? { appears } : {}),
     ...(workingTiles !== tiles ? { tiles: workingTiles } : {}),
     ...(displayBundles.length > 0 ? { displayBundles } : {}),
+    ...(pushSlides.length > 0 ? { pushSlides } : {}),
+    ...(chainHitStackIds.length > 0 ? { chainHitStackIds } : {}),
+    ...(spellAimHexes.length > 0 ? { spellAimHexes } : {}),
   }
+}
+
+function stackPresentationFingerprint(stack: CombatStack): string {
+  return `${stack.id}\t${stack.unitId}\t${stack.qty}\t${stack.q}\t${stack.r}\t${stack.topHealth}`
+}
+
+function stacksPresentationFingerprint(stacks: CombatStack[]): string {
+  return [...stacks]
+    .map(stackPresentationFingerprint)
+    .sort()
+    .join('\n')
+}
+
+function groundEffectsPresentationFingerprint(battle: CombatBattle): string {
+  const zones = battle.groundEffects ?? []
+  return JSON.stringify(
+    zones
+      .map((zone) => ({
+        id: zone.id,
+        templateId: zone.templateId,
+        keys: [...(zone.hexKeys ?? [])].sort(),
+      }))
+      .sort((a, b) => String(a.id).localeCompare(String(b.id))),
+  )
+}
+
+function tilesPresentationFingerprint(tiles: CombatTile[]): string {
+  return JSON.stringify(
+    tiles
+      .map((tile) => ({
+        q: tile.q,
+        r: tile.r,
+        blocksLos: tile.blocksLos,
+        terrain: tile.terrain,
+      }))
+      .sort((a, b) => a.q - b.q || a.r - b.r),
+  )
+}
+
+/** True when resolve did not change paint-visible stacks, ground zones, or tiles. */
+export function combatBattlePresentationUnchanged(
+  before: CombatBattle,
+  after: CombatBattle,
+  tilesBefore: CombatTile[],
+  tilesAfter: CombatTile[] | undefined,
+): boolean {
+  if (
+    stacksPresentationFingerprint(before.stacks) !==
+    stacksPresentationFingerprint(after.stacks)
+  ) {
+    return false
+  }
+  if (
+    groundEffectsPresentationFingerprint(before) !==
+    groundEffectsPresentationFingerprint(after)
+  ) {
+    return false
+  }
+  if (tilesAfter === undefined) {
+    return true
+  }
+  return (
+    tilesPresentationFingerprint(tilesBefore) ===
+    tilesPresentationFingerprint(tilesAfter)
+  )
 }
 
 /**
@@ -4297,6 +4574,9 @@ export function resolveAbility(
           color: 'blue',
         },
       ],
+      barrierDropPlacementIds: effect.hexKeys.map(
+        (key) => `${effect.id}:${key}`,
+      ),
     }
   }
   // Wildfire: Fire along the caster→target line (stops at aim; excludes origin).
@@ -4340,17 +4620,62 @@ export function resolveAbility(
       tiles,
       ability,
     )
+    const fireLine = `${ability.name}: Fire races across ${placed.placedKeys.length} hex${
+      placed.placedKeys.length === 1 ? '' : 'es'
+    }.`
+    const parsed = parseTarget(catalog, ability)
+    const enemies = collectTargets(
+      placed.battle,
+      catalog,
+      placed.tiles ?? tiles,
+      casterSide,
+      ability,
+      stats,
+      aim,
+      parsed.group,
+      parsed.spread,
+      caster,
+    )
+    let outBattle = placed.battle
+    let outTiles = placed.tiles
+    const dmgLines: string[] = []
+    let displayBundles: import('./combatDisplayEvent').HitDisplayBundle[] = []
+    const spellFxMoments: import('./spellFxMoments').SpellFxMoment[] = []
+    if (enemies.length > 0) {
+      const dmg = applyOneEffect(
+        outBattle,
+        catalog,
+        ability,
+        stats,
+        caster,
+        casterSide,
+        heroes,
+        enemies,
+        0,
+        random,
+        placed.tiles ?? tiles,
+        aim.hex,
+        spellFxMoments,
+      )
+      outBattle = dmg.battle
+      dmgLines.push(...dmg.lines)
+      if (dmg.tiles) {
+        outTiles = dmg.tiles
+      }
+      if (dmg.displayBundles?.length) {
+        displayBundles = dmg.displayBundles
+      }
+    }
     return {
-      battle: placed.battle,
-      ...(placed.tiles ? { tiles: placed.tiles } : {}),
+      battle: outBattle,
+      ...(outTiles ? { tiles: outTiles } : {}),
       log: {
-        lines: [
-          `${ability.name}: Fire races across ${placed.placedKeys.length} hex${
-            placed.placedKeys.length === 1 ? '' : 'es'
-          }.`,
-        ],
+        lines: [fireLine, ...dmgLines],
       },
       flashes: [{ keys: placed.placedKeys, color: 'blue' }],
+      spellPlacedTrailKeys: placed.placedKeys,
+      ...(displayBundles.length > 0 ? { displayBundles } : {}),
+      ...(spellFxMoments.length > 0 ? { spellFxMoments } : {}),
     }
   }
   // Ground-effect abilities: place the zone only. Detonation / passive numbers
@@ -4395,20 +4720,38 @@ export function resolveAbility(
     }
   }
   if (stats.ends_round_immediately === true) {
-    const next = forceEndRound(battle, catalog, random, {
-      skipDurationTicks: stats.skips_duration_tick === true,
-      tiles,
-      heroes,
-    })
-    const lines = [
-      `${ability.name}: the round ends immediately!`,
-      ...(next.roundLog ?? []),
-    ]
+    const actorId = battle.order[battle.activeIndex]
+    const actor = actorId
+      ? battle.stacks.find((row) => row.id === actorId)
+      : null
+    const unitLabel =
+      actor && actor.qty > 0 && !isHeroStack(actor)
+        ? `${actor.qty} ${stackName(catalog, actor)}`
+        : 'this unit'
+    const rallyLabel = ability.name.trim()
     return {
-      battle: { ...next, roundLog: [] },
-      log: { lines, holdTurn: true },
+      battle: {
+        ...battle,
+        rallyEndAfterStackId: actorId,
+        rallySkipDurationTicks: stats.skips_duration_tick === true,
+        stacks: battle.stacks.map((row) => {
+          if (actorId == null || row.id !== actorId) {
+            return row
+          }
+          return {
+            ...row,
+            effectSourceAbilityId: {
+              ...row.effectSourceAbilityId,
+              [rallyLabel]: ability.id,
+            },
+          }
+        }),
+      },
+      log: {
+        lines: [`${ability.name}: the round ends after ${unitLabel}'s turn`],
+        holdTurn: true,
+      },
       flashes: [],
-      endsRound: true,
     }
   }
   if (asFlag(stats.self_teleport)) {
@@ -4549,7 +4892,11 @@ export function resolveAbility(
   const flashes: AbilityFlash[] = []
   const beats: AbilityBeat[] = []
   const appears: MidBattleAppearSlot[] = []
+  const spellFxMoments: SpellFxMoment[] = []
   let spellDisplayBundles: HitDisplayBundle[] = []
+  let pushSlides: import('./pushSlidePresentation').PushSlidePresentation[] = []
+  let chainHitStackIds: string[] = []
+  let spellAimHexes: Array<{ q: number; r: number }> = []
   let next = battle
   let dealt = 0
   let nextTiles: CombatTile[] | undefined
@@ -4594,7 +4941,8 @@ export function resolveAbility(
         0,
         random,
         nextTiles ?? tiles,
-          aim.hex,
+        aim.hex,
+        spellFxMoments,
       )
       next = result.battle
       dealt += result.dealt
@@ -4613,6 +4961,15 @@ export function resolveAbility(
         result.displayBundles,
         result.beats?.flatMap((beat) => beat.displayBundles ?? []),
       )
+      if (result.pushSlides) {
+        pushSlides = [...pushSlides, ...result.pushSlides]
+      }
+      if (result.chainHitStackIds) {
+        chainHitStackIds = [...chainHitStackIds, ...result.chainHitStackIds]
+      }
+      if (result.spellAimHexes) {
+        spellAimHexes = [...spellAimHexes, ...result.spellAimHexes]
+      }
     }
     if (allyStats) {
       const allies = collectTargets(
@@ -4639,7 +4996,8 @@ export function resolveAbility(
         dealt,
         random,
         nextTiles ?? tiles,
-          aim.hex,
+        aim.hex,
+        spellFxMoments,
       )
       next = result.battle
       lines.push(...result.lines)
@@ -4657,6 +5015,12 @@ export function resolveAbility(
         result.displayBundles,
         result.beats?.flatMap((beat) => beat.displayBundles ?? []),
       )
+      if (result.pushSlides) {
+        pushSlides = [...pushSlides, ...result.pushSlides]
+      }
+      if (result.spellAimHexes) {
+        spellAimHexes = [...spellAimHexes, ...result.spellAimHexes]
+      }
     }
   } else {
     const targets = collectTargets(
@@ -4684,6 +5048,7 @@ export function resolveAbility(
       random,
       tiles,
       aim.hex,
+      spellFxMoments,
     )
     next = result.battle
     lines.push(...result.lines)
@@ -4701,8 +5066,22 @@ export function resolveAbility(
       result.displayBundles,
       result.beats?.flatMap((beat) => beat.displayBundles ?? []),
     )
+    if (result.pushSlides) {
+      pushSlides = [...pushSlides, ...result.pushSlides]
+    }
+    if (result.chainHitStackIds) {
+      chainHitStackIds = [...chainHitStackIds, ...result.chainHitStackIds]
+    }
+    if (result.spellAimHexes) {
+      spellAimHexes.push(...result.spellAimHexes)
+    }
   }
 
+  if (lines.length === 0 && appears.length > 0) {
+    lines.push(
+      `${ability.name}: ${appears.length} stack${appears.length === 1 ? '' : 's'} appear.`,
+    )
+  }
   if (lines.length === 0) {
     // Utility/Buff/Debuff-style abilities should not spend resource/cooldown
     // when they would have no eligible effect.
@@ -4710,23 +5089,32 @@ export function resolveAbility(
       lines.push(`${ability.name} had no effect.`)
     }
   }
-  // Any live speed change (buff OR debuff) re-sorts that side's remaining
-  // queue immediately. DB resorts_remaining_initiative still forces a pass
-  // for the caster side when set, but Slow/Mass Slow no longer depend on it.
   {
-    const changedSides = combatSpeedChangedSides(battle, next, catalog)
-    const sides =
-      changedSides.length > 0
-        ? changedSides
-        : asFlag(stats.resorts_remaining_initiative)
-          ? [casterSide]
-          : []
-    if (sides.length > 0) {
-      const before = next.order.join('\0')
-      next = resortRemainingInitiativeForSides(next, catalog, sides)
-      if (next.order.join('\0') !== before) {
-        lines.push(`${ability.name}: remaining initiative re-sorted.`)
+    const beforeOrder = next.order.join('\0')
+    let handover:
+      | import('./battle').InitiativeHandover
+      | undefined
+    if (combatSpeedChangedSides(battle, next, catalog).length > 0) {
+      const resort = resortBattleAfterCombatSpeedChange(battle, next, catalog)
+      next = resort.battle
+      handover = resort.handover
+    } else if (asFlag(stats.resorts_remaining_initiative)) {
+      const resort = resortRemainingInitiative(next, catalog)
+      next = resort.battle
+      handover = resort.handover
+    }
+    if (handover) {
+      const promoted = next.stacks.find(
+        (row) => row.id === handover!.newActiveStackId,
+      )
+      if (promoted) {
+        const speed = stackCombatSpeed(promoted, catalog) ?? 0
+        lines.push(
+          `${stackName(catalog, promoted)} acts first (Speed now ${speed})`,
+        )
       }
+    } else if (next.order.join('\0') !== beforeOrder) {
+      lines.push(`${ability.name}: remaining initiative re-sorted.`)
     }
   }
   const holdTurn = stats.no_turn_cost === true
@@ -4740,6 +5128,15 @@ export function resolveAbility(
     ...(spellDisplayBundles.length > 0
       ? { displayBundles: spellDisplayBundles }
       : {}),
-    noOp: ability.ability_type_id !== 1 && lines.length === 0 ? true : undefined,
+    ...(spellFxMoments.length > 0 ? { spellFxMoments } : {}),
+    ...(chainHitStackIds.length > 0 ? { chainHitStackIds } : {}),
+    ...(pushSlides.length > 0 ? { pushSlides } : {}),
+    ...(spellAimHexes.length > 0 ? { spellAimHexes } : {}),
+    noOp:
+      ability.ability_type_id !== 1 &&
+      lines.length === 0 &&
+      combatBattlePresentationUnchanged(battle, next, tiles, nextTiles)
+        ? true
+        : undefined,
   }
 }

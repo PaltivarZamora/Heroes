@@ -2560,6 +2560,14 @@
   object-position: center center;
 }
 
+.combat-battle-spell-ground-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  overflow: visible;
+}
+
 .combat-battle-corpse-layer {
   position: absolute;
   inset: 0;
@@ -2581,6 +2589,14 @@
   inset: 0;
   pointer-events: none;
   z-index: 5;
+  overflow: visible;
+}
+
+.combat-battle-spell-bolt-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
   overflow: visible;
 }
 
@@ -3392,6 +3408,11 @@ h1.world-event-negative {
 
 .ability-tip:hover .ability-tip-body {
   display: block;
+}
+
+.ability-tip-body-rich {
+  white-space: normal;
+  line-height: 1.35;
 }
 
 .ability-tip-body-floating {

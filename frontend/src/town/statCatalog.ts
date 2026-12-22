@@ -240,12 +240,28 @@ export function statNameForHeroStatKey(
   return statNameForHeroColumn(catalog, column, 'stat bump')
 }
 
+/** Battle / hero-screen display for a hero stat value (Defense & Resistance show %). */
+export function formatHeroStatDisplayValue(
+  column: HeroStatKey,
+  value: number,
+): string {
+  if (
+    column === 'defense' ||
+    column === 'resist' ||
+    column === 'crit_pct' ||
+    column === 'crit_amt'
+  ) {
+    return `${value}%`
+  }
+  return String(value)
+}
+
 /** Lines for hero tooltips: "Speed: 12" in table order. */
 export function heroStatValueLines(
   catalog: ReferenceCatalog | null | undefined,
   stats: HeroStats,
 ): string[] {
-  return heroDisplayStats(catalog).map(
-    ({ column, stat }) => `${stat.name}: ${stats[column]}`,
+  return heroDisplayStats(catalog).map(({ column, stat }) =>
+    `${stat.name}: ${formatHeroStatDisplayValue(column, stats[column])}`,
   )
 }

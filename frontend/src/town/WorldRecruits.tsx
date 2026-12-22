@@ -17,10 +17,8 @@ import {
   unitArtTownFolder,
   unitCost,
 } from './catalog'
-import { AbilityTip } from './AbilityTip'
 import {
-  formatToolkitRows,
-  sessionUnitToolkitRows,
+  SessionUnitHoverTip,
 } from './UnitToolkitTip'
 import { UnitStackFace } from './unitStack'
 
@@ -80,11 +78,6 @@ export function WorldRecruits({
     Math.max(1, maxAffordableQty(wallet, perUnitCost, stock)),
   )
   const canRecruit = stock >= 1 && unit != null && maxQty >= 1
-  const tipRows =
-    catalog && unit
-      ? sessionUnitToolkitRows(catalog, unit.id, Math.max(1, stock))
-      : []
-
   const recruit = () => {
     if (!catalog || !hero || !feature || !canRecruit) {
       return
@@ -140,7 +133,11 @@ export function WorldRecruits({
           </>
         ) : (
           <>
-            <AbilityTip description={formatToolkitRows(tipRows)}>
+            <SessionUnitHoverTip
+              catalog={catalog}
+              unitId={unit.id}
+              qty={Math.max(1, stock)}
+            >
               <div className="world-recruits-art">
                 <UnitStackFace
                   empty={false}
@@ -152,7 +149,7 @@ export function WorldRecruits({
                 />
                 <p className="world-recruits-name">{unit.name.trim()}</p>
               </div>
-            </AbilityTip>
+            </SessionUnitHoverTip>
             {stock < 1 ? (
               <p>Sold out this week.</p>
             ) : (

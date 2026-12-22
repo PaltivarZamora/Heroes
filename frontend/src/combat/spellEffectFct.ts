@@ -7,6 +7,7 @@ import {
   combatDisplayEvent,
   fctDamageLine,
   fctHealLine,
+  fctImmuneLine,
   fctKillLine,
   fctReviveLine,
   type FctLine,
@@ -25,6 +26,8 @@ export type SpellTargetEffectMeta = {
   healed: number
   revived: number
   resisted: FctLine[]
+  /** Elemental immunity (stats.element) — no damage, grey Immune FCT. */
+  elementImmune: boolean
   /** Heal/revive effect targeted this stack (may show +0 if no HP/qty gained). */
   healAttempted: boolean
   reviveAttempted: boolean
@@ -244,7 +247,9 @@ export function spellEffectFctLines(
       lines.push(r)
     }
   }
-  if (meta.damageAttempted && !meta.missed && !meta.parried) {
+  if (meta.elementImmune) {
+    lines.push(fctImmuneLine())
+  } else if (meta.damageAttempted && !meta.missed && !meta.parried) {
     lines.push(fctDamageLine(meta.fortifyNegated ? 0 : meta.damage))
   }
   if (meta.healed > 0) {
@@ -326,11 +331,43 @@ export function spellDisplayBundle(
   }
 }
 
+function resolveSpellFctFlushAfter(
+  row: {
+    beforeStack: CombatStack
+    meta: SpellTargetEffectMeta
+  },
+  after: CombatStack | null | undefined,
+): CombatStack | null {
+  if (after != null) {
+    return after
+  }
+  const { meta, beforeStack } = row
+  const hasEffect =
+    meta.damageAttempted ||
+    meta.kills > 0 ||
+    meta.healed > 0 ||
+    meta.revived > 0 ||
+    meta.healAttempted ||
+    meta.reviveAttempted ||
+    meta.resisted.length > 0 ||
+    meta.elementImmune
+  if (!hasEffect) {
+    return null
+  }
+  const qty = Math.max(0, beforeStack.qty - meta.kills)
+  return {
+    ...beforeStack,
+    qty,
+    topHealth: qty > 0 ? beforeStack.topHealth : 0,
+  }
+}
+
 export class SpellFctSink {
   private readonly accum = new Map<
     string,
     {
       before: SpellDisplaySnapshot
+      beforeStack: CombatStack
       meta: SpellTargetEffectMeta
       targetSide: CombatSide
     }
@@ -367,6 +404,7 @@ export class SpellFctSink {
       healed: 0,
       revived: 0,
       resisted: [],
+      elementImmune: false,
       healAttempted: false,
       reviveAttempted: false,
     }
@@ -376,6 +414,7 @@ export class SpellFctSink {
     if (!this.accum.has(stack.id)) {
       this.accum.set(stack.id, {
         before: snapshotSpellDisplayStack(stack, this.catalog),
+        beforeStack: { ...stack },
         meta: this.emptyMeta(),
         targetSide: stack.side,
       })
@@ -392,7 +431,11 @@ export class SpellFctSink {
 
   flush(stackId: string, after: CombatStack | null | undefined): void {
     const row = this.accum.get(stackId)
-    if (!row || !after) {
+    if (!row) {
+      return
+    }
+    const afterStack = resolveSpellFctFlushAfter(row, after)
+    if (!afterStack) {
       this.accum.delete(stackId)
       return
     }
@@ -400,7 +443,7 @@ export class SpellFctSink {
       this.catalog,
       this.ability.id,
       row.before,
-      after,
+      afterStack,
     )
     this.onTaggedStack?.(stackId, tagged)
     const lines = spellEffectFctLines(

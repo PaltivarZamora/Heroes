@@ -7,6 +7,7 @@ import { unitArtTownFolder } from './catalog'
 import { unitStaticPictureUrls, unitTombstonePictureUrl } from './slotArt'
 import { basicPartnerForAdvanced } from './unitUpgrade'
 import { unitBattleSpriteStem } from '../combat/battleUnitSheet'
+import { unitHasNoCorpseOnWipe } from './unitTags'
 
 export const CORPSE_BODY_REST_HEIGHT_PX = 200
 
@@ -34,6 +35,8 @@ const failedUrls = new Set<string>()
 const resolvedByUnitId = new Map<number, UnitCorpsePictureResolved>()
 const inflightByUnitId = new Map<number, Promise<UnitCorpsePictureResolved>>()
 const loggedChoiceByUnitId = new Set<number>()
+/** Per-stack corpse log (same unit_id may die on many stacks). */
+const loggedChoiceByStackId = new Set<string>()
 
 function deadFileFromStem(stem: string): string {
   return `${stem}_Dead.png`
@@ -50,6 +53,9 @@ export function unitCorpseArtCandidates(
   unit: UnitRow | null | undefined,
 ): UnitCorpseArtCandidate[] {
   if (!unit) {
+    return []
+  }
+  if (unitHasNoCorpseOnWipe(catalog, unit)) {
     return []
   }
   const town = unitArtTownFolder(catalog, unit)
@@ -87,7 +93,7 @@ export function formatUnitCorpseCombatLogLine(
   resolved: UnitCorpsePictureResolved,
 ): string {
   if (resolved.kind !== 'body') {
-    return `${unitDisplayName} Corpse: ${TOMBSTONE_ART} (tombstone)`
+    return `${unitDisplayName} Corpse: (none)`
   }
   const tag =
     resolved.source === 'own'
@@ -103,7 +109,18 @@ function logCorpseChoiceOnce(
   unitId: number,
   unitDisplayName: string,
   resolved: UnitCorpsePictureResolved,
+  stackId?: string,
 ): void {
+  if (stackId) {
+    if (loggedChoiceByStackId.has(stackId)) {
+      return
+    }
+    loggedChoiceByStackId.add(stackId)
+    appendBattleAnimCombatLog(
+      formatUnitCorpseCombatLogLine(unitDisplayName, resolved),
+    )
+    return
+  }
   if (loggedChoiceByUnitId.has(unitId)) {
     return
   }
@@ -113,11 +130,39 @@ function logCorpseChoiceOnce(
   )
 }
 
+/** Log corpse art when a stack enters static corpseBody (one line per stack wipe). */
+export function logStackCorpseChoice(
+  stackId: string,
+  unitId: number,
+  catalog: ReferenceCatalog,
+  unitDisplayName: string,
+): void {
+  if (loggedChoiceByStackId.has(stackId)) {
+    return
+  }
+  const unit = catalog.unit.find((row) => row.id === unitId)
+  if (!unit) {
+    return
+  }
+  const cached = resolvedByUnitId.get(unitId)
+  if (cached) {
+    logCorpseChoiceOnce(unitId, unitDisplayName, cached, stackId)
+    return
+  }
+  loggedChoiceByStackId.add(stackId)
+  void resolveUnitCorpsePicture(unitId, catalog, unit, unitDisplayName).then(
+    (resolved) => {
+      logCorpseChoiceOnce(unitId, unitDisplayName, resolved, stackId)
+    },
+  )
+}
+
 export function resetUnitCorpsePictureSessionCache(): void {
   failedUrls.clear()
   resolvedByUnitId.clear()
   inflightByUnitId.clear()
   loggedChoiceByUnitId.clear()
+  loggedChoiceByStackId.clear()
 }
 
 async function tryLoadCorpseUrl(url: string): Promise<Texture | null> {
@@ -139,6 +184,12 @@ export function resolveUnitCorpsePicture(
   unit: UnitRow,
   unitDisplayName: string,
 ): Promise<UnitCorpsePictureResolved> {
+  if (unitHasNoCorpseOnWipe(catalog, unit)) {
+    const none: UnitCorpsePictureResolved = { kind: 'none' }
+    resolvedByUnitId.set(unitId, none)
+    logCorpseChoiceOnce(unitId, unitDisplayName, none)
+    return Promise.resolve(none)
+  }
   const cached = resolvedByUnitId.get(unitId)
   if (cached) {
     return Promise.resolve(cached)

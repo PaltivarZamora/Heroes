@@ -23,7 +23,10 @@ import {
 } from './occupancy'
 import { combatCanLandOn, combatEnterCost, moveKindForUnit } from './movement'
 import { isCreatureArmyUnit } from './siege'
-import { unitLeavesCorpseOnWipe } from '../town/unitTags'
+import {
+  unitHasNoCorpseOnWipe,
+  unitLeavesCorpseOnWipe,
+} from '../town/unitTags'
 
 export type { CombatTombstone }
 
@@ -33,10 +36,13 @@ export function canLeaveTombstone(
   stack: CombatStack,
   catalog: ReferenceCatalog,
 ): boolean {
-  if (isHeroStack(stack) || stack.indestructible) {
+  if (isHeroStack(stack) || stack.indestructible || stack.mirrorImageCopy) {
     return false
   }
   const unit = unitById(catalog, stack.unitId)
+  if (unitHasNoCorpseOnWipe(catalog, unit)) {
+    return false
+  }
   if (!isCreatureArmyUnit(unit)) {
     return false
   }
@@ -182,17 +188,26 @@ export function syncTombstonesFromWipes(
     }
   }
   const stacks = after.stacks.filter((stack) => stack.qty > 0)
+  const filterTombs = (rows: CombatTombstone[]): CombatTombstone[] =>
+    rows.filter((tomb) => {
+      const unit = unitById(catalog, tomb.unitId)
+      return unit != null && unitLeavesCorpseOnWipe(catalog, unit)
+    })
+  const merged = filterTombs([
+    ...(after.tombstones ?? before.tombstones ?? []),
+    ...added,
+  ])
   if (added.length === 0) {
     return {
       ...after,
       stacks,
-      tombstones: after.tombstones ?? before.tombstones ?? [],
+      tombstones: merged,
     }
   }
   return {
     ...after,
     stacks,
-    tombstones: [...(after.tombstones ?? before.tombstones ?? []), ...added],
+    tombstones: merged,
   }
 }
 

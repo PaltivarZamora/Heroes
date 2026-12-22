@@ -18,6 +18,11 @@ export function battleUnitHasIdleSheet(set: BattleUnitSheetSet | null | undefine
 export function battleProceduralIdleStand(
   set: BattleUnitSheetSet,
 ): { frame: BattleUnitFrame; sheet: BattleUnitAnimSheet; sheetKind: BattleUnitAnimKind } | null {
+  const standPicture = set.standPictureFrame
+  const moveSheet = set.sheets.Move
+  if (standPicture && moveSheet) {
+    return { frame: standPicture, sheet: moveSheet, sheetKind: 'Move' }
+  }
   for (const kind of STAND_KINDS) {
     const sheet = set.sheets[kind]
     if (!sheet) {

@@ -3,6 +3,7 @@ import { battleUnitSheetFps } from './battleAnimConfig'
 import type { BattleUnitFrame, BattleUnitSheetSet } from './battleUnitSheet'
 import type { ScheduledMidBattleDisappear } from './battleDisappear'
 import { disappearMotionProgress } from './battleDisappear'
+import type { StackBattleVisual } from './combatUnitAnimVisual'
 
 export type DisappearPaintTransform = {
   disappearSheetFrame: BattleUnitFrame | null
@@ -50,4 +51,45 @@ export function resolveDisappearPaintTransform(
     }
   }
   return null
+}
+
+export function stackInWipeDisappearMotion(
+  visual: StackBattleVisual | undefined,
+  paintNowMs: number,
+): boolean {
+  const row = visual?.wipeDisappear
+  if (!row || row.durationMs <= 0) {
+    return false
+  }
+  return (
+    paintNowMs >= row.startedMs &&
+    paintNowMs < row.startedMs + row.durationMs
+  )
+}
+
+export function resolveStackWipeDisappearPaint(
+  stackId: string,
+  visual: StackBattleVisual | undefined,
+  paintNowMs: number,
+  set: BattleUnitSheetSet | null | undefined,
+  settings: BattleAnimSettings,
+): DisappearPaintTransform | null {
+  const wd = visual?.wipeDisappear
+  if (!wd || wd.durationMs <= 0) {
+    return null
+  }
+  const scheduled: ScheduledMidBattleDisappear = {
+    stackId,
+    unitId: 0,
+    startMs: wd.startedMs,
+    kind: wd.kind,
+    durationMs: wd.durationMs,
+  }
+  return resolveDisappearPaintTransform(
+    scheduled,
+    [scheduled],
+    paintNowMs,
+    set,
+    settings,
+  )
 }

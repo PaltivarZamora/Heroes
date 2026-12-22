@@ -999,6 +999,53 @@ function App() {
     }
   }, [showDateThenLevelUp])
 
+  useEffect(() => {
+    if (!import.meta.env.DEV) {
+      return
+    }
+    void import('./dev/devBattleRepro').then(({ installDevBattleRepro }) => {
+      installDevBattleRepro({
+        startCombat: (fight) => {
+          setWelcomeTown(null)
+          setTrade(null)
+          setHeroScreen(false)
+          setSurrenderPrompt(null)
+          setFleePrompt(null)
+          setMainMenuOpen(false)
+          setDevOpen(false)
+          setCombat({
+            attackerHeroId: fight.attackerHeroId,
+            defenderHeroId: fight.defenderHeroId ?? null,
+            defenderMobId: fight.defenderMobId,
+            navalLayout: fight.navalLayout,
+          })
+        },
+        onLoaded: () => {
+          setWelcomeTown(null)
+          setHeroScreen(false)
+          setTrade(null)
+          closeCombat()
+          setMainMenuOpen(false)
+          setDateNotice(null)
+          setLevelUpNotice(null)
+          setOptionsHudNotice(null)
+          pendingLevelUpRef.current = null
+          lastTownRef.current = null
+          setActiveTownId(null)
+          clearAiTraces()
+          aiRanKeyRef.current = ''
+          setAiPhase('idle')
+          setMapInputLocked(false)
+          setMapCameraFollowMoves(true)
+          setMainMenuOpen(false)
+          setHexScale(parseHexSize(getSession().game.settings.hex_size))
+          syncGameDifficultyFromSession(getSession())
+          setMapEpoch((n) => n + 1)
+        },
+      })
+    })
+  }, [closeCombat])
+
   const onCombatExit = useCallback(
     (levelUp?: LevelUpNotice | null, archive?: CombatLogExitPayload) => {
       if (archive && combat) {

@@ -21,7 +21,7 @@ import { classDisciplines } from './libraryRules'
 import { HeroAbilitiesPanel } from './HeroAbilitiesPanel'
 import { HeroInventory } from './HeroInventory'
 import { heroAbilitiesHeader, heroPassiveDisplay } from './heroPassiveDisplay'
-import { heroDisplayStats } from './statCatalog'
+import { formatHeroStatDisplayValue, heroDisplayStats } from './statCatalog'
 import { AbilityTip } from './AbilityTip'
 
 type HeroScreenProps = {
@@ -126,7 +126,9 @@ export function HeroScreen({
                     label
                   )}
                   <span className="hero-stats-value">
-                    {stats ? stats[column] : '—'}
+                    {stats
+                      ? formatHeroStatDisplayValue(column, stats[column])
+                      : '—'}
                   </span>
                 </div>
               )

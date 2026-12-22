@@ -1,6 +1,7 @@
 import type { Axial } from '../hex/hero'
 import { axialNeighborDirs } from '../hex/pathfinding'
-import type { CombatStack } from './battle'
+import type { CombatStack, CombatTombstone } from './battle'
+import { stackFromTombstone } from './tombstone'
 import { footprintAlong } from './occupancy'
 import { combatStackFootprint } from './movement'
 import type { ReferenceCatalog } from '../town/catalog'
@@ -83,6 +84,32 @@ export function fctPopupStartHex(
     hex: beyondFront,
     justify: facingEast ? 'right' : 'left',
   }
+}
+
+/** Living row, display row, or tomb hex for FCT anchoring (includes post-wipe targets). */
+export function resolveCombatStackForFctPlacement(
+  stackId: string,
+  placementStacks: CombatStack[],
+  liveStacks: CombatStack[],
+  tombstones: CombatTombstone[],
+  catalog: ReferenceCatalog,
+  beforeStacks?: Map<string, CombatStack>,
+): CombatStack | null {
+  const direct =
+    placementStacks.find((row) => row.id === stackId) ??
+    liveStacks.find((row) => row.id === stackId)
+  if (direct) {
+    return direct
+  }
+  const before = beforeStacks?.get(stackId)
+  if (before && before.qty > 0) {
+    return before
+  }
+  const tomb = tombstones.find((row) => row.id === stackId)
+  if (!tomb) {
+    return null
+  }
+  return stackFromTombstone(tomb, catalog, 1)
 }
 
 export function fctAnchorForStack(

@@ -122,7 +122,7 @@ export function buildShadowZone(
 
 /**
  * Place Shadow on hexes that have no ground effect yet (never overwrite).
- * Merges into an existing Shadow zone when possible; otherwise adds a new one.
+ * One battle record per hex (G22-44).
  */
 export function placeShadowOnEmptyHexes(
   battle: CombatBattle,
@@ -135,32 +135,11 @@ export function placeShadowOnEmptyHexes(
   if (toPlace.length === 0) {
     return battle
   }
-  // Prefer appending hexes onto an existing same-side Shadow zone.
-  const existing = (battle.groundEffects ?? []).find(
-    (zone) =>
-      zone.templateId === SHADOW_GROUND_EFFECT_ID &&
-      zone.casterSide === casterSide,
-  )
-  if (existing) {
-    return {
-      ...battle,
-      groundEffects: (battle.groundEffects ?? []).map((zone) =>
-        zone.id === existing.id
-          ? {
-              ...zone,
-              hexKeys: [...new Set([...zone.hexKeys, ...toPlace])],
-            }
-          : zone,
-      ),
-    }
+  const zones = [...(battle.groundEffects ?? [])]
+  for (const key of toPlace) {
+    zones.push(buildShadowZone(catalog, [key], casterSide))
   }
-  return {
-    ...battle,
-    groundEffects: [
-      ...(battle.groundEffects ?? []),
-      buildShadowZone(catalog, toPlace, casterSide),
-    ],
-  }
+  return { ...battle, groundEffects: zones }
 }
 
 function pickRandomKeys(

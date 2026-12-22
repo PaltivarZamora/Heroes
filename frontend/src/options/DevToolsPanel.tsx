@@ -304,10 +304,7 @@ export function DevToolsPanel({
   }
 
   const fixedKinds: { kind: FixedFightKind; label: string }[] = [
-    { kind: 'pit_fiends', label: 'Pit Fiends' },
-    { kind: 'raise_demons', label: 'Raise Demons' },
     { kind: 'holy_wrath', label: 'Holy Wrath' },
-    { kind: 'for_the_hoard', label: 'For the Hoard' },
     { kind: 'fight_yourself', label: 'Fight Yourself' },
     { kind: 'boat_vs_boat', label: 'Boat vs Boat' },
     { kind: 'boat_vs_land', label: 'Boat vs Land' },

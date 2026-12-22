@@ -12,6 +12,7 @@ import type { CombatStack } from './battle'
 import { isHeroStack } from './battle'
 import { applyStackHeal, applyVampiricRevive } from './attack'
 import { occupancyKey } from './occupancy'
+import { axialNeighborDirs } from '../hex/pathfinding'
 import { incomingDir } from './shapes'
 
 /** Goblin Hammersmith: ally with matching tag may be targeted for heal. */
@@ -199,6 +200,31 @@ export function barrierLineHexes(
     seen.add(occupancyKey(added.q, added.r))
   }
   return out.slice(0, want)
+}
+
+/** Nearest axial line axis from `middle` toward `pointer` (for Barrier aim phase 2). */
+export function barrierAxisFromPointer(middle: Axial, pointer: Axial): Axial {
+  const dq = pointer.q - middle.q
+  const dr = pointer.r - middle.r
+  if (dq === 0 && dr === 0) {
+    return { q: 1, r: 0 }
+  }
+  const mx = dq
+  const mz = dr
+  const my = -mx - mz
+  let best = axialNeighborDirs()[0]!
+  let bestDot = -Infinity
+  for (const dir of axialNeighborDirs()) {
+    const dx = dir.q
+    const dz = dir.r
+    const dy = -dx - dz
+    const dot = mx * dx + my * dy + mz * dz
+    if (dot > bestDot) {
+      bestDot = dot
+      best = dir
+    }
+  }
+  return { q: best.q, r: best.r }
 }
 
 /** Direction for a barrier line. Prefer explicit cast orientation; else caster→aim. */

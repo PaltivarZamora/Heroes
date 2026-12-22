@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { ReferenceCatalog } from '../town/catalog'
-import type { CombatStack } from './battle'
+import type { CombatStack, CombatTombstone } from './battle'
 import type { CombatDisplayEvent } from './combatDisplayEvent'
 import { flattenBundleBadgeUpdates } from './combatDisplayEvent'
 import type { HitDisplayBundle } from './combatDisplayEvent'
@@ -12,7 +12,10 @@ import {
   fctLineUsesSkull,
   orderFctLines,
 } from './combatFctFormat'
-import { fctAnchorForStack } from './combatFctPlacement'
+import {
+  fctAnchorForStack,
+  resolveCombatStackForFctPlacement,
+} from './combatFctPlacement'
 import type { FctLine } from './combatDisplayEvent'
 
 type ActiveLine = {
@@ -29,8 +32,18 @@ type ActiveLine = {
 }
 
 export type CombatFctSink = {
-  emitBundle: (bundle: HitDisplayBundle, stacks: CombatStack[]) => void
-  emitEvents: (events: CombatDisplayEvent[], stacks: CombatStack[]) => void
+  emitBundle: (
+    bundle: HitDisplayBundle,
+    stacks: CombatStack[],
+    tombstones?: CombatTombstone[],
+    beforeStacks?: Map<string, CombatStack>,
+  ) => void
+  emitEvents: (
+    events: CombatDisplayEvent[],
+    stacks: CombatStack[],
+    tombstones?: CombatTombstone[],
+    beforeStacks?: Map<string, CombatStack>,
+  ) => void
   clear: () => void
   _registerContainer?: (el: HTMLDivElement | null) => void
   _tick?: (nowMs: number) => void
@@ -84,6 +97,7 @@ export function createCombatFctSink(opts: {
   hexPx: number
   playableKeys: Set<string>
   stacksForPlacement: () => CombatStack[]
+  tombsForPlacement: () => CombatTombstone[]
   onBadgeQty?: (updates: Record<string, number>) => void
   paintNowMs: () => number
 }): CombatFctSink | null {
@@ -121,14 +135,12 @@ export function createCombatFctSink(opts: {
     container = el
   }
 
-  const pushPopup = (stackId: string, event: CombatDisplayEvent) => {
+  const pushPopup = (
+    stack: CombatStack,
+    event: CombatDisplayEvent,
+  ) => {
     const rows = filterLines(orderFctLines(event.lines), config)
     if (rows.length === 0) {
-      return
-    }
-    const stack =
-      opts.stacksForPlacement().find((row) => row.id === stackId) ?? null
-    if (!stack) {
       return
     }
     const anchor = fctAnchorForStack(
@@ -141,17 +153,17 @@ export function createCombatFctSink(opts: {
     if (!anchor) {
       return
     }
-    let col = columns.get(stackId)
+    let col = columns.get(stack.id)
     if (!col) {
       col = { lines: [], risePx: 0 }
-      columns.set(stackId, col)
+      columns.set(stack.id, col)
     }
     const born = opts.paintNowMs()
     for (const row of rows) {
       seq += 1
       col.lines.push({
         id: seq,
-        stackId,
+        stackId: stack.id,
         text: row.text,
         color: row.color,
         icon: row.icon,
@@ -178,22 +190,49 @@ export function createCombatFctSink(opts: {
     }
   }
 
+  const stackForPopup = (
+    stackId: string,
+    placementStacks: CombatStack[],
+    tombstones: CombatTombstone[],
+    beforeStacks?: Map<string, CombatStack>,
+  ): CombatStack | null =>
+    resolveCombatStackForFctPlacement(
+      stackId,
+      placementStacks,
+      opts.stacksForPlacement(),
+      tombstones.length > 0 ? tombstones : opts.tombsForPlacement(),
+      opts.catalog,
+      beforeStacks,
+    )
+
   return {
-    emitBundle: (bundle, stacks) => {
+    emitBundle: (bundle, stacks, tombstones = [], beforeStacks) => {
       opts.onBadgeQty?.(flattenBundleBadgeUpdates(bundle))
-      const placementStacks = stacks
       for (const ev of bundle.events) {
-        const stack = placementStacks.find((row) => row.id === ev.stackId)
+        const stack = stackForPopup(
+          ev.stackId,
+          stacks,
+          tombstones,
+          beforeStacks,
+        )
         if (stack) {
-          pushPopup(ev.stackId, ev)
+          pushPopup(stack, ev)
         }
       }
     },
-    emitEvents: (events, _stacks) => {
+    emitEvents: (events, stacks, tombstones = [], beforeStacks) => {
       const map: Record<string, number> = {}
       for (const ev of events) {
         map[ev.stackId] = ev.badgeQty
-        pushPopup(ev.stackId, ev)
+        const stack = stackForPopup(
+          ev.stackId,
+          stacks,
+          tombstones,
+          beforeStacks,
+        )
+        if (stack) {
+          pushPopup(stack, ev)
+        }
       }
       opts.onBadgeQty?.(map)
     },

@@ -1,6 +1,12 @@
 import type { Axial } from '../hex/hero'
 import { hexDistance } from '../hex/pathfinding'
 import type { Hero } from '../session/types'
+import {
+  pushSpellFxMoment,
+  type SpellFxMoment,
+  VAMPIRIC_STRIKE_ABILITY_ID,
+} from './spellFxMoments'
+import { noteGuardianAngelSaveFromDamage } from './guardianAngelSave'
 import type { ReferenceCatalog, UnitRow } from '../town/catalog'
 import {
   commandingHeroStats,
@@ -26,11 +32,10 @@ import {
   type ShapeGeometryOpts,
 } from './actionOrigin'
 import {
-  combatSpeedChangedSides,
   isHeroStack,
   mergeUnitDeaths,
   moveStack,
-  resortRemainingInitiativeForSides,
+  resortBattleAfterCombatSpeedChange,
   tryFervorChain,
   scaleBySignedPct,
   stackCombatSpeed,
@@ -248,11 +253,9 @@ export function outputTotalPct(stack: CombatStack, kind: DmgKind): number {
 }
 
 /**
- * Flat unit soak (Defense/Resistance × defender qty) → hero % → stack buff %.
- * Flat soak scales with the defending stack: each creature blocks individually.
- * Default floor is 1 for the whole damage packet; callers that still need a
- * per-connecting-attacker chip floor pass `minDamage`.
- * `blocked` is the total taken off raw.
+ * BR G22-59: all % reductions apply to the raw packet first; then flat soak + HP
+ * walk (logged damage = HP actually removed). `blocked` is everything removed by
+ * hero/stack/outgoing % plus flat Defense/Resistance soak (combat log).
  */
 export function mitigateIncoming(
   raw: number,
@@ -260,10 +263,15 @@ export function mitigateIncoming(
   catalog: ReferenceCatalog,
   kind: DmgKind,
   defenderHero: Hero | undefined,
-  opts?: { ignoreArmor?: boolean; minDamage?: number },
+  opts?: {
+    ignoreArmor?: boolean
+    minDamage?: number
+    /** Attacker outgoing total % (same sign as strike output). */
+    outgoingPct?: number
+  },
 ): { damage: number; blocked: number; blockBy: BlockLabel | null } {
   if (raw <= 0 || target.indestructible) {
-    return { damage: 0, blocked: Math.max(0, raw), blockBy: null }
+    return { damage: 0, blocked: 0, blockBy: null }
   }
   // Arcane Shield: Magic damage is fully negated; Physical applies normally.
   if (
@@ -272,40 +280,76 @@ export function mitigateIncoming(
   ) {
     return { damage: 0, blocked: Math.max(0, raw), blockBy: 'Resistance' }
   }
-  const defQty = Math.max(0, target.qty)
+  const label: BlockLabel = kind === 'magic' ? 'Resistance' : 'Defense'
+  let packet = raw
+  let pctBlocked = 0
+
+  if (defenderHero) {
+    const stats = heroEffectiveStatsForHero(catalog, defenderHero)
+    const heroPct = kind === 'magic' ? stats.resist : stats.defense
+    const next = reduceByPct(packet, heroPct)
+    pctBlocked += packet - next
+    packet = next
+  }
+  const buffPct =
+    kind === 'magic'
+      ? (target.mitigationPct?.resistance ?? 0)
+      : (target.mitigationPct?.defense ?? 0)
+  if (buffPct) {
+    const next = reduceByPct(packet, buffPct)
+    pctBlocked += packet - next
+    packet = next
+  }
+  const outgoing = opts?.outgoingPct ?? 0
+  if (outgoing) {
+    const before = packet
+    packet = scaleBySignedPct(packet, outgoing)
+    pctBlocked += before - packet
+  }
+
+  const floor =
+    opts?.ignoreArmor === true ? 0 : Math.max(1, opts?.minDamage ?? 1)
+  if (floor > 0) {
+    packet = Math.max(floor, packet)
+  }
+
   const soakPer =
     opts?.ignoreArmor === true
       ? 0
       : kind === 'magic'
         ? stackResistance(target, catalog)
         : stackDefense(target, catalog)
-  const soak = soakPer * defQty
-  const label: BlockLabel = kind === 'magic' ? 'Resistance' : 'Defense'
-  const floor =
-    opts?.ignoreArmor === true
-      ? 0
-      : Math.max(1, opts?.minDamage ?? 1)
-  let dealt =
-    opts?.ignoreArmor === true ? Math.max(0, raw) : Math.max(floor, raw - soak)
-  let blocked = Math.max(0, raw - dealt)
-  if (defenderHero) {
-    const stats = heroEffectiveStatsForHero(catalog, defenderHero)
-    const heroPct = kind === 'magic' ? stats.resist : stats.defense
-    const afterHero = reduceByPct(dealt, heroPct)
-    blocked += dealt - afterHero
-    dealt = afterHero
+  const maxHp = stackMaxHealth(target, catalog)
+  let qty = Math.max(0, target.qty)
+  let hp = Math.max(1, Math.min(maxHp, target.topHealth))
+  let remaining = packet
+  let hpDamage = 0
+  let soakBlocked = 0
+
+  while (remaining > 0 && qty > 0) {
+    if (soakPer > 0) {
+      soakBlocked += Math.min(soakPer, remaining)
+      remaining -= soakPer
+      if (remaining <= 0) {
+        break
+      }
+    }
+    if (remaining >= hp) {
+      hpDamage += hp
+      remaining -= hp
+      qty -= 1
+      hp = maxHp
+    } else {
+      hpDamage += remaining
+      remaining = 0
+    }
   }
-  const buffPct =
-    kind === 'magic'
-      ? (target.mitigationPct?.resistance ?? 0)
-      : (target.mitigationPct?.defense ?? 0)
-  const afterBuff = reduceByPct(dealt, buffPct)
-  blocked += dealt - afterBuff
-  dealt = afterBuff
+
+  const blocked = pctBlocked + soakBlocked
   return {
-    damage: dealt,
+    damage: hpDamage,
     blocked,
-    blockBy: soak > 0 || blocked > 0 ? label : null,
+    blockBy: blocked > 0 ? label : null,
   }
 }
 
@@ -1542,7 +1586,10 @@ export function writeCombatStack(
   id: string,
   next: CombatStack | null,
 ): CombatStack[] {
-  if (!next || next.qty <= 0) {
+  if (next != null && next.qty <= 0) {
+    next = null
+  }
+  if (!next) {
     return stacks.filter((row) => row.id !== id)
   }
   return stacks.map((row) => (row.id === id ? next : row))
@@ -1649,9 +1696,8 @@ type BlockLabel = 'Defense' | 'Resistance'
 /**
  * Per attacking creature roll, then one mitigation pass (BR 4-12):
  * roll → dmg_pct → min_range penalty → Hover ground-melee ×0.5 (summed) →
- * flat Defense/Resistance × defender qty (floor ≥ connecting attackers) →
- * hero % → incoming buff % → stack outgoing % → per-connecting crit →
- * bonus_dmg_tag/mult on the total.
+ * rolls → per-connecting crit → bonus_dmg_tag/mult on raw total → hero % →
+ * incoming buff % → attacker outgoing % → minDamage floor → flat soak + HP walk.
  */
 export function computeStrikeDamage(
   striker: CombatStack,
@@ -1756,36 +1802,30 @@ export function computeStrikeDamage(
       crits: 0,
     }
   }
-  // Flat soak uses defender qty; chip floor stays 1 per connecting attacker
-  // (re-anchoring the floor to defender qty would inflate hits when raw < defQty).
-  const mit = mitigateIncoming(totalRaw, target, catalog, kind, defenderHero, {
-    ignoreArmor,
-    minDamage: connects,
-  })
-  let damage = scaleBySignedPct(mit.damage, totalPct)
-  let blocked = mit.blocked + Math.max(0, mit.damage - damage)
   let crits = 0
-  // Crits still roll once per connecting creature against an equal share of
-  // post-mitigation damage so multi-stack crit rate is unchanged.
+  // Crits roll once per connecting creature against an equal share of raw damage.
   // Curse (prevents_critical): skip all crit rolls for the duration.
   const canCrit = (striker.preventsCriticalRoundsLeft ?? 0) <= 0
-  const critBase = connects > 0 ? Math.floor(damage / connects) : damage
+  const critBase = connects > 0 ? Math.floor(totalRaw / connects) : totalRaw
   if (canCrit) {
     for (let i = 0; i < connects; i += 1) {
-      if (damage > 0 && crit.pct > 0 && random() * 100 < crit.pct) {
-        const base = critBase > 0 ? critBase : damage
-        damage += critBonusDamage(base, crit.amt, crit.minBonus)
+      if (totalRaw > 0 && crit.pct > 0 && random() * 100 < crit.pct) {
+        const base = critBase > 0 ? critBase : totalRaw
+        totalRaw += critBonusDamage(base, crit.amt, crit.minBonus)
         crits += 1
       }
     }
   }
-  if (applyTagBonus && damage > 0) {
-    const beforeTag = damage
-    damage = Math.max(0, Math.floor(damage * bonusMult))
-    if (damage < beforeTag) {
-      blocked += beforeTag - damage
-    }
+  if (applyTagBonus && totalRaw > 0) {
+    totalRaw = Math.max(0, Math.floor(totalRaw * bonusMult))
   }
+  const mit = mitigateIncoming(totalRaw, target, catalog, kind, defenderHero, {
+    ignoreArmor,
+    minDamage: connects,
+    outgoingPct: totalPct,
+  })
+  const damage = mit.damage
+  const blocked = mit.blocked
   return {
     damage,
     blocked,
@@ -2200,6 +2240,7 @@ function applyKillChainDeathPulse(
   tiles: CombatTile[],
   heroes: CombatHeroes | undefined,
   _random: () => number = Math.random,
+  spellFxMoments?: SpellFxMoment[],
 ): {
   stacks: CombatStack[]
   lines: string[]
@@ -2324,6 +2365,9 @@ function applyKillChainDeathPulse(
     displayBundles.push(
       damageKillStackBundle(after, taken, applied.killed),
     )
+    if (spellFxMoments) {
+      noteGuardianAngelSaveFromDamage(spellFxMoments, catalog, applied)
+    }
   }
   return { stacks: nextStacks, lines, hitKeys, unitDeaths, displayBundles }
 }
@@ -2795,6 +2839,7 @@ export function resolveAttack(
   midBattleAppears?: MidBattleAppearSlot[]
   midBattleLeaveFields?: MidBattleLeaveFieldSlot[]
   selfRezDisplayStackIds?: string[]
+  spellFxMoments?: import('./spellFxMoments').SpellFxMoment[]
 } | null {
   const before = battle.stacks.find((row) => row.id === attackerId)
   if (!before || before.qty <= 0) {
@@ -3364,6 +3409,8 @@ export function resolveAttack(
 
   const live = (id: string) => stacks.find((row) => row.id === id) ?? null
 
+  const spellFxMoments: import('./spellFxMoments').SpellFxMoment[] = []
+
   const applyVampiricFromDamage = (
     striker: CombatStack,
     pool: number,
@@ -3381,9 +3428,21 @@ export function resolveAttack(
       `Vampiric Strike: ${striker.qty} ${name} now ${next.stack.qty}/${next.stack.startingQty} (front ${next.stack.topHealth}/${full}).`,
     )
     healKeys.push(occupancyKey(striker.q, striker.r))
-    strikeMomentExtras.push(
-      healStackBundle(next.stack, next.healed, next.revived),
-    )
+    const bundle = healStackBundle(next.stack, next.healed, next.revived)
+    strikeMomentExtras.push(bundle)
+    if (next.revived > 0) {
+      pushSpellFxMoment(
+        spellFxMoments,
+        catalog,
+        VAMPIRIC_STRIKE_ABILITY_ID,
+        'trigger',
+        {
+          revived: [striker.id],
+          targets: [striker.id],
+        },
+        { syncStackId: striker.id, bundles: [bundle] },
+      )
+    }
     return next.stack
   }
 
@@ -3745,6 +3804,8 @@ export function resolveAttack(
               catalog,
               tiles,
               heroes,
+              random,
+              spellFxMoments,
             )
             stacks = boom.stacks
             lines.push(...boom.lines)
@@ -3838,6 +3899,9 @@ export function resolveAttack(
               inflicts: retalInflicts,
             }),
           )
+          if (struck.guardianSaved && struck.stack) {
+            noteGuardianAngelSaveFromDamage(spellFxMoments, catalog, struck)
+          }
         }
         if (useCry && cry) {
           const left = cry.usesLeft - 1
@@ -4294,6 +4358,8 @@ export function resolveAttack(
           catalog,
           tiles,
           heroes,
+          random,
+          spellFxMoments,
         )
         stacks = boom.stacks
         lines.push(...boom.lines)
@@ -4445,6 +4511,9 @@ export function resolveAttack(
         inflicts: inflictOutcomes,
       })
       offensiveHitBundles.set(def.id, bundle)
+      if (struck.guardianSaved && struck.stack) {
+        noteGuardianAngelSaveFromDamage(spellFxMoments, catalog, struck)
+      }
     }
     return { pool, kills }
   }
@@ -4970,13 +5039,24 @@ export function resolveAttack(
   // Gladiator-style Slow (and any other mid-strike speed change): shift the
   // affected side's remaining initiative immediately, same as haste buffs.
   // Chronomancer Temporal Bolt is an explicit exception (skipInitiativeResort).
-  const slowedSides = combatSpeedChangedSides(battle, nextBattle, catalog)
-  if (slowedSides.length > 0 && !skipInitiativeResort) {
-    nextBattle = resortRemainingInitiativeForSides(
+  if (!skipInitiativeResort) {
+    const resort = resortBattleAfterCombatSpeedChange(
+      battle,
       nextBattle,
       catalog,
-      slowedSides,
     )
+    nextBattle = resort.battle
+    if (resort.handover) {
+      const promoted = nextBattle.stacks.find(
+        (row) => row.id === resort.handover!.newActiveStackId,
+      )
+      if (promoted) {
+        const speed = stackCombatSpeed(promoted, catalog) ?? 0
+        lines.push(
+          `${stackName(catalog, promoted.unitId)} acts first (Speed now ${speed})`,
+        )
+      }
+    }
   }
   const heroesChanged =
     heroState.atk !== heroes?.atk || heroState.def !== heroes?.def
@@ -5038,6 +5118,7 @@ export function resolveAttack(
     ...(extraShotAnim.length > 0 ? { extraShotAnim } : {}),
     ...(midBattleAppears.length > 0 ? { midBattleAppears } : {}),
     ...(midBattleLeaveFields.length > 0 ? { midBattleLeaveFields } : {}),
+    ...(spellFxMoments.length > 0 ? { spellFxMoments } : {}),
     ...(selfRezDisplayStackIds ? { selfRezDisplayStackIds } : {}),
   }
 }

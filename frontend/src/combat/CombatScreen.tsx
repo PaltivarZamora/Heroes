@@ -7,6 +7,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react'
+import { flushSync } from 'react-dom'
 import { Application, Container, Graphics, Sprite } from 'pixi.js'
 import type { Hex } from 'honeycomb-grid'
 import { clientPointInElement } from '../layout/clientPointer'
@@ -86,11 +87,37 @@ import {
   unitBattleSpriteStem,
   type BattleUnitSheetSet,
 } from './battleUnitSheet'
+import { preloadStandPictureLayouts } from './standPictureFoot'
 import { resetBattleUnitSoundWarnings } from './battleUnitSound'
 import {
   ensureAdvFallbackGlowWarning,
   resetAdvancedBorrowSessionLog,
 } from '../town/unitArtFallback'
+import {
+  battleOpenPhase,
+  logBattleOpenPhase,
+} from './battleOpenTiming'
+import {
+  preloadSpellFxArt,
+  spellFxStemsForCombatHeroes,
+} from './spellFxArt'
+import {
+  ensureSpellFxAnimConfigWarnings,
+  spellFxSettings,
+} from './spellFxConfig'
+import {
+  abilityUsesSpellFxVisuals,
+  presentCombatSpellFxMoments,
+  presentSpellBundlesStaggered,
+  runHeroSpellFxTimeline,
+} from './spellFxPresentation'
+import {
+  combatVisibleFieldTopY,
+} from './combatFieldViewport'
+import { spellFxVisibilityCtxFromField } from './spellFxCombatLog'
+import { GUARDIAN_ANGEL_ABILITY_ID, type SpellFxMoment } from './spellFxMoments'
+import { spellFxUnitLabel } from './spellFxCombatLog'
+import { groundEffectDepthSortsWithUnits } from './groundEffectCatalogResolve'
 import { resetUnitCorpsePictureSessionCache } from '../town/unitCorpsePicture'
 import { cutMountMoveSound } from '../audio/heroMountMoveSound'
 import {
@@ -98,6 +125,8 @@ import {
   CombatBattleCorpseLayer,
   CombatBattleDieFxLayer,
   CombatBattleLivingSpritesLayer,
+  CombatBattleSpellBoltLayer,
+  CombatBattleSpellGroundLayer,
 } from './CombatBattleAnimLayer'
 import {
   appendBattleAnimCombatLog,
@@ -113,10 +142,24 @@ import { collectResolvedHitBundles } from './combatDisplayEvent'
 import { emitCombatDisplay } from './combatDisplayEmit'
 import { buildStackIconLineSnaps } from './iconLineBattlePaint'
 import { iconLineLayout } from './iconLineConfig'
+import { clearBattleFieldOverlayChrome } from './battleEndPresentation'
 import {
-  clearIconLineRegistry,
-  syncIconLineFromDisplayStacks,
-} from './iconLineRegistry'
+  buildHeroCastDisplayHold,
+  collectHeroCastAffectedStackIds,
+  collectSpellBuffIconHoldStackIds,
+  heroCastBeatLinkedAppears,
+  heroCastDisplayForCoverHandoff,
+  heroCastHitBundles,
+  releaseHeroCastStacksOnDisplay,
+  stackIdsFromHitBundles,
+} from './heroCastDisplayHold'
+import { runPushSlidePresentations } from './pushSlidePresentation'
+import {
+  logPushSlideFinishHeroCastMeta,
+  logPushSlideQueued,
+  logPushSlideSkipped,
+} from './pushSlideDevLog'
+import { syncIconLineFromDisplayStacks } from './iconLineRegistry'
 import { devToolsEnabled, loadPlayerSettings } from '../settings/playerSettings'
 import {
   armBattleStallWatch,
@@ -141,9 +184,17 @@ import {
   buildBeatStartTimes,
   filterFlashesForHiddenAppears,
   runMidBattleAppearPresentation,
+  setAppearPaintPlaceholders,
   stacksHiddenForAppearPaint,
   type MidBattleAppearPaint,
 } from './battleAppearPresentation'
+import { CombatBattlefieldShakeWrap } from './CombatBattlefieldShakeWrap'
+import type { CameraShakeSpec } from './spellFxCameraShake'
+import {
+  clearedGroundEffectKeys,
+  clearedTerrainBlockerStackIds,
+  mergeClearedBlockerHexesIntoSnapshot,
+} from './spellClearPresentation'
 import { runMidBattleDisappearPresentation } from './battleDisappearPresentation'
 import type { MidBattleDisappearPaint } from './battleDisappearPresentation'
 import { removeStackLeavesField } from './battleLeaveField'
@@ -180,6 +231,10 @@ import {
   type CombatImpactVisual,
   type CombatProjectileVisual,
   type CombatShapeVisual,
+  type CombatSpellBehindVisual,
+  type CombatSpellGroundVisual,
+  type CombatSpellBoltVisual,
+  type CombatSpellUnitGlowVisual,
   type StackBattleVisual,
 } from './combatUnitAnimVisual'
 import {
@@ -207,6 +262,7 @@ import {
   mapUseTerrainImages,
   hexTerrainByName,
   type AbilityRow,
+  type ReferenceCatalog,
 } from '../town/catalog'
 import {
   effectiveCombatEndTimerSec,
@@ -224,6 +280,7 @@ import { formatAmount } from '../hex/resources'
 import type { UnitStackView } from '../town/unitStack'
 import {
   activeStack,
+  stackMayTakeTurn,
   advanceTurn,
   clearFervorStreak,
   createBattle,
@@ -254,14 +311,18 @@ import {
 } from './heroMountBattleSheet'
 import {
   defaultBattleFootOffsetPct,
-  resetBattleStackPaintOrderCache,
   resolveLivingStacksPaintOrder,
 } from './battleStackPaintOrder'
 import { CombatGroundEffectArt } from './CombatGroundEffectArt'
-import { BattlePaintFrame } from './BattlePaintFrame'
 import {
-  advanceBattlePaintClock,
+  BattlePaintFrame,
+  type BattlePaintRenderRef,
+} from './BattlePaintFrame'
+import {
   battlePaintNowMsRef,
+  registerBattlePaintFrameHook,
+  advanceBattlePaintClock,
+  setBattlePaintLoopEnabled,
 } from './battlePaintClock'
 import {
   battleLeakCountersEnabled,
@@ -320,6 +381,11 @@ import {
 import { retreatAfterAttackPresentation } from './retreatAfterAttack'
 import { combatOwnerPlayer, decideCombatAction } from '../ai/combat'
 import { decideHeroAbility } from '../ai/heroAbility'
+import {
+  formatFailSafeError,
+  armAiStackTurnFailSafe,
+  logAiTurnFailSafe,
+} from '../ai/aiTurnFailSafe'
 import { allyHealMissingConfigLogLine } from '../ai/allyHealCombat'
 import {
   applyConsumedCondition,
@@ -349,6 +415,7 @@ import {
 } from './coverSwapDisplay'
 import {
   awaitPresentedDisplayReactions,
+  spellDisplayReactionTargetIds,
   type EmitFctPresentationOpts,
 } from './spellDisplayPresentation'
 import {
@@ -358,21 +425,30 @@ import {
 import { healStackBundle } from './combatDisplayBuilders'
 import { preloadCoverEffects, type CoverEffectSheet } from './battleCoverSwap'
 import { coverEffectNamesForPreload } from './battleCoverSwapConfig'
-import { clearCoverRuntimes } from './coverRuntimeRegistry'
+import {
+  clearCoverRuntimes,
+  setCoverRuntimeHandoffHooks,
+} from './coverRuntimeRegistry'
 import {
   resolveAbility,
   abilityAimImpactKeys,
+  filterAbilityAimImpactKeys,
+  abilityIsBarrierPlacement,
   abilityNeedsHexTarget,
   abilityUsesLinePlacementPreview,
   abilityUsesLocalizedEmptyHexAim,
   abilityValidHexKeys,
   parseTarget,
 } from './ability'
+import { barrierAxisFromPointer } from './factory'
 import { applyStandingHazards, type HazardTick } from './hazards'
+import {
+  seedDevTurnStartHazardTest,
+  type DevTurnStartHazardVariant,
+} from '../dev/devTurnStartHazardTest'
 import { applyTerrainGrowth, tryTempestStormScatter } from './confluence'
 import { applyUnitRegenAtTurnStart } from './unitRegen'
 import { visibleGroundEffects } from './groundEvasion'
-import { tryAutoSplitOnTurn } from './mudSplit'
 import {
   combatAttackAimFromIntent,
   canStrikeThisTurn,
@@ -403,6 +479,7 @@ import {
   UnitBattleHoverTipBody,
 } from './battleHoverTip'
 import {
+  abilityCastCost,
   abilityCooldownReady,
   canAffordAbility,
   deductAbilityCost,
@@ -802,6 +879,10 @@ function isSiegeFixtureArt(unit: ReturnType<typeof unitById>): boolean {
   return isWallSegmentUnit(unit) || isSiegeEngineUnit(unit)
 }
 
+const battlePaintRenderRef: BattlePaintRenderRef = {
+  current: () => null,
+}
+
 export function CombatScreen({
   attackerHeroId,
   defenderHeroId,
@@ -869,7 +950,51 @@ export function CombatScreen({
   const logRef = useRef<BattleLog | null>(null)
   const summaryRef = useRef<CombatSummary | null>(null)
   const movingRef = useRef(false)
+  const flushPopupsAfterMovingRef = useRef<() => void>(() => {})
+  const unlockBattleInput = (reason: string) => {
+    noteBattleMoving(false, reason)
+    movingRef.current = false
+    setMoving(false)
+    flushPopupsAfterMovingRef.current()
+  }
+  const disarmAiTurnFailSafe = () => {
+    aiTurnFailSafeDisarmRef.current?.()
+    aiTurnFailSafeDisarmRef.current = null
+  }
+  const armAiTurnFailSafeForStack = (stackId: string) => {
+    disarmAiTurnFailSafe()
+    aiTurnFailSafeDisarmRef.current = armAiStackTurnFailSafe(stackId, () => {
+      unlockBattleInput('ai-turn-fail-safe')
+      setLog(null)
+      const live = battleRef.current
+      const stack = live?.stacks.find((row) => row.id === stackId)
+      if (live && stack && stack.qty > 0 && !stack.hasActedThisRound) {
+        presentTurnEndRef.current(live, stackId, [], false, true)
+      }
+    })
+  }
+  const runAiAutoActSafe = (stackId: string, run: () => void) => {
+    try {
+      run()
+    } catch (err) {
+      logAiTurnFailSafe('auto-act', formatFailSafeError(err))
+      unlockBattleInput('ai-auto-act-error')
+      const live = battleRef.current
+      const stack = live?.stacks.find((row) => row.id === stackId)
+      if (live && stack && stack.qty > 0 && !stack.hasActedThisRound) {
+        presentTurnEndRef.current(live, stackId, [], false, true)
+      }
+    } finally {
+      const live = battleRef.current
+      const stack = live?.stacks.find((row) => row.id === stackId)
+      if (stack?.hasActedThisRound) {
+        disarmAiTurnFailSafe()
+      }
+    }
+  }
   const walkGenRef = useRef(0)
+  /** Cancels in-flight push-slide presentation (not walkGen — avoids Strict Mode / walk abort). */
+  const pushSlideGenRef = useRef(0)
   const fieldRef = useRef<FieldView | null>(null)
   /** Bumped when committed battle or field tiles change (hover stand-search cache). */
   const hoverBattleCommitVersionRef = useRef(0)
@@ -880,6 +1005,7 @@ export function CombatScreen({
   /** Same field object must not write the opening log twice (effect re-run). */
   const battleSetupFieldRef = useRef<FieldView | null>(null)
   const aiTurnLockedRef = useRef(false)
+  const aiTurnFailSafeDisarmRef = useRef<(() => void) | null>(null)
   const waypointPlanRef = useRef<WaypointPlan | null>(null)
   const presentAttackRef = useRef<
     (
@@ -913,6 +1039,7 @@ export function CombatScreen({
         lineDir?: { q: number; r: number } | null
       },
       holdUnitTurn?: boolean,
+      castSource?: string,
     ) => boolean
   >(() => false)
   const performCombatIntentRef = useRef<
@@ -930,7 +1057,6 @@ export function CombatScreen({
     gold?: number
   } | null>(null)
   const moatStartKeyRef = useRef<string | null>(null)
-  const splitStartKeyRef = useRef<string | null>(null)
   const [field, setField] = useState<FieldView | null>(null)
   const combatBodyRef = useRef<HTMLDivElement>(null)
   const [combatFieldScale, setCombatFieldScale] = useState(1)
@@ -952,10 +1078,38 @@ export function CombatScreen({
     ro.observe(body)
     return () => ro.disconnect()
   }, [field])
+  const spellFxVisibleFieldTopY = (fieldHeight: number) =>
+    combatVisibleFieldTopY(
+      combatBodyRef.current?.clientHeight ?? 0,
+      fieldHeight,
+      combatFieldScale,
+    )
+  const spellFxVisibilityCtx = (fieldWidth: number, fieldHeight: number) =>
+    spellFxVisibilityCtxFromField(
+      !battleFieldOverlaysHiddenRef.current && !summaryRef.current,
+      fieldWidth,
+      fieldHeight,
+      combatBodyRef.current?.clientWidth ?? 0,
+      combatBodyRef.current?.clientHeight ?? 0,
+      combatFieldScale,
+    )
   const [battle, setBattle] = useState<CombatBattle | null>(null)
   /** G12-30: display-only battle during attack beat list (before state unchanged until end). */
   const [attackDisplayBattle, setAttackDisplayBattle] =
     useState<CombatBattle | null>(null)
+  const [heldSpellGroundKeys, setHeldSpellGroundKeys] = useState<
+    ReadonlySet<string>
+  >(() => new Set())
+  const heldSpellGroundKeysRef = useRef<ReadonlySet<string>>(new Set())
+  const [spellClearedGroundPending, setSpellClearedGroundPending] = useState<
+    ReadonlySet<string>
+  >(new Set())
+  const spellClearedGroundPendingRef = useRef<ReadonlySet<string>>(new Set())
+  const spellClearedGroundBeforeRef = useRef<
+    import('./battle').CombatBattle['groundEffects']
+  >([])
+  const spellClearedStackAtRef = useRef<Record<string, string>>({})
+  const spellClearedStacksReleasedRef = useRef<Set<string>>(new Set())
   const [log, setLog] = useState<BattleLog | null>(null)
   const battleLogScrollRef = useRef<HTMLDivElement | null>(null)
   const battleLogStickBottomRef = useRef(true)
@@ -991,12 +1145,28 @@ export function CombatScreen({
   const [midBattleDisappearPaint, setMidBattleDisappearPaint] =
     useState<MidBattleDisappearPaint | null>(null)
   const [battleShapes, setBattleShapes] = useState<CombatShapeVisual[]>([])
+  const [battleSpellBolts, setBattleSpellBolts] = useState<
+    CombatSpellBoltVisual[]
+  >([])
+  const [battleSpellGlows, setBattleSpellGlows] = useState<
+    CombatSpellUnitGlowVisual[]
+  >([])
+  const [battleSpellBehind, setBattleSpellBehind] = useState<
+    CombatSpellBehindVisual[]
+  >([])
+  const [battleSpellGround, setBattleSpellGround] = useState<
+    CombatSpellGroundVisual[]
+  >([])
+  const cameraShakeRef = useRef<CameraShakeSpec | null>(null)
   const projectileArtByRowIdRef = useRef<
     Map<number, import('./battleProjectile').BattleProjectileArt | null>
   >(new Map())
   const knownTombsRef = useRef<Set<string>>(new Set())
   const stackBattleVisualsRef = useRef<Record<string, StackBattleVisual>>({})
   const strikeReactionTargetsRef = useRef<Set<string>>(new Set())
+  const spellPresentationHoldRef = useRef<Set<string>>(new Set())
+  const spellCoverHandoffRef = useRef<Set<string>>(new Set())
+  const heroCastResolvedBattleRef = useRef<CombatBattle | null>(null)
   const wipeAnimGenRef = useRef(0)
   const unitBattleSheetsRef = useRef(unitBattleSheets)
   unitBattleSheetsRef.current = unitBattleSheets
@@ -1021,31 +1191,25 @@ export function CombatScreen({
   const [badgeQtyOverrides, setBadgeQtyOverrides] = useState<
     Record<string, number>
   >({})
-  const stackIconLineSnaps = useMemo(() => {
-    if (!iconLinePaint || !catalog) {
-      return null
-    }
-    const view = attackDisplayBattle ?? battle
-    if (!view) {
-      return null
-    }
-    return buildStackIconLineSnaps(
-      view,
-      catalog,
-      combatHeroes,
-      badgeQtyOverrides,
-    )
-  }, [
-    iconLinePaint,
-    catalog,
-    attackDisplayBattle,
-    battle,
-    combatHeroes,
-    badgeQtyOverrides,
-  ])
+  const [battleFieldOverlaysHidden, setBattleFieldOverlaysHidden] =
+    useState(false)
+  const battleFieldOverlaysHiddenRef = useRef(false)
   const [combatFctSink, setCombatFctSink] = useState<CombatFctSink | null>(null)
   const combatFctSinkRef = useRef<CombatFctSink | null>(null)
   const coverShownRef = useRef<Map<string, CombatStack>>(new Map())
+  const fctPlacementTombstones = (): import('./battle').CombatTombstone[] => {
+    const byId = new Map<string, import('./battle').CombatTombstone>()
+    for (const row of battleRef.current?.tombstones ?? []) {
+      byId.set(row.id, row)
+    }
+    for (const row of heroCastResolvedBattleRef.current?.tombstones ?? []) {
+      byId.set(row.id, row)
+    }
+    for (const row of attackDisplayBattleRef.current?.tombstones ?? []) {
+      byId.set(row.id, row)
+    }
+    return [...byId.values()]
+  }
   const emitFctWithCover = async (
     stacks: CombatStack[],
     bundles:
@@ -1089,11 +1253,11 @@ export function CombatScreen({
         stackVisuals: stackBattleVisualsRef.current,
         setStackVisuals: setStackBattleVisuals,
       })
-      if (immediate.length > 0) {
-        emitCombatDisplay(combatFctSinkRef.current, stacks, immediate)
+      if (cued.some((bundle) => bundle.events.some((ev) => ev.cover))) {
+        presentation?.onCoverStarted?.()
       }
       const fieldView = fieldRef.current
-      await awaitPresentedDisplayReactions({
+      const reactionOpts = {
         beforeById: beforePresent,
         afterStacks: stacks,
         tombstones,
@@ -1108,13 +1272,370 @@ export function CombatScreen({
         anchors: fieldView?.anchors ?? [],
         playTargetReactions: presentation?.playTargetReactions,
         isCancelled: presentation?.isCancelled,
-      })
+        shouldSkipReaction: (stackId: string) => {
+          const v = stackBattleVisualsRef.current[stackId]
+          return Boolean(v?.corpseBody || v?.dieFallbackFx)
+        },
+        onWipedTargets: (stackIds: string[]) => {
+          for (const stackId of stackIds) {
+            knownTombsRef.current.add(stackId)
+          }
+        },
+        inPlaceHitStackIds: presentation?.inPlaceHitStackIds,
+        peekStackVisual: (stackId: string) =>
+          stackBattleVisualsRef.current[stackId],
+      }
+      if (presentation?.reactionsAlongsideFct) {
+        const reactions = awaitPresentedDisplayReactions(reactionOpts)
+        if (immediate.length > 0) {
+          emitCombatDisplay(
+            combatFctSinkRef.current,
+            stacks,
+            immediate,
+            fctPlacementTombstones(),
+            beforePresent,
+          )
+          presentation.onFctEmitted?.()
+        }
+        await reactions
+        if (immediate.length === 0) {
+          presentation.onFctEmitted?.()
+        }
+      } else {
+        if (immediate.length > 0) {
+          emitCombatDisplay(
+            combatFctSinkRef.current,
+            stacks,
+            immediate,
+            fctPlacementTombstones(),
+            beforePresent,
+          )
+        }
+        presentation?.onFctEmitted?.()
+        await awaitPresentedDisplayReactions(reactionOpts)
+      }
       return
     }
-    emitCombatDisplay(combatFctSinkRef.current, stacks, bundles)
+    emitCombatDisplay(
+      combatFctSinkRef.current,
+      stacks,
+      bundles,
+      fctPlacementTombstones(),
+    )
   }
-  const attackDisplayBattleRef = useRef(attackDisplayBattle)
-  attackDisplayBattleRef.current = attackDisplayBattle
+  const clearHeroCastDisplayHold = () => {
+    attackDisplayBattleRef.current = null
+    setAttackDisplayBattle(null)
+    setBadgeQtyOverrides((prev) => (Object.keys(prev).length > 0 ? {} : prev))
+    spellPresentationHoldRef.current = new Set()
+    spellCoverHandoffRef.current = new Set()
+    heroCastResolvedBattleRef.current = null
+    heldSpellGroundKeysRef.current = new Set()
+    setHeldSpellGroundKeys(new Set())
+    spellClearedGroundPendingRef.current = new Set()
+    setSpellClearedGroundPending(new Set())
+    spellClearedGroundBeforeRef.current = []
+    spellClearedStackAtRef.current = {}
+    spellClearedStacksReleasedRef.current = new Set()
+  }
+
+  const beginSpellClearedPresentationHold = (
+    before: CombatBattle,
+    after: CombatBattle,
+    catalog: ReferenceCatalog,
+  ) => {
+    const keys = clearedGroundEffectKeys(before, after)
+    const cleared: Array<{ q: number; r: number }> = []
+    const stackAt: Record<string, string> = {}
+    mergeClearedBlockerHexesIntoSnapshot(
+      cleared,
+      stackAt,
+      before,
+      after,
+      catalog,
+    )
+    const pending = new Set(keys)
+    for (const hex of cleared) {
+      pending.add(`${hex.q},${hex.r}`)
+    }
+    spellClearedStackAtRef.current = stackAt
+    spellClearedStacksReleasedRef.current = new Set()
+    if (pending.size === 0) {
+      spellClearedGroundBeforeRef.current = []
+      spellClearedGroundPendingRef.current = new Set()
+      setSpellClearedGroundPending(new Set())
+      return
+    }
+    spellClearedGroundBeforeRef.current = before.groundEffects ?? []
+    spellClearedGroundPendingRef.current = pending
+    setSpellClearedGroundPending(pending)
+  }
+
+  const revealSpellClearedHex = (key: string, stackId?: string) => {
+    if (spellClearedGroundPendingRef.current.has(key)) {
+      const next = new Set(spellClearedGroundPendingRef.current)
+      next.delete(key)
+      spellClearedGroundPendingRef.current = next
+      setSpellClearedGroundPending(next)
+    }
+    const resolved = heroCastResolvedBattleRef.current
+    const sid = stackId ?? spellClearedStackAtRef.current[key]
+    if (
+      sid &&
+      resolved &&
+      !spellClearedStacksReleasedRef.current.has(sid)
+    ) {
+      const stackStillHeld = Object.entries(spellClearedStackAtRef.current).some(
+        ([hexKey, id]) =>
+          id === sid && spellClearedGroundPendingRef.current.has(hexKey),
+      )
+      if (!stackStillHeld) {
+        spellClearedStacksReleasedRef.current.add(sid)
+        releaseHeroCastDisplayStacks(resolved, [sid])
+      }
+    }
+  }
+
+  const revealAllSpellClearedHexes = () => {
+    const pending = [...spellClearedGroundPendingRef.current]
+    for (const key of pending) {
+      revealSpellClearedHex(key)
+    }
+  }
+
+  const beginSpellPlacedGroundHold = (
+    before: CombatBattle,
+    after: CombatBattle,
+  ) => {
+    const prev = new Set<string>()
+    for (const zone of before.groundEffects ?? []) {
+      for (const key of zone.hexKeys) {
+        prev.add(key)
+      }
+    }
+    const held = new Set<string>()
+    for (const zone of after.groundEffects ?? []) {
+      for (const key of zone.hexKeys) {
+        if (!prev.has(key)) {
+          held.add(key)
+        }
+      }
+    }
+    heldSpellGroundKeysRef.current = held
+    setHeldSpellGroundKeys(held)
+  }
+
+  const revealSpellGroundHex = (key: string) => {
+    if (!heldSpellGroundKeysRef.current.has(key)) {
+      return
+    }
+    const next = new Set(heldSpellGroundKeysRef.current)
+    next.delete(key)
+    heldSpellGroundKeysRef.current = next
+    setHeldSpellGroundKeys(next)
+  }
+
+  const revealAllSpellGroundHexes = () => {
+    if (heldSpellGroundKeysRef.current.size === 0) {
+      return
+    }
+    heldSpellGroundKeysRef.current = new Set()
+    setHeldSpellGroundKeys(new Set())
+  }
+
+  const beginHeroCastDisplayHold = (
+    before: CombatBattle,
+    resolved: import('./ability').AbilityResolve,
+    resolvedBattle: CombatBattle,
+    opts?: {
+      aimTargetId?: string | null
+      spellFxVisual?: boolean
+    },
+  ) => {
+    const extraIds =
+      opts?.aimTargetId != null && opts.aimTargetId !== ''
+        ? [opts.aimTargetId]
+        : []
+    let affected = collectHeroCastAffectedStackIds(resolved, extraIds)
+    for (const id of collectSpellBuffIconHoldStackIds(before, resolvedBattle)) {
+      affected.add(id)
+    }
+    const catalogLive = catalog ?? getCachedCatalog()
+    if (catalogLive) {
+      for (const id of clearedTerrainBlockerStackIds(
+        before,
+        resolvedBattle,
+        catalogLive,
+      )) {
+        affected.add(id)
+      }
+    }
+    const hold = buildHeroCastDisplayHold(
+      before,
+      resolvedBattle,
+      affected,
+      resolved.pushSlides,
+    )
+    const needsHold =
+      affected.size > 0 ||
+      (resolved.pushSlides?.length ?? 0) > 0 ||
+      Boolean(opts?.spellFxVisual && opts.aimTargetId)
+    if (!needsHold) {
+      spellPresentationHoldRef.current = affected
+      heroCastResolvedBattleRef.current = resolvedBattle
+      return
+    }
+    attackDisplayBattleRef.current = hold
+    setAttackDisplayBattle(hold)
+    spellPresentationHoldRef.current = affected
+    heroCastResolvedBattleRef.current = resolvedBattle
+    const beforeById = new Map(before.stacks.map((row) => [row.id, row]))
+    const frozenBadge: Record<string, number> = {}
+    for (const id of affected) {
+      const row = beforeById.get(id)
+      if (row && !isHeroStack(row)) {
+        frozenBadge[id] = row.qty
+      }
+    }
+    if (Object.keys(frozenBadge).length > 0) {
+      setBadgeQtyOverrides(frozenBadge)
+    }
+  }
+
+  const releaseHeroCastDisplayStacks = (
+    resolvedBattle: CombatBattle,
+    stackIds: string[],
+  ) => {
+    if (stackIds.length === 0) {
+      return
+    }
+    for (const id of stackIds) {
+      spellPresentationHoldRef.current.delete(id)
+    }
+    setAttackDisplayBattle((prev) => {
+      const base = prev ?? resolvedBattle
+      const next = releaseHeroCastStacksOnDisplay(
+        base,
+        resolvedBattle,
+        stackIds,
+      )
+      attackDisplayBattleRef.current = next
+      return next
+    })
+    const badgePatch: Record<string, number> = {}
+    for (const id of stackIds) {
+      const row = resolvedBattle.stacks.find((s) => s.id === id)
+      if (row && !isHeroStack(row)) {
+        badgePatch[id] = row.qty
+      }
+    }
+    if (Object.keys(badgePatch).length > 0) {
+      setBadgeQtyOverrides((prev) => ({ ...prev, ...badgePatch }))
+    }
+  }
+
+  const handHeroCastStackToCover = (
+    stackId: string,
+    step: import('./battleCoverSwap').CoverSwapStep,
+  ) => {
+    if (!spellPresentationHoldRef.current.has(stackId)) {
+      return
+    }
+    const before = coverShownRef.current.get(stackId)
+    const resolved = heroCastResolvedBattleRef.current
+    const after = resolved?.stacks.find((row) => row.id === stackId)
+    const tombs = battleRef.current?.tombstones ?? []
+    spellPresentationHoldRef.current.delete(stackId)
+    spellCoverHandoffRef.current.add(stackId)
+    setAttackDisplayBattle((prev) => {
+      const base = prev ?? attackDisplayBattleRef.current ?? battleRef.current
+      if (!base) {
+        return prev
+      }
+      const next = heroCastDisplayForCoverHandoff(
+        base,
+        stackId,
+        step,
+        before,
+        after,
+        tombs,
+      )
+      attackDisplayBattleRef.current = next
+      return next
+    })
+  }
+  const handHeroCastStackToCoverRef = useRef(handHeroCastStackToCover)
+  handHeroCastStackToCoverRef.current = handHeroCastStackToCover
+  const releaseHeroCastDisplayStacksRef = useRef(releaseHeroCastDisplayStacks)
+  releaseHeroCastDisplayStacksRef.current = releaseHeroCastDisplayStacks
+
+  const pushSlidePresentationCancelled = (gen: number): boolean => {
+    if (gen === 0) {
+      return false
+    }
+    const cur = pushSlideGenRef.current
+    // After a remount the ref resets; do not treat that as cancelling slides.
+    if (cur === 0) {
+      return false
+    }
+    return cur !== gen
+  }
+
+  const awaitResolvedPushSlides = async (
+    resolved: { pushSlides?: import('./pushSlidePresentation').PushSlidePresentation[] },
+    stacks: CombatStack[],
+    opts?: { pushSlideGen?: number },
+  ) => {
+    const slides = resolved.pushSlides
+    if (!slides?.length || !catalog) {
+      return
+    }
+    const logSlideBatchSkipped = (reason: string) => {
+      for (const slide of slides) {
+        logPushSlideSkipped(catalog, stacks, slide.stackId, reason)
+      }
+    }
+    const fieldView = fieldRef.current
+    if (!fieldView) {
+      logSlideBatchSkipped('no field')
+      return
+    }
+    const base = battleRef.current
+    if (!base) {
+      logSlideBatchSkipped('no battle ref')
+      return
+    }
+    const slideBattle = { ...base, stacks }
+    if (!attackDisplayBattleRef.current) {
+      logSlideBatchSkipped('display hold missing')
+    }
+    const pushSlideGen = opts?.pushSlideGen ?? 0
+    await runPushSlidePresentations({
+      slides,
+      battle: slideBattle,
+      catalog,
+      anchors: fieldView.anchors,
+      hexPx: fieldView.hexPx,
+      sheets: unitBattleSheetsRef.current,
+      setStackVisuals: setStackBattleVisuals,
+      setAttackDisplayBattle,
+      isCancelled:
+        opts?.pushSlideGen != null
+          ? () => pushSlidePresentationCancelled(opts.pushSlideGen!)
+          : undefined,
+      cancelReason: () =>
+        `cancelled (pushGen ${pushSlideGen} vs ${pushSlideGenRef.current})`,
+    })
+  }
+  const attackDisplayBattleRef = useRef<CombatBattle | null>(null)
+
+  const paintBattleView = (): CombatBattle | null => {
+    const committed = battleRef.current ?? battle
+    if (!committed) {
+      return null
+    }
+    return attackDisplayBattleRef.current ?? attackDisplayBattle ?? committed
+  }
   const heroCastRef = useRef<HeroCast | null>(null)
   const combatHeroesRef = useRef(combatHeroes)
   const [heroCast, setHeroCast] = useState<HeroCast | null>(null)
@@ -1125,6 +1646,36 @@ export function CombatScreen({
   const [waypointPlan, setWaypointPlan] = useState<WaypointPlan | null>(null)
   const [opening, setOpening] = useState<OpeningStack[]>([])
   const [summary, setSummary] = useState<CombatSummary | null>(null)
+  const stackIconLineSnaps = useMemo(() => {
+    if (
+      battleFieldOverlaysHidden ||
+      summary ||
+      !iconLinePaint ||
+      !catalog
+    ) {
+      return null
+    }
+    const view = paintBattleView()
+    if (!view) {
+      return null
+    }
+    return buildStackIconLineSnaps(
+      view,
+      catalog,
+      combatHeroes,
+      badgeQtyOverrides,
+    )
+  }, [
+    battleFieldOverlaysHidden,
+    summary,
+    iconLinePaint,
+    catalog,
+    attackDisplayBattle,
+    battle,
+    combatHeroes,
+    badgeQtyOverrides,
+  ])
+  const battleOverlaySuppressKey = `${Boolean(summary)}:${battleFieldOverlaysHidden}`
   const pendingSummaryRef = useRef<CombatSummary | null>(null)
   const [surrenderConfirm, setSurrenderConfirm] = useState<{
     side: CombatSide
@@ -1143,9 +1694,10 @@ export function CombatScreen({
   const aiEscapeCheckedKeyRef = useRef<string | null>(null)
   const openingRef = useRef<OpeningStack[]>([])
   battleRef.current = battle
-  catalogRef.current = catalog
+  catalogRef.current = catalog ?? getCachedCatalog()
   logRef.current = log
   summaryRef.current = summary
+  battleFieldOverlaysHiddenRef.current = battleFieldOverlaysHidden
   openingRef.current = opening
   movingRef.current = moving
   stackBattleVisualsRef.current = stackBattleVisuals
@@ -1380,6 +1932,7 @@ export function CombatScreen({
           }
         }
         stepsDone += 1
+        const beforeTrigger = latest
         const boom = tryTriggerGroundEffectsOnEnter(
           latest,
           stack.id,
@@ -1401,16 +1954,34 @@ export function CombatScreen({
         latest = hazard.battle
         absorbWalkHazard(hazardAcc, hazard)
         const flashKeys = [...boom.hitKeys, ...hazard.hitKeys]
-        if (flashKeys.length > 0) {
+        const triggerMoments = [
+          ...(boom.spellFxMoments ?? []),
+          ...(hazard.spellFxMoments ?? []),
+        ]
+        const triggerHasFx = triggerMoments.length > 0
+        if (!triggerHasFx && flashKeys.length > 0) {
           setHitFlash({
             n: Date.now(),
             groups: [{ keys: flashKeys, color: 'red' }],
           })
         }
+        if (triggerHasFx) {
+          await presentResolvedSpellFxMoments(
+            triggerMoments,
+            beforeTrigger,
+            latest,
+            latest.stacks,
+            () => walkGenRef.current !== gen,
+          )
+        }
         await emitFctWithCover(latest.stacks, [
           ...(boom.displayBundles ?? []),
           ...(hazard.displayBundles ?? []),
-        ], { isCancelled: () => walkGenRef.current !== gen })
+        ], {
+          isCancelled: () => walkGenRef.current !== gen,
+          reactionsAlongsideFct: triggerHasFx,
+          inPlaceHitStackIds: new Set([stack.id]),
+        })
         setBattle(latest)
         const walker = latest.stacks.find((row) => row.id === stack.id)
         if (!walker || walker.qty <= 0) {
@@ -1587,13 +2158,22 @@ export function CombatScreen({
   }
 
   onHexClickRef.current = (q, r, zone, shiftKey = false) => {
-    if (log || moving || summary || !battle || !catalog || !field) {
+    if (
+      log ||
+      moving ||
+      movingRef.current ||
+      summary ||
+      !battle ||
+      !catalog ||
+      !field
+    ) {
       return
     }
     const acting = activeStack(battle)
-    if (heroCast?.abilityId != null) {
-      const ability = catalog.ability.find((row) => row.id === heroCast.abilityId)
-      const heroStack = battle.stacks.find((row) => row.id === heroCast.stackId)
+    const cast = heroCastRef.current
+    if (cast?.abilityId != null) {
+      const ability = catalog.ability.find((row) => row.id === cast.abilityId)
+      const heroStack = battle.stacks.find((row) => row.id === cast.stackId)
       const caster =
         heroStack?.side === 'def' ? defender : attacker
       if (!ability || !heroStack || !caster) {
@@ -1609,10 +2189,34 @@ export function CombatScreen({
           heroStack.side,
           battle,
           field.tiles,
-          heroCast.teleportUnitId,
+          cast.teleportUnitId,
         ),
       )
       if (!valid.has(hexKey(q, r))) {
+        return
+      }
+      if (abilityIsBarrierPlacement(ability)) {
+        if (!cast.lineAnchorHex) {
+          setHoverTarget(null)
+          setHeroCast({
+            ...cast,
+            lineAnchorHex: { q, r },
+          })
+          return
+        }
+        finishHeroCastRef.current(
+          ability,
+          caster,
+          heroStack.side,
+          heroStack.id,
+          {
+            targetId: null,
+            hex: cast.lineAnchorHex,
+            lineDir: barrierAxisFromPointer(cast.lineAnchorHex, { q, r }),
+          },
+          false,
+          'hex-click',
+        )
         return
       }
       const occupant =
@@ -1620,7 +2224,7 @@ export function CombatScreen({
         battle.stacks.find((row) => row.q === q && row.r === r) ??
         null
       // Shadow Step phase 1: pick friendly unit to teleport.
-      if (selfTeleport && !heroCast.teleportUnitId) {
+      if (selfTeleport && !cast.teleportUnitId) {
         if (
           !occupant ||
           isHeroStack(occupant) ||
@@ -1631,26 +2235,36 @@ export function CombatScreen({
         }
         setHoverTarget(null)
         setHeroCast({
-          ...heroCast,
+          ...cast,
           teleportUnitId: occupant.id,
         })
         return
       }
-      finishHeroCastRef.current(ability, caster, heroStack.side, heroStack.id, {
-        targetId: selfTeleport
-          ? (heroCast.teleportUnitId ?? null)
-          : occupant && !isHeroStack(occupant)
-            ? occupant.id
-            : null,
-        hex: { q, r },
-        lineDir:
-          heroCast.lineDirIndex != null
-            ? axialNeighborDirs()[heroCast.lineDirIndex % 6] ?? null
-            : null,
-      })
+      finishHeroCastRef.current(
+        ability,
+        caster,
+        heroStack.side,
+        heroStack.id,
+        {
+          targetId: selfTeleport
+            ? (cast.teleportUnitId ?? null)
+            : occupant &&
+                occupant.side !== heroStack.side &&
+                occupant.qty > 0
+              ? occupant.id
+              : null,
+          hex: { q, r },
+          lineDir:
+            cast.lineDirIndex != null
+              ? axialNeighborDirs()[cast.lineDirIndex % 6] ?? null
+              : null,
+        },
+        false,
+        'hex-click',
+      )
       return
     }
-    if (heroCast) {
+    if (cast) {
       return
     }
     if (inspectStackId) {
@@ -1847,6 +2461,31 @@ export function CombatScreen({
     onExit(levelUp ?? null, buildCombatArchive())
   }
 
+  const prepareBattleEndPresentation = () => {
+    clearBattleFieldOverlayChrome()
+    battleFieldOverlaysHiddenRef.current = true
+    setBattleFieldOverlaysHidden(true)
+    attackDisplayBattleRef.current = null
+    setAttackDisplayBattle(null)
+    setBadgeQtyOverrides({})
+    setBattleProjectiles([])
+    setBattleImpacts([])
+    setBattleShapes([])
+    setBattleSpellBolts([])
+    setBattleSpellGlows([])
+    setBattleSpellBehind([])
+    setBattleSpellGround([])
+    setHitFlash(null)
+    cameraShakeRef.current = null
+    setTeleportVanishStackId(null)
+    setInspectStackId(null)
+    setHoverInspectId(null)
+    setHoverTarget(null)
+    setMidBattleAppearPaint(null)
+    setMidBattleDisappearPaint(null)
+    reachApiRef.current?.draw([])
+  }
+
   const presentPendingCombatSummary = () => {
     const pending = pendingSummaryRef.current
     if (!pending) {
@@ -1854,6 +2493,7 @@ export function CombatScreen({
     }
     setHoverTarget(null)
     setLog(null)
+    prepareBattleEndPresentation()
     const endSecs = effectiveCombatEndTimerSec()
     if (endSecs === 0) {
       exitCombat(pending.levelUpNotice ?? null)
@@ -1861,6 +2501,178 @@ export function CombatScreen({
     }
     setSummary(pending)
   }
+  const presentPendingCombatSummaryRef = useRef(presentPendingCombatSummary)
+  presentPendingCombatSummaryRef.current = presentPendingCombatSummary
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) {
+      return
+    }
+    const handler = () => {
+      if (summaryRef.current) {
+        return
+      }
+      pendingSummaryRef.current = {
+        loserPlayer: 1,
+        loserHeroName: 'Dev Loser',
+        winnerPlayer: 1,
+        winnerHeroName: 'Dev Winner',
+        loserLosses: [{ qty: 1, unitName: 'Test Unit' }],
+        winnerLosses: [],
+        winnerGains: [],
+        xpLines: [],
+      }
+      presentPendingCombatSummaryRef.current()
+    }
+    window.addEventListener('heroes-dev-force-battle-summary', handler)
+    const castHandler = (ev: Event) => {
+      const detail = (ev as CustomEvent<{
+        abilityId: number
+        targetStackId: string
+      }>).detail
+      if (!detail?.abilityId || !detail?.targetStackId) {
+        return
+      }
+      const current = battleRef.current
+      const cat = getCachedCatalog()
+      if (!current || !cat) {
+        console.warn('[heroesBattleRepro] castHeroAbility: no battle/catalog')
+        return
+      }
+      const ability = cat.ability.find((row) => row.id === detail.abilityId)
+      const target = current.stacks.find(
+        (row) => row.id === detail.targetStackId,
+      )
+      const heroStack =
+        current.stacks.find(
+          (row) =>
+            isHeroStack(row) &&
+            row.qty > 0 &&
+            row.side === 'atk' &&
+            !row.hasActedThisRound,
+        ) ??
+        current.stacks.find(
+          (row) => isHeroStack(row) && row.qty > 0 && row.side === 'atk',
+        )
+      if (!ability || !target || !heroStack) {
+        console.warn('[heroesBattleRepro] castHeroAbility: missing', {
+          ability: Boolean(ability),
+          target: Boolean(target),
+          heroStack: Boolean(heroStack),
+        })
+        return
+      }
+      const caster =
+        getSession().heroes.find((row) => row.id === heroStack.heroId) ??
+        (heroStack.side === 'atk' ? attacker : defender)
+      if (!caster) {
+        console.warn('[heroesBattleRepro] castHeroAbility: no caster hero')
+        return
+      }
+      const castCost = abilityCastCost(ability)
+      updateSession((session) => ({
+        ...session,
+        heroes: session.heroes.map((row) => {
+          if (row.id !== caster.id) {
+            return row
+          }
+          const learned = row.learned_abilities ?? []
+          return {
+            ...row,
+            current_energy: Math.max(row.current_energy, castCost + 10, 100),
+            learned_abilities: learned.includes(detail.abilityId)
+              ? learned
+              : [...learned, detail.abilityId],
+          }
+        }),
+      }))
+      flushSync(() => {
+        setHeroCast({
+          stackId: heroStack.id,
+          abilityId: detail.abilityId,
+        })
+      })
+      onHexClickRef.current(target.q, target.r, 'center', false)
+    }
+    window.addEventListener('heroes-dev-cast-hero-ability', castHandler)
+    const hexClickHandler = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ q: number; r: number }>).detail
+      if (detail?.q == null || detail?.r == null) {
+        return
+      }
+      onHexClickRef.current(detail.q, detail.r, 'center', false)
+    }
+    window.addEventListener('heroes-dev-hex-click', hexClickHandler)
+    const hazardHandler = (ev: Event) => {
+      const variant = (ev as CustomEvent<{ variant: DevTurnStartHazardVariant }>)
+        .detail?.variant
+      if (!variant) {
+        return
+      }
+      const current = battleRef.current
+      const cat = catalogRef.current
+      const tiles = fieldRef.current?.tiles
+      if (!current || !cat || !tiles) {
+        console.warn('[heroesBattleRepro] turn-start hazard: need battle/field')
+        return
+      }
+      const seeded = seedDevTurnStartHazardTest(
+        current,
+        cat,
+        tiles,
+        combatHeroesRef.current,
+        variant,
+      )
+      if ('error' in seeded) {
+        console.warn(`[heroesBattleRepro] ${seeded.error}`)
+        return
+      }
+      moatStartKeyRef.current = null
+      setBattle(seeded.battle)
+      for (const line of seeded.lines) {
+        appendBattleAnimCombatLog(line)
+      }
+    }
+    window.addEventListener('heroes-dev-turn-start-hazard', hazardHandler)
+    const w = window as unknown as {
+      __heroesPeekStacks?: () => CombatStack[]
+      __heroesCombatTranscript?: () => string[]
+      __heroesPeekBattleUi?: () => {
+        activeId: string | null
+        activeIndex: number
+        round: number
+        moving: boolean
+        logOpen: boolean
+        aiLocked: boolean
+      } | null
+    }
+    w.__heroesPeekStacks = () => battleRef.current?.stacks ?? []
+    w.__heroesCombatTranscript = () => [...combatTranscriptRef.current]
+    w.__heroesPeekBattleUi = () => {
+      const b = battleRef.current
+      if (!b) {
+        return null
+      }
+      const acting = activeStack(b)
+      return {
+        activeId: acting?.id ?? null,
+        activeIndex: b.activeIndex,
+        round: b.round,
+        moving: movingRef.current,
+        logOpen: logRef.current != null,
+        aiLocked: aiTurnLockedRef.current,
+      }
+    }
+    return () => {
+      window.removeEventListener('heroes-dev-force-battle-summary', handler)
+      window.removeEventListener('heroes-dev-cast-hero-ability', castHandler)
+      window.removeEventListener('heroes-dev-hex-click', hexClickHandler)
+      window.removeEventListener('heroes-dev-turn-start-hazard', hazardHandler)
+      delete w.__heroesPeekStacks
+      delete w.__heroesCombatTranscript
+      delete w.__heroesPeekBattleUi
+    }
+  }, [attacker, defender])
 
   const mobKillWinnerHeroId = (battle: CombatBattle): string | null => {
     if (!catalog) {
@@ -1971,6 +2783,7 @@ export function CombatScreen({
     setSurrenderConfirm(null)
     setFleeConfirmSide(null)
     setIncomingSurrender(null)
+    prepareBattleEndPresentation()
     const newLines = result.xpLines.filter((line) => line.trim().length > 0)
     if (newLines.length > 0) {
       combatTranscriptRef.current.push(...newLines)
@@ -2136,6 +2949,8 @@ export function CombatScreen({
 
   const presentRoundAdvance = (advanced: CombatBattle) => {
     const before = battleRef.current
+    attackDisplayBattleRef.current = null
+    setAttackDisplayBattle(null)
     appendRoundMarkerIfNew(advanced)
     const groups = [
       {
@@ -2314,6 +3129,9 @@ export function CombatScreen({
       effectiveCombatLogTimerSec() === 0
     if (skipPopup) {
       if (payload.lines.length === 0 && payload.holdTurn === true) {
+        appendBattleAnimCombatLog(
+          '[Dev] AI turn fail-safe (log): empty holdTurn popup skipped',
+        )
         return
       }
       // Apply dismiss side-effects without painting the popup.
@@ -2343,6 +3161,7 @@ export function CombatScreen({
     }
     setLog(payload)
   }
+  flushPopupsAfterMovingRef.current = flushCombatPopupsAfterAnims
   queueBattleLogRef.current = queueBattleLog
   dismissLogRef.current = dismissLog
 
@@ -2382,6 +3201,425 @@ export function CombatScreen({
     finishCombat(current)
   }
 
+  const presentHeroSpellOutcome = async (
+    ability: AbilityRow,
+    beforeBattle: CombatBattle,
+    resolved: import('./ability').AbilityResolve,
+    stacks: CombatStack[],
+    casterSide: CombatSide,
+    heroStackId: string,
+    aim: { q: number; r: number; targetId?: string | null },
+    bundles:
+      | import('./combatDisplayEvent').HitDisplayBundle
+      | import('./combatDisplayEvent').HitDisplayBundle[]
+      | null
+      | undefined,
+    opts?: EmitFctPresentationOpts & {
+      resolvedBattle?: CombatBattle
+      onReleaseStacks?: (stackIds: string[]) => void
+      beatReadyAt?: Map<string, number>
+      onStackSlide?: (stackId: string) => Promise<void>
+    },
+  ): Promise<void> => {
+    const catalogLive = getCachedCatalog()
+    const spellSettings = catalogLive ? spellFxSettings(catalogLive) : null
+    const useSpellFx =
+      catalogLive &&
+      field &&
+      spellSettings &&
+      abilityUsesSpellFxVisuals(ability)
+    const bundleList = bundles == null ? [] : Array.isArray(bundles) ? bundles : [bundles]
+    const guardianSaveStackIds = new Set(
+      (resolved.spellFxMoments ?? [])
+        .filter((row) => row.abilityId === GUARDIAN_ANGEL_ABILITY_ID)
+        .map((row) => row.syncStackId)
+        .filter((id): id is string => Boolean(id)),
+    )
+    const presentBundleGroup = async (
+      group: import('./combatDisplayEvent').HitDisplayBundle[],
+      orderLabel?: string,
+      releaseStacks = true,
+    ) => {
+      const ids = stackIdsFromHitBundles(group)
+      const afterStacks = opts?.resolvedBattle?.stacks ?? stacks
+      await emitFctWithCover(afterStacks, group, {
+        ...opts,
+        reactionsAlongsideFct: Boolean(useSpellFx),
+        onCoverStarted: orderLabel
+          ? () => {
+              appendBattleAnimCombatLog(
+                `Spell order: ${orderLabel} cover`,
+              )
+            }
+          : undefined,
+        onFctEmitted: orderLabel
+          ? () => {
+              appendBattleAnimCombatLog(
+                `Spell order: ${orderLabel} FCT`,
+              )
+              appendBattleAnimCombatLog(
+                `Spell order: ${orderLabel} Icon Line`,
+              )
+            }
+          : undefined,
+      })
+      if (releaseStacks) {
+        const releaseNow = ids.filter((id) => !guardianSaveStackIds.has(id))
+        opts?.onReleaseStacks?.(releaseNow)
+      }
+    }
+    const casterHeroForFx = (() => {
+      const stack =
+        stacks.find((row) => row.id === heroStackId) ??
+        beforeBattle.stacks.find((row) => row.id === heroStackId)
+      if (!stack?.heroId) {
+        return null
+      }
+      return getSession().heroes.find((row) => row.id === stack.heroId) ?? null
+    })()
+    const spellFxMomentOpts = (cancelled?: () => boolean) => {
+      const catalogLive = getCachedCatalog()
+      const spellSettings = catalogLive ? spellFxSettings(catalogLive) : null
+      if (!catalogLive || !field || !spellSettings) {
+        return null
+      }
+      return {
+        beforeBattle,
+        afterBattle: resolved.battle,
+        catalog: catalogLive,
+        settings: spellSettings,
+        battleSettings: battleAnimSettings(catalogLive),
+        casterSide,
+        casterStackId: heroStackId,
+        casterHero: casterHeroForFx,
+        sessionHeroes: getSession().heroes,
+        aim: { q: aim.q, r: aim.r, targetId: aim.targetId ?? null },
+        stacks:
+          attackDisplayBattleRef.current?.stacks ??
+          opts?.resolvedBattle?.stacks ??
+          stacks,
+        hexPx: field.hexPx,
+        fieldWidth: field.width,
+        fieldHeight: field.height,
+        visibleFieldTopY: spellFxVisibleFieldTopY(field.height),
+        spellFxVisibility: spellFxVisibilityCtx(field.width, field.height),
+        anchors: field.anchors,
+        unitSheets: unitBattleSheetsRef.current,
+        layers: {
+          setProjectiles: setBattleProjectiles,
+          setImpacts: setBattleImpacts,
+          setBolts: setBattleSpellBolts,
+          setGlows: setBattleSpellGlows,
+          setBehind: setBattleSpellBehind,
+          setGround: setBattleSpellGround,
+          onCameraShake: (
+            startedMs: number,
+            sec: number,
+            px: number,
+          ) => {
+            cameraShakeRef.current = { startedMs, sec, px }
+          },
+        },
+        isCancelled: cancelled ?? opts?.isCancelled,
+      }
+    }
+    const onSpellFxMoment = async (moment: SpellFxMoment) => {
+      const fxOpts = spellFxMomentOpts()
+      if (!fxOpts) {
+        return
+      }
+      await presentCombatSpellFxMoments([moment], fxOpts)
+      const stackId = moment.syncStackId
+      if (
+        moment.abilityId === GUARDIAN_ANGEL_ABILITY_ID &&
+        stackId &&
+        opts?.onReleaseStacks
+      ) {
+        opts.onReleaseStacks([stackId])
+        const row = resolved.battle.stacks.find((s) => s.id === stackId)
+        if (row && !isHeroStack(row)) {
+          setBadgeQtyOverrides((prev) => ({ ...prev, [stackId]: row.qty }))
+        }
+      }
+    }
+    if (!useSpellFx) {
+      if (bundleList.length > 0) {
+        await presentSpellBundlesStaggered(
+          bundleList,
+          new Map(),
+          performance.now(),
+          presentBundleGroup,
+        )
+      }
+      return
+    }
+    const originMs = performance.now()
+    setBattleSpellBolts([])
+    setBattleSpellGlows([])
+    setBattleSpellBehind([])
+    setBattleSpellGround([])
+    cameraShakeRef.current = null
+    const bundlesByTarget = new Map<
+      string,
+      import('./combatDisplayEvent').HitDisplayBundle[]
+    >()
+    for (const bundle of bundleList) {
+      const list = bundlesByTarget.get(bundle.targetId) ?? []
+      list.push(bundle)
+      bundlesByTarget.set(bundle.targetId, list)
+    }
+    const momentsByStack = new Map<string, SpellFxMoment[]>()
+    const looseMoments: SpellFxMoment[] = []
+    for (const moment of resolved.spellFxMoments ?? []) {
+      if (moment.syncStackId) {
+        const list = momentsByStack.get(moment.syncStackId) ?? []
+        list.push(moment)
+        momentsByStack.set(moment.syncStackId, list)
+      } else {
+        looseMoments.push(moment)
+      }
+    }
+    const landingAt = new Map<string, number>()
+    const started = new Set<string>()
+    const flightLanded = new Set<string>()
+    const remainingHits = new Map<string, number>()
+    for (const bundle of bundleList) {
+      const hits = bundle.events.filter((ev) =>
+        ev.lines.some((line) => line.kind === 'damage'),
+      ).length
+      if (hits > 0) {
+        remainingHits.set(
+          bundle.targetId,
+          (remainingHits.get(bundle.targetId) ?? 0) + hits,
+        )
+      }
+    }
+    let sequenceChain: Promise<void> = Promise.resolve()
+    const unitLabel = (stackId: string) =>
+      spellFxUnitLabel(catalogLive, stackId, [
+        ...beforeBattle.stacks,
+        ...stacks,
+      ])
+    const runStackSequence = async (
+      stackId: string,
+      landAt: number,
+      hitBundle?: import('./combatDisplayEvent').HitDisplayBundle,
+      lastHitOnStack = true,
+    ) => {
+      const beatAt = opts?.beatReadyAt?.get(stackId) ?? 0
+      const readyAt = Math.max(landAt, beatAt)
+      const delay = Math.max(0, readyAt - performance.now())
+      if (delay > 0) {
+        await sleep(delay)
+      }
+      if (opts?.isCancelled?.()) {
+        return
+      }
+      appendBattleAnimCombatLog(
+        `Spell order: ${ability.name} landing ${unitLabel(stackId)} [${stackId}]`,
+      )
+      const group = hitBundle
+        ? [hitBundle]
+        : (bundlesByTarget.get(stackId) ?? [])
+      if (group.length > 0) {
+        const tombstones = battleRef.current?.tombstones ?? []
+        const beforeById = new Map(
+          beforeBattle.stacks.map((row) => [row.id, row]),
+        )
+        const afterStacks = opts?.resolvedBattle?.stacks ?? stacks
+        const reactionIds = spellDisplayReactionTargetIds(
+          beforeById,
+          afterStacks,
+          tombstones,
+          group,
+        )
+        appendBattleAnimCombatLog(
+          `Spell order: ${ability.name} hit reaction lookup ${reactionIds.map((id) => `${unitLabel(id)} [${id}]`).join(', ') || '(none)'}`,
+        )
+      }
+      const orderLabel = `${ability.name} ${unitLabel(stackId)}`
+      if (group.length > 0) {
+        await presentBundleGroup(group, orderLabel, lastHitOnStack)
+      } else if (lastHitOnStack) {
+        const releaseNow = guardianSaveStackIds.has(stackId) ? [] : [stackId]
+        opts?.onReleaseStacks?.(releaseNow)
+        appendBattleAnimCombatLog(
+          `Spell order: ${orderLabel} Icon Line`,
+        )
+      }
+      if (lastHitOnStack && opts?.onStackSlide) {
+        await opts.onStackSlide(stackId)
+      }
+      if (lastHitOnStack) {
+        for (const moment of momentsByStack.get(stackId) ?? []) {
+          await onSpellFxMoment(moment)
+        }
+      }
+    }
+    const scheduleStack = (
+      stackId: string,
+      hitBundle?: import('./combatDisplayEvent').HitDisplayBundle,
+      landAt = landingAt.get(stackId) ?? originMs,
+    ) => {
+      if (hitBundle) {
+        const left = (remainingHits.get(stackId) ?? 1) - 1
+        remainingHits.set(stackId, left)
+        sequenceChain = sequenceChain.then(() =>
+          runStackSequence(stackId, landAt, hitBundle, left <= 0),
+        )
+        return
+      }
+      if (started.has(stackId) || flightLanded.has(stackId)) {
+        return
+      }
+      started.add(stackId)
+      sequenceChain = sequenceChain.then(() =>
+        runStackSequence(stackId, landAt),
+      )
+    }
+    await runHeroSpellFxTimeline({
+      ability,
+      resolved,
+      beforeBattle,
+      casterSide,
+      casterStackId: heroStackId,
+      casterHero: casterHeroForFx,
+      sessionHeroes: getSession().heroes,
+      aim,
+      catalog: catalogLive,
+      settings: spellSettings,
+      battleSettings: battleAnimSettings(catalogLive),
+      stacks:
+        attackDisplayBattleRef.current?.stacks ??
+        opts?.resolvedBattle?.stacks ??
+        stacks,
+      hexPx: field.hexPx,
+      fieldWidth: field.width,
+      fieldHeight: field.height,
+      visibleFieldTopY: spellFxVisibleFieldTopY(field.height),
+      spellFxVisibility: spellFxVisibilityCtx(field.width, field.height),
+      anchors: field.anchors,
+      unitSheets: unitBattleSheetsRef.current,
+      layers: {
+        setProjectiles: setBattleProjectiles,
+        setImpacts: setBattleImpacts,
+        setBolts: setBattleSpellBolts,
+        setGlows: setBattleSpellGlows,
+        setBehind: setBattleSpellBehind,
+        setGround: setBattleSpellGround,
+        onCameraShake: (startedMs, sec, px) => {
+          cameraShakeRef.current = { startedMs, sec, px }
+        },
+      },
+      onPresentBundles: async () => {},
+      isCancelled: opts?.isCancelled,
+      onStackLanding: (stackId, atMs, hitBundle) => {
+        landingAt.set(stackId, atMs)
+        if (hitBundle) {
+          flightLanded.add(stackId)
+        }
+        scheduleStack(stackId, hitBundle, atMs)
+      },
+      spellPlacedTrailKeys: resolved.spellPlacedTrailKeys,
+      onRevealGroundHex: revealSpellGroundHex,
+      onRevealAllGroundHexes: revealAllSpellGroundHexes,
+      onRevealClearedHex: revealSpellClearedHex,
+      onRevealAllClearedHexes: revealAllSpellClearedHexes,
+    }).then((map) => {
+      for (const [id, at] of map) {
+        landingAt.set(id, at)
+      }
+    })
+    for (const stackId of bundlesByTarget.keys()) {
+      if (flightLanded.has(stackId) || started.has(stackId)) {
+        continue
+      }
+      if (!landingAt.has(stackId)) {
+        landingAt.set(stackId, performance.now())
+      }
+      scheduleStack(stackId)
+    }
+    await sequenceChain
+    for (const moment of looseMoments) {
+      await onSpellFxMoment(moment)
+    }
+    setBattleSpellBolts([])
+    setBattleSpellGlows([])
+    setBattleSpellBehind([])
+    setBattleSpellGround([])
+    revealAllSpellGroundHexes()
+  }
+
+  const presentResolvedSpellFxMoments = async (
+    moments: SpellFxMoment[] | undefined,
+    beforeBattle: CombatBattle,
+    afterBattle: CombatBattle,
+    paintStacks: CombatStack[],
+    isCancelled?: () => boolean,
+  ) => {
+    const catalogLive = catalogRef.current
+    const fieldView = fieldRef.current
+    const spellSettings = catalogLive ? spellFxSettings(catalogLive) : null
+    if (!moments?.length || !catalogLive || !fieldView || !spellSettings) {
+      return
+    }
+    await presentCombatSpellFxMoments(moments, {
+      beforeBattle,
+      afterBattle,
+      catalog: catalogLive,
+      settings: spellSettings,
+      battleSettings: battleAnimSettings(catalogLive),
+      casterSide: 'atk',
+      casterStackId: '',
+      sessionHeroes: getSession().heroes,
+      aim: { q: 0, r: 0 },
+      stacks: paintStacks,
+      hexPx: fieldView.hexPx,
+      fieldWidth: fieldView.width,
+      fieldHeight: fieldView.height,
+      visibleFieldTopY: spellFxVisibleFieldTopY(fieldView.height),
+      spellFxVisibility: spellFxVisibilityCtx(
+        fieldView.width,
+        fieldView.height,
+      ),
+      anchors: fieldView.anchors,
+      unitSheets: unitBattleSheetsRef.current,
+      layers: {
+        setProjectiles: setBattleProjectiles,
+        setImpacts: setBattleImpacts,
+        setBolts: setBattleSpellBolts,
+        setGlows: setBattleSpellGlows,
+        setBehind: setBattleSpellBehind,
+        setGround: setBattleSpellGround,
+        onCameraShake: (startedMs, sec, px) => {
+          cameraShakeRef.current = { startedMs, sec, px }
+        },
+      },
+      isCancelled,
+    })
+    setBattleSpellBolts([])
+    setBattleSpellGlows([])
+    setBattleSpellBehind([])
+    setBattleSpellGround([])
+    const patch: Record<string, number> = {}
+    for (const moment of moments) {
+      if (moment.abilityId !== GUARDIAN_ANGEL_ABILITY_ID) {
+        continue
+      }
+      const stackId = moment.syncStackId
+      if (!stackId) {
+        continue
+      }
+      const row = afterBattle.stacks.find((s) => s.id === stackId)
+      if (row && !isHeroStack(row)) {
+        patch[stackId] = row.qty
+      }
+    }
+    if (Object.keys(patch).length > 0) {
+      setBadgeQtyOverrides((prev) => ({ ...prev, ...patch }))
+    }
+  }
+
   const finishHeroCast = (
     ability: AbilityRow,
     caster: Hero,
@@ -2393,6 +3631,7 @@ export function CombatScreen({
       lineDir?: { q: number; r: number } | null
     },
     holdUnitTurn = false,
+    castSource = 'unspecified',
   ): boolean => {
     if (!battle || !catalog || !field) {
       return false
@@ -2415,16 +3654,28 @@ export function CombatScreen({
       setHeroCast(null)
       return false
     }
-    const resolved = resolveAbility(
-      battle,
-      catalog,
-      field.tiles,
-      ability,
-      caster,
-      casterSide,
-      aim,
-      combatHeroes,
-    )
+    const beforeCastBattle = battleRef.current ?? battle
+    let resolved: ReturnType<typeof resolveAbility>
+    try {
+      resolved = resolveAbility(
+        beforeCastBattle,
+        catalog,
+        field.tiles,
+        ability,
+        caster,
+        casterSide,
+        aim,
+        combatHeroes,
+      )
+    } catch (err) {
+      logAiTurnFailSafe(
+        'cast-resolve',
+        `${ability.name}: ${formatFailSafeError(err)}`,
+      )
+      setHeroCast(null)
+      unlockBattleInput('cast-resolve-error')
+      return false
+    }
     setHoverTarget(null)
     setHeroCast(null)
     reachApiRef.current?.draw([])
@@ -2435,6 +3686,11 @@ export function CombatScreen({
       })
       return false
     }
+    const spellFxVisual = abilityUsesSpellFxVisuals(ability)
+    const heroCastHoldOpts = {
+      aimTargetId: aim.targetId,
+      spellFxVisual,
+    }
     if (resolved.noOp === true) {
       // Utility no-ops should not spend resources/cooldowns nor count as a
       // successful cast — return false so AI can proceed to the unit action
@@ -2442,7 +3698,22 @@ export function CombatScreen({
       setLog(null)
       setBattle(resolved.battle)
       applyOutcomeIfOver(resolved.battle)
+      if (castSource === 'hex-click') {
+        queueBattleLog({
+          lines: [`${ability.name} has no effect on that target.`],
+          holdTurn: true,
+        })
+      }
+      unlockBattleInput('cast-no-op')
       return false
+    }
+    if (spellFxVisual) {
+      beginSpellPlacedGroundHold(beforeCastBattle, resolved.battle)
+      beginSpellClearedPresentationHold(
+        beforeCastBattle,
+        resolved.battle,
+        catalog,
+      )
     }
     updateSession((current) => {
       const withArmy = resolved.applySession
@@ -2464,11 +3735,20 @@ export function CombatScreen({
     ) {
       const gen = (walkGenRef.current += 1)
       noteBattleMoving(true, 'hero-teleport')
+      movingRef.current = true
       setMoving(true)
       const moverId = aim.targetId
       const next = resolved.endsRound
         ? resolved.battle
         : markHeroActed(resolved.battle, heroStackId)
+      if (spellFxVisual) {
+        beginHeroCastDisplayHold(
+          resolved.preMoveBattle,
+          resolved,
+          next,
+          heroCastHoldOpts,
+        )
+      }
       setBattle(next)
       if (resolved.tiles) {
         setField((prev) =>
@@ -2476,39 +3756,132 @@ export function CombatScreen({
         )
         field.tiles.splice(0, field.tiles.length, ...resolved.tiles)
       }
-      if (resolved.flashes.length > 0) {
+      if (!spellFxVisual && resolved.flashes.length > 0) {
         setHitFlash({ n: Date.now(), groups: resolved.flashes })
       }
-      setTeleportVanishStackId(moverId)
       void (async () => {
-        await sleep(resolved.moveDelayMs ?? 500)
-        if (walkGenRef.current !== gen) {
-          noteBattleMoving(false, 'hero-teleport-cancel')
+        try {
+          if (spellFxVisual) {
+            await presentHeroSpellOutcome(
+              ability,
+              resolved.preMoveBattle!,
+              resolved,
+              next.stacks,
+              casterSide,
+              heroStackId,
+              { ...aim.hex, targetId: aim.targetId },
+              heroCastHitBundles(resolved),
+              {
+                isCancelled: () => walkGenRef.current !== gen,
+                resolvedBattle: next,
+                onReleaseStacks: (stackIds) =>
+                  releaseHeroCastDisplayStacks(next, stackIds),
+              },
+            )
+          }
+          setTeleportVanishStackId(moverId)
+          await sleep(resolved.moveDelayMs ?? 500)
+          if (walkGenRef.current !== gen) {
+            noteBattleMoving(false, 'hero-teleport-cancel')
+            movingRef.current = false
+            setMoving(false)
+            setTeleportVanishStackId(null)
+            setBattle(next)
+            applyOutcomeIfOver(next)
+            return
+          }
+          noteBattleMoving(false, 'hero-teleport-end')
           movingRef.current = false
           setMoving(false)
           setTeleportVanishStackId(null)
-          setBattle(next)
           applyOutcomeIfOver(next)
-          return
+          queueBattleLog(holdUnitTurn ? { ...resolved.log, holdTurn: true } : resolved.log)
+        } catch (err) {
+          logAiTurnFailSafe(
+            'hero-teleport',
+            `${ability.name}: ${formatFailSafeError(err)}`,
+          )
+          applyOutcomeIfOver(battleRef.current ?? next)
+        } finally {
+          unlockBattleInput('hero-teleport-end-finally')
+          if (spellFxVisual) {
+            clearHeroCastDisplayHold()
+          }
         }
-        noteBattleMoving(false, 'hero-teleport-end')
-        movingRef.current = false
-        setMoving(false)
-        setTeleportVanishStackId(null)
-        applyOutcomeIfOver(next)
-        queueBattleLog(holdUnitTurn ? { ...resolved.log, holdTurn: true } : resolved.log)
       })()
       return true
     }
+    const pushSlideStackIds = new Set(
+      (resolved.pushSlides ?? []).map((row) => row.stackId),
+    )
+    const pushSlideGen = resolved.pushSlides?.length
+      ? (pushSlideGenRef.current += 1)
+      : 0
     const beats = resolved.beats
     const appearSlots = resolved.appears ?? []
+    const logCastPath = (path: string, walkGen: number) => {
+      if (!resolved.pushSlides?.length) {
+        return
+      }
+      logPushSlideFinishHeroCastMeta({
+        via: castSource,
+        path,
+        pushGen: pushSlideGen,
+        walkGen,
+        slideCount: resolved.pushSlides.length,
+      })
+    }
+    const spellPresentOpts = (
+      isCancelled: () => boolean,
+      resolvedBattle: CombatBattle,
+      extra?: {
+        beatReadyAt?: Map<string, number>
+        onStackSlide?: (stackId: string) => Promise<void>
+      },
+    ) => ({
+      isCancelled,
+      resolvedBattle,
+      onReleaseStacks: (stackIds: string[]) => {
+        const ids = stackIds.filter((id) => !pushSlideStackIds.has(id))
+        if (ids.length > 0) {
+          releaseHeroCastDisplayStacks(resolvedBattle, ids)
+        }
+      },
+      ...(extra?.beatReadyAt ? { beatReadyAt: extra.beatReadyAt } : {}),
+      ...(extra?.onStackSlide ? { onStackSlide: extra.onStackSlide } : {}),
+    })
+    const slideOneStack = async (stackId: string) => {
+      const slides = (resolved.pushSlides ?? []).filter(
+        (row) => row.stackId === stackId,
+      )
+      if (slides.length === 0) {
+        return
+      }
+      await awaitResolvedPushSlides(
+        { pushSlides: slides },
+        resolved.battle.stacks,
+        { pushSlideGen },
+      )
+      releaseHeroCastDisplayStacks(resolved.battle, [stackId])
+    }
     if (beats && beats.length > 0) {
       const gen = (walkGenRef.current += 1)
-      noteBattleMoving(true, 'hero-cast-beats')
-      setMoving(true)
+      logCastPath('beats', gen)
       const next = resolved.endsRound
         ? resolved.battle
         : markHeroActed(resolved.battle, heroStackId)
+      beginHeroCastDisplayHold(
+        beforeCastBattle,
+        resolved,
+        next,
+        heroCastHoldOpts,
+      )
+      if (resolved.pushSlides?.length) {
+        logPushSlideQueued(catalog, resolved.battle.stacks, resolved.pushSlides)
+      }
+      noteBattleMoving(true, 'hero-cast-beats')
+      movingRef.current = true
+      setMoving(true)
       setBattle(next)
       if (resolved.tiles) {
         setField((prev) =>
@@ -2517,32 +3890,87 @@ export function CombatScreen({
         field.tiles.splice(0, field.tiles.length, ...resolved.tiles)
       }
       void (async () => {
+        try {
         const originMs = performance.now()
         const beatStarts = buildBeatStartTimes(
           originMs,
           beats.length,
           ABILITY_BEAT_MS,
         )
-        const appearPromise =
-          appearSlots.length > 0 && catalog && field
-            ? runMidBattleAppearPresentation({
-                catalog,
-                battle: next,
-                slots: appearSlots,
-                originMs,
-                beatStartMs: beatStarts,
-                beatStackIds: beatAppearStackIds(beats),
-                sheets: unitBattleSheetsRef.current,
-                hexPx: field.hexPx,
-                fieldHeight: field.height,
-                setPaint: setMidBattleAppearPaint,
-                onRevealFlash: (groups) =>
-                  setHitFlash({ n: Date.now(), groups }),
-                anchors: field.anchors,
-                setImpacts: setBattleImpacts,
-                isCancelled: () => walkGenRef.current !== gen,
-              })
-            : Promise.resolve()
+        const beatLinkedAppears = heroCastBeatLinkedAppears(beats, appearSlots)
+        const runHeroCastAppears = async (beatTiming: boolean) => {
+          if (appearSlots.length === 0 || !catalog || !field) {
+            return
+          }
+          const appearIds = appearSlots.map((row) => row.stackId)
+          const appearOriginMs = beatTiming ? originMs : performance.now()
+          await runMidBattleAppearPresentation({
+            catalog,
+            battle: next,
+            slots: appearSlots,
+            originMs: appearOriginMs,
+            beatStartMs: beatTiming ? beatStarts : [],
+            beatStackIds: beatTiming ? beatAppearStackIds(beats) : [],
+            sheets: unitBattleSheetsRef.current,
+            hexPx: field.hexPx,
+            fieldHeight: field.height,
+            setPaint: setMidBattleAppearPaint,
+            onRevealFlash: (groups) => {
+              if (!spellFxVisual) {
+                setHitFlash({ n: Date.now(), groups })
+              }
+            },
+            anchors: field.anchors,
+            setImpacts: setBattleImpacts,
+            isCancelled: () => walkGenRef.current !== gen,
+            onPaintArmed: () => {
+              if (appearIds.length > 0) {
+                releaseHeroCastDisplayStacks(next, appearIds)
+              }
+            },
+          })
+        }
+        if (spellFxVisual) {
+          const beatReadyAt = new Map<string, number>()
+          for (let i = 0; i < beats.length; i += 1) {
+            const ready = beatStarts[i] ?? originMs + i * ABILITY_BEAT_MS
+            for (const bundle of beats[i]!.displayBundles ?? []) {
+              beatReadyAt.set(bundle.targetId, ready)
+            }
+          }
+          const appearSync =
+            beatLinkedAppears && appearSlots.length > 0
+              ? 'beat-sync-during-spell-fx'
+              : appearSlots.length > 0
+                ? 'after-spell-fx'
+                : 'none'
+          appendBattleAnimCombatLog(
+            `Hero cast appear (${ability.name}): ${appearSync}, ${appearSlots.length} stack(s)`,
+          )
+          const appearDuringSpell = beatLinkedAppears
+            ? runHeroCastAppears(true)
+            : null
+          await presentHeroSpellOutcome(
+            ability,
+            beforeCastBattle,
+            resolved,
+            next.stacks,
+            casterSide,
+            heroStackId,
+            { ...aim.hex, targetId: aim.targetId },
+            heroCastHitBundles(resolved),
+            spellPresentOpts(() => walkGenRef.current !== gen, next, {
+              beatReadyAt,
+              onStackSlide: slideOneStack,
+            }),
+          )
+          if (appearDuringSpell) {
+            await appearDuringSpell
+          } else if (appearSlots.length > 0) {
+            await runHeroCastAppears(false)
+          }
+        } else {
+        const appearPromise = runHeroCastAppears(true)
         for (let i = 0; i < beats.length; i += 1) {
           if (walkGenRef.current !== gen) {
             break
@@ -2565,9 +3993,17 @@ export function CombatScreen({
               setHitFlash({ n: Date.now(), groups })
             }
           }
-          await emitFctWithCover(next.stacks, beat.displayBundles, {
-            isCancelled: () => walkGenRef.current !== gen,
-          })
+          await presentHeroSpellOutcome(
+            ability,
+            beforeCastBattle,
+            resolved,
+            next.stacks,
+            casterSide,
+            heroStackId,
+            { ...aim.hex, targetId: aim.targetId },
+            beat.displayBundles,
+            spellPresentOpts(() => walkGenRef.current !== gen, next),
+          )
         }
         const beatBundles = beats.flatMap((row) => row.displayBundles ?? [])
         const tailBundles =
@@ -2575,22 +4011,53 @@ export function CombatScreen({
             (bundle) => !beatBundles.includes(bundle),
           ) ?? []
         if (tailBundles.length > 0) {
-          await emitFctWithCover(next.stacks, tailBundles, {
-            isCancelled: () => walkGenRef.current !== gen,
-          })
+          await presentHeroSpellOutcome(
+            ability,
+            beforeCastBattle,
+            resolved,
+            next.stacks,
+            casterSide,
+            heroStackId,
+            { ...aim.hex, targetId: aim.targetId },
+            tailBundles,
+            spellPresentOpts(() => walkGenRef.current !== gen, next),
+          )
         }
         await appearPromise
-        noteBattleMoving(false, 'hero-cast-beats-end')
-        movingRef.current = false
-        setMoving(false)
+        }
+        if (!spellFxVisual) {
+          await awaitResolvedPushSlides(resolved, next.stacks, { pushSlideGen })
+        }
         applyOutcomeIfOver(next)
         queueBattleLog(holdUnitTurn ? { ...resolved.log, holdTurn: true } : resolved.log)
+        } catch (err) {
+          logAiTurnFailSafe(
+            'hero-cast-beats',
+            `${ability.name}: ${formatFailSafeError(err)}`,
+          )
+          applyOutcomeIfOver(battleRef.current ?? next)
+        } finally {
+          unlockBattleInput('hero-cast-beats-end')
+          clearHeroCastDisplayHold()
+        }
       })()
       return true
     }
     const next = resolved.endsRound
       ? resolved.battle
       : markHeroActed(resolved.battle, heroStackId)
+    beginHeroCastDisplayHold(
+      beforeCastBattle,
+      resolved,
+      next,
+      heroCastHoldOpts,
+    )
+    if (resolved.pushSlides?.length) {
+      logPushSlideQueued(catalog, resolved.battle.stacks, resolved.pushSlides)
+    }
+    noteBattleMoving(true, 'hero-cast-fct')
+    movingRef.current = true
+    setMoving(true)
     setBattle(next)
     if (resolved.tiles) {
       setField((prev) =>
@@ -2600,27 +4067,59 @@ export function CombatScreen({
     }
     if (appearSlots.length > 0 && catalog && field) {
       const gen = (walkGenRef.current += 1)
+      logCastPath('appear', gen)
       noteBattleMoving(true, 'mid-battle-appear')
+      movingRef.current = true
       setMoving(true)
       void (async () => {
+        try {
+        const playAppears = async (originMs: number) => {
+          const appearIds = appearSlots.map((row) => row.stackId)
+          await runMidBattleAppearPresentation({
+            catalog: catalog!,
+            battle: next,
+            slots: appearSlots,
+            originMs,
+            beatStartMs: [],
+            beatStackIds: [],
+            sheets: unitBattleSheetsRef.current,
+            hexPx: field!.hexPx,
+            fieldHeight: field!.height,
+            setPaint: setMidBattleAppearPaint,
+            onRevealFlash: (groups) => {
+              if (!spellFxVisual) {
+                setHitFlash({ n: Date.now(), groups })
+              }
+            },
+            anchors: field!.anchors,
+            setImpacts: setBattleImpacts,
+            isCancelled: () => walkGenRef.current !== gen,
+            onPaintArmed: () => {
+              if (appearIds.length > 0) {
+                releaseHeroCastDisplayStacks(next, appearIds)
+              }
+            },
+          })
+        }
+        if (spellFxVisual) {
+          await presentHeroSpellOutcome(
+            ability,
+            beforeCastBattle,
+            resolved,
+            next.stacks,
+            casterSide,
+            heroStackId,
+            { ...aim.hex, targetId: aim.targetId },
+            heroCastHitBundles(resolved),
+            spellPresentOpts(() => walkGenRef.current !== gen, next, {
+              onStackSlide: slideOneStack,
+            }),
+          )
+          await playAppears(performance.now())
+        } else {
         const originMs = performance.now()
-        await runMidBattleAppearPresentation({
-          catalog,
-          battle: next,
-          slots: appearSlots,
-          originMs,
-          beatStartMs: [],
-          beatStackIds: [],
-          sheets: unitBattleSheetsRef.current,
-          hexPx: field.hexPx,
-          fieldHeight: field.height,
-          setPaint: setMidBattleAppearPaint,
-          onRevealFlash: (groups) => setHitFlash({ n: Date.now(), groups }),
-          anchors: field.anchors,
-          setImpacts: setBattleImpacts,
-          isCancelled: () => walkGenRef.current !== gen,
-        })
-        if (resolved.flashes.length > 0) {
+        await playAppears(originMs)
+        if (resolved.flashes.length > 0 && !resolved.pushSlides?.length) {
           const hidden = stacksHiddenForAppearPaint(
             midBattleAppearPaint,
             performance.now(),
@@ -2634,92 +4133,135 @@ export function CombatScreen({
             setHitFlash({ n: Date.now(), groups })
           }
         }
-        noteBattleMoving(false, 'mid-battle-appear-end')
-        movingRef.current = false
-        setMoving(false)
-        await emitFctWithCover(next.stacks, resolved.displayBundles, {
-          isCancelled: () => walkGenRef.current !== gen,
-        })
+        await presentHeroSpellOutcome(
+          ability,
+          beforeCastBattle,
+          resolved,
+          next.stacks,
+          casterSide,
+          heroStackId,
+          { ...aim.hex, targetId: aim.targetId },
+          heroCastHitBundles(resolved),
+          spellPresentOpts(() => walkGenRef.current !== gen, next),
+        )
+        await awaitResolvedPushSlides(resolved, next.stacks, { pushSlideGen })
+        }
         applyOutcomeIfOver(next)
         queueBattleLog(holdUnitTurn ? { ...resolved.log, holdTurn: true } : resolved.log)
+        } catch (err) {
+          logAiTurnFailSafe(
+            'hero-cast-appear',
+            `${ability.name}: ${formatFailSafeError(err)}`,
+          )
+          applyOutcomeIfOver(battleRef.current ?? next)
+        } finally {
+          unlockBattleInput('hero-cast-appear-end')
+          clearHeroCastDisplayHold()
+        }
       })()
       return true
     }
-    if (resolved.flashes.length > 0) {
-      setHitFlash({ n: Date.now(), groups: resolved.flashes })
-    }
     const castGen = (walkGenRef.current += 1)
-    noteBattleMoving(true, 'hero-cast-fct')
-    setMoving(true)
-    setBattle(next)
+    logCastPath('fct', castGen)
     void (async () => {
-      await emitFctWithCover(next.stacks, resolved.displayBundles, {
-        isCancelled: () => walkGenRef.current !== castGen,
-      })
-      noteBattleMoving(false, 'hero-cast-fct-end')
-      movingRef.current = false
-      setMoving(false)
+      try {
+      if (!spellFxVisual && resolved.flashes.length > 0) {
+        setHitFlash({ n: Date.now(), groups: resolved.flashes })
+      }
+      await presentHeroSpellOutcome(
+        ability,
+        beforeCastBattle,
+        resolved,
+        next.stacks,
+        casterSide,
+        heroStackId,
+        { ...aim.hex, targetId: aim.targetId },
+        heroCastHitBundles(resolved),
+        spellPresentOpts(() => walkGenRef.current !== castGen, next, {
+          onStackSlide: spellFxVisual ? slideOneStack : undefined,
+        }),
+      )
+      if (!spellFxVisual) {
+        await awaitResolvedPushSlides(resolved, next.stacks, { pushSlideGen })
+      }
       applyOutcomeIfOver(next)
       queueBattleLog(holdUnitTurn ? { ...resolved.log, holdTurn: true } : resolved.log)
+      } catch (err) {
+        logAiTurnFailSafe(
+          'hero-cast-fct',
+          `${ability.name}: ${formatFailSafeError(err)}`,
+        )
+        applyOutcomeIfOver(battleRef.current ?? next)
+      } finally {
+        unlockBattleInput('hero-cast-fct-end')
+        clearHeroCastDisplayHold()
+      }
     })()
     return true
   }
   finishHeroCastRef.current = finishHeroCast
 
   tryAiHeroAbilityRef.current = () => {
-    if (!battle || !catalog || !field) {
+    try {
+      if (!battle || !catalog || !field) {
+        return false
+      }
+      const acting = activeStack(battle)
+      if (!acting) {
+        return false
+      }
+      const owner = combatOwnerPlayer(
+        acting,
+        session,
+        attacker,
+        defender,
+        siegeTown,
+        defenderMobId,
+      )
+      if (!owner?.is_ai) {
+        return false
+      }
+      const heroStack = battle.stacks.find(
+        (row) =>
+          isHeroStack(row) &&
+          row.side === acting.side &&
+          !row.hasActedThisRound,
+      )
+      if (!heroStack?.heroId) {
+        return false
+      }
+      const caster =
+        getSession().heroes.find((row) => row.id === heroStack.heroId) ??
+        (heroStack.side === 'atk' ? attacker : defender)
+      if (!caster) {
+        return false
+      }
+      const pick = decideHeroAbility(
+        caster,
+        heroStack,
+        battle,
+        field.tiles,
+        catalog,
+        owner,
+        combatHeroes,
+      )
+      if (!pick) {
+        return false
+      }
+      return finishHeroCastRef.current(
+        pick.ability,
+        caster,
+        heroStack.side,
+        heroStack.id,
+        pick.aim,
+        acting.id !== heroStack.id,
+        'ai',
+      )
+    } catch (err) {
+      logAiTurnFailSafe('hero-ability', formatFailSafeError(err))
+      unlockBattleInput('ai-hero-ability-error')
       return false
     }
-    const acting = activeStack(battle)
-    if (!acting) {
-      return false
-    }
-    const owner = combatOwnerPlayer(
-      acting,
-      session,
-      attacker,
-      defender,
-      siegeTown,
-      defenderMobId,
-    )
-    if (!owner?.is_ai) {
-      return false
-    }
-    const heroStack = battle.stacks.find(
-      (row) =>
-        isHeroStack(row) &&
-        row.side === acting.side &&
-        !row.hasActedThisRound,
-    )
-    if (!heroStack?.heroId) {
-      return false
-    }
-    const caster =
-      getSession().heroes.find((row) => row.id === heroStack.heroId) ??
-      (heroStack.side === 'atk' ? attacker : defender)
-    if (!caster) {
-      return false
-    }
-    const pick = decideHeroAbility(
-      caster,
-      heroStack,
-      battle,
-      field.tiles,
-      catalog,
-      owner,
-      combatHeroes,
-    )
-    if (!pick) {
-      return false
-    }
-    return finishHeroCastRef.current(
-      pick.ability,
-      caster,
-      heroStack.side,
-      heroStack.id,
-      pick.aim,
-      acting.id !== heroStack.id,
-    )
   }
 
   const runPresentTurnEnd = async (
@@ -2744,6 +4286,7 @@ export function CombatScreen({
           lines: [] as string[],
           hitKeys: [] as string[],
           displayBundles: [] as import('./combatDisplayEvent').HitDisplayBundle[],
+          spellFxMoments: [] as SpellFxMoment[],
         }
       : applyStandingHazards(current, stackId, cat, tiles, combatHeroesRef.current)
     const endedTurn = alreadyActed
@@ -2774,14 +4317,27 @@ export function CombatScreen({
     } else if (actor?.fervor) {
       next = clearFervorStreak(next, stackId)
     }
-    if (tick.hitKeys.length > 0) {
+    const tickHasFx = Boolean(
+      !skipStandingHazards && tick.spellFxMoments?.length,
+    )
+    if (!tickHasFx && tick.hitKeys.length > 0) {
       setHitFlash({
         n: Date.now(),
         groups: [{ keys: tick.hitKeys, color: 'red' }],
       })
     }
+    if (tickHasFx) {
+      await presentResolvedSpellFxMoments(
+        tick.spellFxMoments,
+        current,
+        tick.battle,
+        tick.battle.stacks,
+      )
+    }
     if (!skipStandingHazards && tick.displayBundles?.length) {
-      await emitFctWithCover(tick.battle.stacks, tick.displayBundles)
+      await emitFctWithCover(tick.battle.stacks, tick.displayBundles, {
+        reactionsAlongsideFct: tickHasFx,
+      })
     }
     if (cat && ended.stacks.length > 0) {
       const actorRow = ended.stacks.find((row) => row.id === stackId)
@@ -2954,8 +4510,11 @@ export function CombatScreen({
     } else if (liveActor?.fervor) {
       next = clearFervorStreak(next, liveActor.id)
     }
+    const hazardHasFx = Boolean(
+      'spellFxMoments' in tick && tick.spellFxMoments?.length,
+    )
     const hazardFlash =
-      tick.hitKeys.length > 0
+      !hazardHasFx && tick.hitKeys.length > 0
         ? [{ keys: tick.hitKeys, color: 'red' as HitFlashColor }]
         : []
     if (hazardFlash.length > 0) {
@@ -3000,6 +4559,13 @@ export function CombatScreen({
     ]
     const appearSlots = resolved.midBattleAppears ?? []
     const leaveSlots = resolved.midBattleLeaveFields ?? []
+    if (appearSlots.length > 0) {
+      setAppearPaintPlaceholders(
+        appearSlots,
+        performance.now(),
+        setMidBattleAppearPaint,
+      )
+    }
     const strikeDisplayBundles = includeStrikeFctInTurnEnd
       ? collectResolvedHitBundles(resolved)
       : []
@@ -3104,6 +4670,7 @@ export function CombatScreen({
       void commitAfterAttack(next)
     }
     if (appearSlots.length > 0 && cat && field) {
+      const appearOriginMs = performance.now()
       setBattle(next)
       battleRef.current = next
       const gen = walkGenRef.current
@@ -3115,7 +4682,7 @@ export function CombatScreen({
           catalog: cat,
           battle: next,
           slots: appearSlots,
-          originMs: performance.now(),
+          originMs: appearOriginMs,
           beatStartMs: [],
           beatStackIds: [],
           sheets: unitBattleSheetsRef.current,
@@ -3126,6 +4693,7 @@ export function CombatScreen({
           anchors: field.anchors,
           setImpacts: setBattleImpacts,
           isCancelled: () => walkGenRef.current !== gen,
+          armPlaceholders: false,
         })
         noteBattleMoving(false, 'mid-battle-appear-attack-end')
         movingRef.current = false
@@ -3175,10 +4743,14 @@ export function CombatScreen({
       cat,
       fieldView.tiles,
     )
+    const targetKeys = [
+      ...resolved.hitKeys,
+      ...resolved.healKeys,
+    ]
     const targetIds = targetStackIdsFromResolved(
       beforeStacks,
       resolved.battle.stacks,
-      resolved.hitKeys,
+      targetKeys,
     )
     const tombsAfterStrike = resolved.battle.tombstones ?? []
     const settings = battleAnimSettings(cat)
@@ -3269,7 +4841,10 @@ export function CombatScreen({
         describeTurnStall,
       )
       const displayStart = cloneBattleForAttackDisplay(baseBattle, beforeStacks)
+      attackDisplayBattleRef.current = displayStart
       setAttackDisplayBattle(displayStart)
+      battleRef.current = displayStart
+      setBattle(displayStart)
       const allTargetIds = new Set<string>()
       for (const ex of exchanges) {
         allTargetIds.add(ex.strikerId)
@@ -3290,10 +4865,14 @@ export function CombatScreen({
       }
       setBadgeQtyOverrides(frozenBadge)
       try {
+        const onAttackDisplayChange = (next: CombatBattle) => {
+          attackDisplayBattleRef.current = next
+          setAttackDisplayBattle(next)
+        }
         await runAttackBeatPresentation({
           exchanges,
           display: displayStart,
-          onDisplayChange: setAttackDisplayBattle,
+          onDisplayChange: onAttackDisplayChange,
           catalog: cat,
           settings,
           sheets: unitBattleSheetsRef.current,
@@ -3367,9 +4946,18 @@ export function CombatScreen({
             }))
           },
         })
+        const cancelledBeforeCleanup = walkGenRef.current !== attackGen
+        if (!cancelledBeforeCleanup && resolved.spellFxMoments?.length) {
+          await presentResolvedSpellFxMoments(
+            resolved.spellFxMoments,
+            baseBattle,
+            resolved.battle,
+            attackDisplayBattleRef.current?.stacks ?? resolved.battle.stacks,
+            () => walkGenRef.current !== attackGen,
+          )
+        }
       } finally {
         presentationOpen = false
-        setAttackDisplayBattle(null)
         setBadgeQtyOverrides({})
         const cancelled = walkGenRef.current !== attackGen
         if (!cancelled) {
@@ -3392,6 +4980,9 @@ export function CombatScreen({
         movingRef.current = false
         setMoving(false)
         syncPresentAttackStrike(resolved, { skipHitFlash: true })
+        battleRef.current = resolved.battle
+        attackDisplayBattleRef.current = null
+        setAttackDisplayBattle(null)
         syncPresentAttackAfterStrike(
           resolved,
           logAfterStrike,
@@ -3439,7 +5030,8 @@ export function CombatScreen({
   }, [])
 
   useEffect(() => {
-    if (!battle || !catalog || battleSheetPreloadKey === 0) {
+    const catalogLive = getCachedCatalog()
+    if (!battle || !catalogLive || battleSheetPreloadKey === 0) {
       setBattleFieldPaintReady(false)
       return
     }
@@ -3480,17 +5072,22 @@ export function CombatScreen({
             battleStacks,
             loaded,
             (stack) =>
-              stackUsesBattleAnim(stack, catalog, loaded, polymorphSheet),
-            catalog,
-            battleIdleSettings(catalog),
+              stackUsesBattleAnim(stack, catalogLive, loaded, polymorphSheet),
+            catalogLive,
+            battleIdleSettings(catalogLive),
             (stack) =>
-              battleAnimSheetForStack(stack, catalog, loaded, polymorphSheet),
+              battleAnimSheetForStack(
+                stack,
+                catalogLive,
+                loaded,
+                polymorphSheet,
+              ),
           ),
         ),
       )
       updateSession((current) => flushBattleSheetLoadFailuresToLog(current))
       for (const id of unitIds) {
-        const unit = unitById(catalog, id)
+        const unit = unitById(catalogLive, id)
         const stem = unit ? unitBattleSpriteStem(unit) : null
         if (unit && !loaded.get(id) && stem) {
           updateSession((current) =>
@@ -3500,39 +5097,63 @@ export function CombatScreen({
       }
     }
     void (async () => {
+      const openT0 = performance.now()
+      logBattleOpenPhase('opening preload batch start')
       updateSession((current) => {
-        let next = ensureBattleAnimConfigWarnings(current, catalog)
-        next = ensureBattleIdleConfigWarnings(next, catalog)
-        next = ensureBattleHitConfigWarnings(next, catalog)
-        next = ensureAdvFallbackGlowWarning(next, catalog)
+        let next = ensureBattleAnimConfigWarnings(current, catalogLive)
+        next = ensureBattleIdleConfigWarnings(next, catalogLive)
+        next = ensureBattleHitConfigWarnings(next, catalogLive)
+        next = ensureAdvFallbackGlowWarning(next, catalogLive)
+        next = ensureSpellFxAnimConfigWarnings(next, catalogLive)
         return next
       })
-      const [, opening, fxLoaded, coverLoaded, projectileArt, heroMounts, polymorphSheet] =
+      const spellFxStems = spellFxStemsForCombatHeroes(
+        catalogLive,
+        combatHeroesRef.current,
+      )
+      const [, , opening, fxLoaded, coverLoaded, projectileArt, heroMounts, polymorphSheet] =
         await Promise.all([
-          preloadIconLineUiIcons(),
-          preloadBattleUnitSheetsForBattleOpening(
-            catalog,
-            unitIds,
-            (id) => unitById(catalog, id),
-            BATTLE_OPENING_SHEET_PRELOAD_MS,
+          battleOpenPhase('icon-line-ui', () => preloadIconLineUiIcons()),
+          battleOpenPhase('stand-picture-foot', () =>
+            preloadStandPictureLayouts(catalogLive, unitIds),
           ),
-          preloadDieFallbackEffects(catalog),
-          preloadCoverEffects([
-            ...new Set([
-              ...coverEffectNamesForPreload(catalog),
-              ...dieFallbackEffectNames(catalog),
+          battleOpenPhase('unit-sheets-opening', () =>
+            preloadBattleUnitSheetsForBattleOpening(
+              catalogLive,
+              unitIds,
+              (id) => unitById(catalogLive, id),
+              BATTLE_OPENING_SHEET_PRELOAD_MS,
+            ),
+          ),
+          battleOpenPhase('die-fallback', () =>
+            preloadDieFallbackEffects(catalogLive),
+          ),
+          battleOpenPhase('cover-effects', () =>
+            preloadCoverEffects([
+              ...new Set([
+                ...coverEffectNamesForPreload(catalogLive),
+                ...dieFallbackEffectNames(catalogLive),
+              ]),
             ]),
-          ]),
-          preloadProjectileArtForUnits(catalog, unitIds),
-          preloadHeroMountBattleArt(
-            battleStacks,
-            getSession(),
-            catalog,
-            combatHeroesRef.current,
           ),
-          loadPolymorphBattleArt(catalog),
+          battleOpenPhase('projectile-art', () =>
+            preloadProjectileArtForUnits(catalogLive, unitIds),
+          ),
+          battleOpenPhase('hero-mounts', () =>
+            preloadHeroMountBattleArt(
+              battleStacks,
+              getSession(),
+              catalogLive,
+              combatHeroesRef.current,
+            ),
+          ),
+          battleOpenPhase('polymorph-art', () =>
+            loadPolymorphBattleArt(catalogLive),
+          ),
         ])
-      await preloadUnitRainStills(catalog, unitIds)
+      await battleOpenPhase('rain-stills', () =>
+        preloadUnitRainStills(catalogLive, unitIds),
+      )
       const { sheets, finishRemaining } = opening
       if (cancelled) {
         return
@@ -3540,7 +5161,7 @@ export function CombatScreen({
       setDieFallbackEffects(fxLoaded)
       setCoverEffects(coverLoaded)
       projectileArtByRowIdRef.current = projectileArt
-      const fxNames = dieFallbackEffectNames(catalog)
+      const fxNames = dieFallbackEffectNames(catalogLive)
       if (
         fxNames.length > 0 &&
         !fxNames.some((name) => fxLoaded.get(name) != null)
@@ -3561,7 +5182,17 @@ export function CombatScreen({
       }
       applyLoaded(sheets, polymorphSheet)
       setHeroMountBattleArt(heroMounts)
+      logBattleOpenPhase(
+        `paint ready (${Math.round(performance.now() - openT0)}ms since batch start)`,
+      )
       setBattleFieldPaintReady(true)
+      if (spellFxStems.length > 0) {
+        void preloadSpellFxArt(spellFxStems).catch((err) => {
+          const detail =
+            err instanceof Error ? err.message : String(err ?? 'unknown')
+          logBattleOpenPhase(`spell-fx background preload rejected — ${detail}`)
+        })
+      }
       void finishRemaining().then((full) => {
         if (cancelled) {
           return
@@ -3572,7 +5203,7 @@ export function CombatScreen({
     return () => {
       cancelled = true
     }
-  }, [catalog, battleSheetPreloadKey])
+  }, [battleSheetPreloadKey])
 
   const polymorphStacksKey = useMemo(() => {
     if (!battle) {
@@ -3602,7 +5233,8 @@ export function CombatScreen({
       let sheet = polymorphBattleSheetRef.current
       if (!sheet) {
         await fetchCatalog().catch(() => {})
-        sheet = await loadPolymorphBattleArt(catalog)
+        const catAfter = getCachedCatalog()
+        sheet = catAfter ? await loadPolymorphBattleArt(catAfter) : null
         if (cancelled) {
           return
         }
@@ -3738,6 +5370,7 @@ export function CombatScreen({
         const view = attackDisplayBattleRef.current ?? battleRef.current
         return view?.stacks ?? []
       },
+      tombsForPlacement: () => fctPlacementTombstones(),
       onBadgeQty: (updates) =>
         setBadgeQtyOverrides((prev) => ({ ...prev, ...updates })),
       paintNowMs: () => battlePaintNowMsRef.current,
@@ -3751,7 +5384,13 @@ export function CombatScreen({
         targetId: ev.stackId,
         events: [ev],
       }))
-      emitCombatDisplay(combatFctSinkRef.current, stacksNow, bundles)
+      emitCombatDisplay(
+        combatFctSinkRef.current,
+        stacksNow,
+        bundles,
+        fctPlacementTombstones(),
+        coverShownRef.current,
+      )
       const badges: Record<string, number> = {}
       for (const ev of events) {
         badges[ev.stackId] = ev.badgeQty
@@ -3768,8 +5407,31 @@ export function CombatScreen({
     }
   }, [field, catalog])
 
+  useEffect(() => {
+    setCoverRuntimeHandoffHooks({
+      onStarted: (stackId, step) => {
+        handHeroCastStackToCoverRef.current(stackId, step)
+      },
+      onSwapped: (stackId) => {
+        if (!spellCoverHandoffRef.current.has(stackId)) {
+          return
+        }
+        const resolved = heroCastResolvedBattleRef.current
+        if (resolved) {
+          releaseHeroCastDisplayStacksRef.current(resolved, [stackId])
+        }
+      },
+    })
+    return () => {
+      setCoverRuntimeHandoffHooks({
+        onStarted: null,
+        onSwapped: null,
+      })
+    }
+  }, [])
+
   useLayoutEffect(() => {
-    const view = attackDisplayBattle ?? battle
+    const view = paintBattleView()
     if (!catalog || !view || summary) {
       return
     }
@@ -3781,30 +5443,33 @@ export function CombatScreen({
     )
   }, [attackDisplayBattle, battle, catalog, combatHeroes, summary])
 
+  useLayoutEffect(() => {
+    if (summary || battleFieldOverlaysHidden) {
+      advanceBattlePaintClock(performance.now())
+    }
+  }, [summary, battleFieldOverlaysHidden])
+
   useEffect(() => {
     if (!battle || summary) {
+      setBattleFieldOverlaysHidden(true)
+      setBattlePaintLoopEnabled(false)
       clearCoverRuntimes()
       coverShownRef.current = new Map()
-      clearIconLineRegistry()
-      resetBattleStackPaintOrderCache()
+      clearBattleFieldOverlayChrome()
       combatFctSinkRef.current?.clear()
-      setBadgeQtyOverrides({})
       return
     }
-    let raf = 0
-    const loop = () => {
+    setBattlePaintLoopEnabled(true)
+    const unregisterHook = registerBattlePaintFrameHook((now) => {
       if (battleLeakFrameFrozen()) {
-        raf = requestAnimationFrame(loop)
         return
       }
-      const now = performance.now()
-      battlePaintNowMsRef.current = now
-      advanceBattlePaintClock(now)
       combatFctSinkRef.current?._tick?.(now)
-      raf = requestAnimationFrame(loop)
+    })
+    return () => {
+      unregisterHook()
+      setBattlePaintLoopEnabled(false)
     }
-    raf = requestAnimationFrame(loop)
-    return () => cancelAnimationFrame(raf)
   }, [battle, summary])
 
   const leakCountersOn = useSyncExternalStore(
@@ -3919,14 +5584,21 @@ export function CombatScreen({
     if (!battle || !catalog || moving) {
       return
     }
+    if (attackDisplayBattleRef.current) {
+      return
+    }
     const tombs = battle.tombstones ?? []
-    const pending = tombs.filter(
-      (tomb) =>
+    const pending = tombs.filter((tomb) => {
+      const vis = stackBattleVisualsRef.current[tomb.id]
+      return (
         !knownTombsRef.current.has(tomb.id) &&
         !strikeReactionTargetsRef.current.has(tomb.id) &&
-        stackBattleVisuals[tomb.id]?.kind !== 'Die' &&
-        !stackBattleVisuals[tomb.id]?.dieFallbackFx,
-    )
+        !spellPresentationHoldRef.current.has(tomb.id) &&
+        vis?.kind !== 'Die' &&
+        !vis?.dieFallbackFx &&
+        !vis?.corpseBody
+      )
+    })
     if (pending.length === 0) {
       return
     }
@@ -3947,6 +5619,10 @@ export function CombatScreen({
           dieFallbackEffects: dieFallbackEffectsRef.current,
           setStackVisuals: setStackBattleVisuals,
           isCancelled: () => wipeAnimGenRef.current !== gen,
+          shouldSkipReaction: (stackId) => {
+            const vis = stackBattleVisualsRef.current[stackId]
+            return Boolean(vis?.corpseBody || vis?.dieFallbackFx)
+          },
         })
       } finally {
         if (wipeAnimGenRef.current === gen) {
@@ -4176,11 +5852,13 @@ export function CombatScreen({
   useEffect(() => {
     return () => {
       walkGenRef.current += 1
+      pushSlideGenRef.current += 1
     }
   }, [attackerHeroId, defenderHeroId])
 
   useEffect(() => {
-    if (!field || !catalog || !catalogReady) {
+  const catalogLive = getCachedCatalog()
+    if (!field || !catalogLive || !catalogReady) {
       return
     }
     const prev = fieldRef.current
@@ -4207,7 +5885,7 @@ export function CombatScreen({
     const session = getSession()
     let created = createBattle(
       session,
-      catalog,
+      catalogLive,
       attackerHeroId,
       defenderHeroId,
       field.battleStarts,
@@ -4217,16 +5895,16 @@ export function CombatScreen({
       defenderMobId,
     )
     if (field.siege) {
-      const moatMult = warRoomSiegeMult(session, catalog, field.siege.townId)
+      const moatMult = warRoomSiegeMult(session, catalogLive, field.siege.townId)
       created = placeSiegeMoatGroundEffect(
         created,
-        catalog,
+        catalogLive,
         field.tiles,
         moatMult,
       )
     }
     const transcriptAtStart = combatTranscriptRef.current.length
-    const placement = applyBattleStartPlacement(created, catalog, field.tiles, {
+    const placement = applyBattleStartPlacement(created, catalogLive, field.tiles, {
       siege: Boolean(field.siege),
       attackerCol: field.deployCols.attackerCol,
       defenderCol: field.deployCols.defenderCol,
@@ -4236,7 +5914,7 @@ export function CombatScreen({
     created = placement.battle
     const deployFix = ensureValidDeployments(
       created,
-      catalog,
+      catalogLive,
       field.tiles,
       (heroId) =>
         session.heroes.find((hero) => hero.id === heroId)?.name ?? null,
@@ -4248,7 +5926,7 @@ export function CombatScreen({
     created = deployFix.battle
     const tilesWithProps = seedBattlePropsFromWorld(
       field.tiles,
-      catalog,
+      catalogLive,
       field.propSampleAttacker,
       field.propSampleDefender,
       {
@@ -4273,7 +5951,7 @@ export function CombatScreen({
       : undefined
     const totems = applyShamanBattleStartTotems(
       created,
-      catalog,
+      catalogLive,
       tilesWithProps,
       { atk: attacker, def: defender },
       Math.random,
@@ -4313,10 +5991,10 @@ export function CombatScreen({
       setLog(null)
     }
     setSummary(null)
+    setBattleFieldOverlaysHidden(false)
     pendingSummaryRef.current = null
     moatStartKeyRef.current = null
-    splitStartKeyRef.current = null
-  }, [field, catalog, catalogReady, attackerHeroId, defenderHeroId, siegeTownId, defenderMobId])
+  }, [field, catalogReady, attackerHeroId, defenderHeroId, siegeTownId, defenderMobId])
 
   useEffect(() => {
     if (!hitFlash) {
@@ -4481,6 +6159,10 @@ export function CombatScreen({
       event.stopImmediatePropagation()
       if (heroCast?.abilityId != null) {
         setHoverTarget(null)
+        if (heroCast.lineAnchorHex) {
+          setHeroCast({ ...heroCast, lineAnchorHex: undefined })
+          return
+        }
         setHeroCast({ stackId: heroCast.stackId, abilityId: null })
         return
       }
@@ -4530,20 +6212,31 @@ export function CombatScreen({
     }
     const ability = catalog.ability.find((row) => row.id === heroCast.abilityId)
     const heroStack = battle.stacks.find((row) => row.id === heroCast.stackId)
-    if (!ability || !heroStack || !abilityUsesLinePlacementPreview(ability)) {
+    if (
+      !ability ||
+      !heroStack ||
+      !abilityUsesLinePlacementPreview(ability) ||
+      abilityIsBarrierPlacement(ability)
+    ) {
       return
     }
     const caster = heroForSide(heroStack.side, combatHeroes)
     const lineDir = axialNeighborDirs()[heroCast.lineDirIndex % 6] ?? null
-    const impact = abilityAimImpactKeys(
+    const impact = filterAbilityAimImpactKeys(
       catalog,
       ability,
-      heroStack.side,
       battle,
-      field.tiles,
-      { q: hoverTarget.q, r: hoverTarget.r },
-      caster,
-      lineDir,
+      abilityAimImpactKeys(
+        catalog,
+        ability,
+        heroStack.side,
+        battle,
+        field.tiles,
+        { q: hoverTarget.q, r: hoverTarget.r },
+        caster,
+        lineDir,
+        null,
+      ),
     )
     reachApiRef.current?.draw([], impact)
   }, [
@@ -4647,7 +6340,8 @@ export function CombatScreen({
     if (lines.length === 0) {
       return
     }
-    if (tick.hitKeys.length > 0) {
+    const tickHasFx = Boolean(tick.spellFxMoments?.length)
+    if (!tickHasFx && tick.hitKeys.length > 0) {
       setHitFlash({
         n: Date.now(),
         groups: [{ keys: tick.hitKeys, color: 'red' }],
@@ -4657,97 +6351,54 @@ export function CombatScreen({
     movingRef.current = true
     setMoving(true)
     void (async () => {
-      await emitFctWithCover(regen.battle.stacks, [
-        ...(tick.displayBundles ?? []),
-        ...(growth.displayBundles ?? []),
-        ...(regen.displayBundles ?? []),
-      ])
-      const next = { ...regen.battle, moatStartKey: key }
-      setBattle(next)
-      applyOutcomeIfOver(next)
-      const still = regen.battle.stacks.find((row) => row.id === stack.id)
-      queueBattleLog({
-        lines,
-        holdTurn: still != null && still.qty > 0,
-      })
-      noteBattleMoving(false, 'turn-start-hazards-end')
-      movingRef.current = false
-      setMoving(false)
-    })()
-  }, [
-    battle,
-    catalog,
-    field,
-    log,
-    moving,
-    summary,
-    surrenderConfirm,
-    fleeConfirmSide,
-    incomingSurrender,
-  ])
-
-  useEffect(() => {
-    if (
-      !battle ||
-      !catalog ||
-      !field ||
-      log ||
-      moving ||
-      summary ||
-      surrenderConfirm != null ||
-      fleeConfirmSide != null ||
-      incomingSurrender
-    ) {
-      return
-    }
-    if (defeatedSide(battle, catalog)) {
-      return
-    }
-    const stack = activeStack(battle)
-    if (!stack || stack.hasActedThisRound) {
-      return
-    }
-    const key = `${battle.round}:${stack.id}`
-    if (splitStartKeyRef.current === key) {
-      return
-    }
-    splitStartKeyRef.current = key
-    const split = tryAutoSplitOnTurn(battle, catalog, field.tiles, stack.id)
-    if (!split) {
-      return
-    }
-    setBattle(split.battle)
-    if (split.lines.length > 0) {
-      queueBattleLog({ lines: split.lines, holdTurn: true })
-    }
-    const appearSlots = split.appears ?? []
-    if (appearSlots.length > 0 && catalog && field) {
-      const gen = walkGenRef.current
-      noteBattleMoving(true, 'mid-battle-appear-split')
-      movingRef.current = true
-      setMoving(true)
-      void (async () => {
-        await runMidBattleAppearPresentation({
-          catalog,
-          battle: split.battle,
-          slots: appearSlots,
-          originMs: performance.now(),
-          beatStartMs: [],
-          beatStackIds: [],
-          sheets: unitBattleSheetsRef.current,
-          hexPx: field.hexPx,
-          fieldHeight: field.height,
-          setPaint: setMidBattleAppearPaint,
-          onRevealFlash: (groups) => setHitFlash({ n: Date.now(), groups }),
-          anchors: field.anchors,
-          setImpacts: setBattleImpacts,
-          isCancelled: () => walkGenRef.current !== gen,
+      try {
+        if (tickHasFx) {
+          await presentResolvedSpellFxMoments(
+            tick.spellFxMoments,
+            battle,
+            regen.battle,
+            regen.battle.stacks,
+          )
+        }
+        await emitFctWithCover(
+          regen.battle.stacks,
+          [
+            ...(tick.displayBundles ?? []),
+            ...(growth.displayBundles ?? []),
+            ...(regen.displayBundles ?? []),
+          ],
+          { reactionsAlongsideFct: tickHasFx },
+        )
+        const next = { ...regen.battle, moatStartKey: key }
+        setBattle(next)
+        battleRef.current = next
+        applyOutcomeIfOver(next)
+        const still = regen.battle.stacks.find((row) => row.id === stack.id)
+        if (!still || still.qty <= 0) {
+          presentTurnEndRef.current(
+            next,
+            stack.id,
+            lines,
+            false,
+            true,
+            false,
+            true,
+          )
+          return
+        }
+        queueBattleLog({
+          lines,
+          holdTurn: true,
         })
-        noteBattleMoving(false, 'mid-battle-appear-split-end')
-        movingRef.current = false
-        setMoving(false)
-      })()
-    }
+      } catch (err) {
+        logAiTurnFailSafe(
+          'turn-start-hazards',
+          formatFailSafeError(err),
+        )
+      } finally {
+        unlockBattleInput('turn-start-hazards-end')
+      }
+    })()
   }, [
     battle,
     catalog,
@@ -4812,7 +6463,38 @@ export function CombatScreen({
     if (playerActs) {
       return
     }
+    const scheduledId = stack.id
     const timer = window.setTimeout(() => {
+      const liveBattle = battleRef.current
+      const liveCatalog = catalogRef.current
+      const liveField = fieldRef.current
+      const liveStack =
+        liveBattle && liveCatalog
+          ? stackMayTakeTurn(liveBattle, scheduledId)
+          : null
+      if (
+        !liveBattle ||
+        !liveCatalog ||
+        !liveField ||
+        !liveStack ||
+        movingRef.current
+      ) {
+        return
+      }
+      armAiTurnFailSafeForStack(scheduledId)
+      runAiAutoActSafe(scheduledId, () => {
+      const battleNow = battleRef.current ?? liveBattle
+      const catalogNow = catalogRef.current ?? liveCatalog
+      const actor =
+        stackMayTakeTurn(battleNow, scheduledId) ?? liveStack
+      if (!actor || actor.qty <= 0) {
+        return
+      }
+      const stack = actor
+      const battle = battleNow
+      const catalog = catalogNow
+      const field = liveField
+      const unit = unitById(catalog, stack.unitId)
       if (tryAiHeroAbilityRef.current()) {
         return
       }
@@ -5031,6 +6713,7 @@ export function CombatScreen({
               }
             }
             stepsDone += 1
+            const beforeTrigger = latest
             const boom = tryTriggerGroundEffectsOnEnter(
               latest,
               stack.id,
@@ -5052,16 +6735,34 @@ export function CombatScreen({
             latest = hazard.battle
             absorbWalkHazard(hazardAcc, hazard)
             const flashKeys = [...boom.hitKeys, ...hazard.hitKeys]
-            if (flashKeys.length > 0) {
+            const triggerMoments = [
+              ...(boom.spellFxMoments ?? []),
+              ...(hazard.spellFxMoments ?? []),
+            ]
+            const triggerHasFx = triggerMoments.length > 0
+            if (!triggerHasFx && flashKeys.length > 0) {
               setHitFlash({
                 n: Date.now(),
                 groups: [{ keys: flashKeys, color: 'red' }],
               })
             }
+            if (triggerHasFx) {
+              await presentResolvedSpellFxMoments(
+                triggerMoments,
+                beforeTrigger,
+                latest,
+                latest.stacks,
+                () => walkGenRef.current !== gen,
+              )
+            }
             await emitFctWithCover(latest.stacks, [
               ...(boom.displayBundles ?? []),
               ...(hazard.displayBundles ?? []),
-            ], { isCancelled: () => walkGenRef.current !== gen })
+            ], {
+              isCancelled: () => walkGenRef.current !== gen,
+              reactionsAlongsideFct: triggerHasFx,
+              inPlaceHitStackIds: new Set([stack.id]),
+            })
             setBattle(latest)
             const walker = latest.stacks.find((row) => row.id === stack.id)
             if (!walker || walker.qty <= 0) {
@@ -5257,6 +6958,7 @@ export function CombatScreen({
       presentTurnEndRef.current(battle, stack.id, [
         movementLogLine(stack, catalog, 0),
       ])
+      })
     }, AUTO_ACT_MS)
     return () => window.clearTimeout(timer)
   }, [
@@ -5373,7 +7075,36 @@ export function CombatScreen({
       return
     }
     const sideHero = stack.side === 'atk' ? attacker : defender
+    const scheduledId = stack.id
     const timer = window.setTimeout(() => {
+      const liveBattle = battleRef.current
+      const liveCatalog = catalogRef.current
+      const liveField = fieldRef.current
+      const liveStack =
+        liveBattle && liveCatalog
+          ? stackMayTakeTurn(liveBattle, scheduledId)
+          : null
+      if (
+        !liveBattle ||
+        !liveCatalog ||
+        !liveField ||
+        !liveStack ||
+        movingRef.current
+      ) {
+        return
+      }
+      armAiTurnFailSafeForStack(scheduledId)
+      runAiAutoActSafe(scheduledId, () => {
+      const battleNow = battleRef.current ?? liveBattle
+      const catalogNow = catalogRef.current ?? liveCatalog
+      const actor =
+        stackMayTakeTurn(battleNow, scheduledId) ?? liveStack
+      if (!actor || actor.qty <= 0) {
+        return
+      }
+      const stack = actor
+      const battle = battleNow
+      const catalog = catalogNow
       if (tryAiHeroAbilityRef.current()) {
         return
       }
@@ -5381,7 +7112,7 @@ export function CombatScreen({
       const intent = decideCombatAction(
         stack,
         battle,
-        field.tiles,
+        liveField.tiles,
         catalog,
         owner,
         sideHero,
@@ -5407,6 +7138,7 @@ export function CombatScreen({
           movementLogLine(stack, catalog, 0),
         ])
       }
+      })
     }, AUTO_ACT_MS)
     return () => window.clearTimeout(timer)
   }, [
@@ -6341,7 +8073,10 @@ export function CombatScreen({
           const heroStack = currentBattle.stacks.find(
             (row) => row.id === cast.stackId,
           )
-          const hoverKey = `aim:${cast.abilityId}:${cast.teleportUnitId ?? ''}:${cast.lineDirIndex ?? ''}:${hex.q},${hex.r}`
+          const anchorKey = cast.lineAnchorHex
+            ? `${cast.lineAnchorHex.q},${cast.lineAnchorHex.r}`
+            : ''
+          const hoverKey = `aim:${cast.abilityId}:${cast.teleportUnitId ?? ''}:${cast.lineDirIndex ?? ''}:${anchorKey}:${hex.q},${hex.r}`
           if (hoverKey === lastHoverKey) {
             return
           }
@@ -6361,19 +8096,28 @@ export function CombatScreen({
             cast.teleportUnitId,
           )
           const caster = heroForSide(heroStack.side, combatHeroesRef.current)
+          const lineAnchor = cast.lineAnchorHex ?? null
           const lineDir =
-            cast.lineDirIndex != null
-              ? axialNeighborDirs()[cast.lineDirIndex % 6] ?? null
-              : null
-          const impact = abilityAimImpactKeys(
+            lineAnchor != null && abilityIsBarrierPlacement(ability)
+              ? barrierAxisFromPointer(lineAnchor, { q: hex.q, r: hex.r })
+              : cast.lineDirIndex != null
+                ? axialNeighborDirs()[cast.lineDirIndex % 6] ?? null
+                : null
+          const impact = filterAbilityAimImpactKeys(
             currentCatalog,
             ability,
-            heroStack.side,
             currentBattle,
-            liveTiles(),
-            { q: hex.q, r: hex.r },
-            caster,
-            lineDir,
+            abilityAimImpactKeys(
+              currentCatalog,
+              ability,
+              heroStack.side,
+              currentBattle,
+              liveTiles(),
+              { q: hex.q, r: hex.r },
+              caster,
+              lineDir,
+              lineAnchor,
+            ),
           )
           const aoeAim =
             parseTarget(currentCatalog, ability).spread === 'aoe' ||
@@ -6633,6 +8377,17 @@ export function CombatScreen({
         drawReach([])
       }
       const onPointerDown = (event: PointerEvent) => {
+        if (event.button === 2) {
+          const cast = heroCastRef.current
+          if (cast?.abilityId != null && cast.lineAnchorHex) {
+            event.preventDefault()
+            setHeroCast({ ...cast, lineAnchorHex: undefined })
+          }
+          return
+        }
+        if (event.button !== 0) {
+          return
+        }
         const hex = hexFromPointer(event)
         if (!hex) {
           return
@@ -6698,7 +8453,7 @@ export function CombatScreen({
       }
       canvasHost.replaceChildren()
     }
-  }, [attackerHeroId, defenderHeroId, siegeTownId, defenderMobId, navalLayout, catalog])
+  }, [attackerHeroId, defenderHeroId, siegeTownId, defenderMobId, navalLayout])
 
   useEffect(() => {
     const ctx = battlePropPaintCtxRef.current
@@ -6843,9 +8598,18 @@ export function CombatScreen({
       </header>
       {heroCast?.abilityId != null ? (
         <p className="combat-hero-aim-hint">
-          {heroCast.lineDirIndex != null
-            ? 'Click to place. R or scroll to rotate orientation. Esc returns to abilities.'
-            : 'Select a target. Esc returns to abilities.'}
+          {heroCast.lineAnchorHex
+            ? 'Click to place the barrier. Esc or right-click picks a new middle hex.'
+            : heroCast.lineDirIndex != null
+              ? 'Click to place. R or scroll to rotate orientation. Esc returns to abilities.'
+              : (() => {
+                  const row = catalog?.ability.find(
+                    (entry) => entry.id === heroCast.abilityId,
+                  )
+                  return row && abilityIsBarrierPlacement(row)
+                    ? 'Click the middle hex of the barrier. Esc returns to abilities.'
+                    : 'Select a target. Esc returns to abilities.'
+                })()}
         </p>
       ) : null}
       <div className="combat-body" ref={combatBodyRef}>
@@ -6865,6 +8629,7 @@ export function CombatScreen({
                 : undefined
             }
           >
+            <CombatBattlefieldShakeWrap shakeRef={cameraShakeRef}>
             <div ref={canvasHostRef} className="combat-field-canvas" />
             {field && battle && !battleFieldPaintReady ? (
               <div
@@ -6874,10 +8639,15 @@ export function CombatScreen({
                 Preparing battle…
               </div>
             ) : null}
-            {field && battle && battleFieldPaintReady
-              ? <BattlePaintFrame>
-                  {(paintNow) => {
-                  const viewBattle = attackDisplayBattle ?? battle
+            {(() => {
+              battlePaintRenderRef.current = (paintNow) => {
+                  if (!field || !battle || !catalog) {
+                    return null
+                  }
+                  const showFieldOverlays =
+                    !battleFieldOverlaysHiddenRef.current &&
+                    !summaryRef.current
+                  const viewBattle = paintBattleView()!
                   const atkSample =
                     viewBattle.stacks.find((row) => row.side === 'atk') ?? null
                   const defSample =
@@ -6913,7 +8683,7 @@ export function CombatScreen({
                     viewerSide = 'def'
                   }
                   const zones = visibleGroundEffects(
-                    attackDisplayBattle ?? battle,
+                    paintBattleView()!,
                     viewerSide,
                   )
                   const combatUnitStackViews: Record<string, UnitStackView> =
@@ -6936,44 +8706,66 @@ export function CombatScreen({
                             ]),
                         )
                       : {}
+                  const mapZoneHexGroundEffectPaint = (
+                    zone: (typeof zones)[number],
+                  ) =>
+                    zone.hexKeys.flatMap((key) => {
+                      if (heldSpellGroundKeys.has(key)) {
+                        return []
+                      }
+                      const [qs, rs] = key.split(',')
+                      const pos = anchorAt(field.anchors, Number(qs), Number(rs))
+                      if (!pos) {
+                        return []
+                      }
+                      const foot = groundEffectFootPoint(
+                        pos,
+                        field.hexPx,
+                        catalog,
+                      )
+                      return [
+                        {
+                          placementId: `${zone.id}:${key}`,
+                          footX: foot.footX,
+                          footY: foot.footY,
+                          imagePath: zone.imagePath,
+                          label: zone.name,
+                          templateId: zone.templateId,
+                          hidden: zone.hidden,
+                        },
+                      ]
+                    })
                   const aboveUnitsGroundEffects = zones
                     .filter(
                       (zone) => (zone.layer ?? 'below_units') === 'above_units',
                     )
-                    .flatMap((zone) =>
-                      zone.hexKeys.flatMap((key) => {
-                        const [qs, rs] = key.split(',')
-                        const pos = anchorAt(
-                          field.anchors,
-                          Number(qs),
-                          Number(rs),
+                    .flatMap((zone) => mapZoneHexGroundEffectPaint(zone))
+                  const blockerUnitsGroundEffects = catalog
+                    ? zones
+                        .filter((zone) =>
+                          groundEffectDepthSortsWithUnits(
+                            catalog,
+                            zone.templateId,
+                          ),
                         )
-                        if (!pos) {
-                          return []
-                        }
-                        const foot = groundEffectFootPoint(
-                          pos,
-                          field.hexPx,
-                          catalog,
-                        )
-                        return [
-                          {
-                            placementId: `${zone.id}:${key}`,
-                            footX: foot.footX,
-                            footY: foot.footY,
-                            imagePath: zone.imagePath,
-                            label: zone.name,
-                            templateId: zone.templateId,
-                            hidden: zone.hidden,
-                          },
-                        ]
-                      }),
-                    )
+                        .flatMap((zone) => mapZoneHexGroundEffectPaint(zone))
+                    : []
                   const renderZones = (layer: 'below_units') =>
                     zones
                       .filter((zone) => (zone.layer ?? 'below_units') === layer)
+                      .filter(
+                        (zone) =>
+                          !catalog ||
+                          !groundEffectDepthSortsWithUnits(
+                            catalog,
+                            zone.templateId,
+                          ),
+                      )
                       .flatMap((zone) =>
                         zone.hexKeys.map((key) => {
+                          if (heldSpellGroundKeys.has(key)) {
+                            return null
+                          }
                           const [qs, rs] = key.split(',')
                           const pos = anchorAt(
                             field.anchors,
@@ -7030,10 +8822,89 @@ export function CombatScreen({
                         paintNow,
                       )
                     : viewBattle.stacks.filter((row) => row.qty > 0)
+                  const pendingClearedGround = spellClearedGroundPending
+                  const overlayGroundZones =
+                    pendingClearedGround.size > 0 &&
+                    (spellClearedGroundBeforeRef.current?.length ?? 0) > 0
+                      ? visibleGroundEffects(
+                          {
+                            ...viewBattle,
+                            groundEffects:
+                              spellClearedGroundBeforeRef.current ?? [],
+                          },
+                          viewerSide,
+                        )
+                      : []
                   return (
                     <>
                       {renderZones('below_units')}
+                      {overlayGroundZones.flatMap((zone) =>
+                        zone.hexKeys.flatMap((key) => {
+                          if (!pendingClearedGround.has(key)) {
+                            return []
+                          }
+                          const [qs, rs] = key.split(',')
+                          const pos = anchorAt(
+                            field.anchors,
+                            Number(qs),
+                            Number(rs),
+                          )
+                          if (!pos) {
+                            return []
+                          }
+                          const foot = groundEffectFootPoint(
+                            pos,
+                            field.hexPx,
+                            catalog,
+                          )
+                          return [
+                            {
+                              placementId: `cleared-hold:${zone.id}:${key}`,
+                              footX: foot.footX,
+                              footY: foot.footY,
+                              imagePath: zone.imagePath,
+                              label: zone.name,
+                              templateId: zone.templateId,
+                              hidden: zone.hidden,
+                            },
+                          ]
+                        }),
+                      ).map((row) => (
+                        <div
+                          key={row.placementId}
+                          className="combat-ground-effect combat-ground-effect-below"
+                          data-ground-effect={row.templateId}
+                          title={row.label}
+                          style={{
+                            left: row.footX,
+                            top: row.footY,
+                            width: 0,
+                            height: 0,
+                            overflow: 'visible',
+                          }}
+                        >
+                          <CombatGroundEffectArt
+                            imagePath={row.imagePath}
+                            label={row.label}
+                            hexPx={field.hexPx}
+                            catalog={catalog}
+                            paintNowMs={paintNow}
+                            placementId={row.placementId}
+                          />
+                        </div>
+                      ))}
+                      {catalog && showFieldOverlays ? (
+                        <CombatBattleSpellGroundLayer
+                          paintNowMs={paintNow}
+                          ground={battleSpellGround}
+                        />
+                      ) : null}
                       {(viewBattle.tombstones ?? []).map((tomb) => {
+                  if (
+                    spellPresentationHoldRef.current.has(tomb.id)
+                  ) {
+                    return null
+                  }
                   if (!catalog) {
                     return null
                   }
@@ -7087,17 +8958,33 @@ export function CombatScreen({
                           sheetsPreloadActive={battleSheetPreloadKey > 0}
                           vanishPaint={vanishPaintRef.current}
                           aboveUnitsGroundEffects={aboveUnitsGroundEffects}
-                          iconLinePaint={iconLinePaint}
-                          stackIconLineSnaps={stackIconLineSnaps}
+                          blockerUnitsGroundEffects={blockerUnitsGroundEffects}
+                          iconLinePaint={
+                            showFieldOverlays ? iconLinePaint : null
+                          }
+                          stackIconLineSnaps={
+                            showFieldOverlays ? stackIconLineSnaps : null
+                          }
                           combatHeroes={combatHeroes}
+                          spellBehindEffects={
+                            showFieldOverlays ? battleSpellBehind : []
+                          }
                         />
                       ) : null}
                       {catalog ? (
                         <CombatBattleBattlefieldFxLayer
                           paintNowMs={paintNow}
-                          projectiles={battleProjectiles}
-                          impacts={battleImpacts}
-                          shapes={battleShapes}
+                          projectiles={
+                            showFieldOverlays ? battleProjectiles : []
+                          }
+                          impacts={showFieldOverlays ? battleImpacts : []}
+                          shapes={showFieldOverlays ? battleShapes : []}
+                          glows={showFieldOverlays ? battleSpellGlows : []}
+                          battle={viewBattle}
+                          catalog={catalog}
+                          field={field}
+                          unitSheets={unitBattleSheets}
+                          stackVisuals={stackBattleVisuals}
                         />
                       ) : null}
                       {catalog ? (
@@ -7114,10 +9001,9 @@ export function CombatScreen({
                         />
                       ) : null}
                       <CombatFctLayer sink={combatFctSink} />
-                      {stacksPaintOrder.map((paintStack) => {
-                  const stack =
-                    battle.stacks.find((row) => row.id === paintStack.id) ??
-                    paintStack
+                      {showFieldOverlays
+                        ? stacksPaintOrder.map((paintStack) => {
+                  const stack = paintStack
                   if (stack.id === teleportVanishStackId) {
                     return null
                   }
@@ -7351,17 +9237,28 @@ export function CombatScreen({
                   ) : (
                     stackNode
                   )
-                      })}
+                        })
+                        : null}
                     </>
                   )
-                  }}
-                </BattlePaintFrame>
-              : null}
-            {field && hitFlash && catalog && (attackDisplayBattle ?? battle)
+              }
+              return field && battle && battleFieldPaintReady ? (
+                <BattlePaintFrame
+                  renderRef={battlePaintRenderRef}
+                  overlaySuppressKey={battleOverlaySuppressKey}
+                />
+              ) : null
+            })()}
+            {field &&
+            hitFlash &&
+            catalog &&
+            !summary &&
+            !battleFieldOverlaysHidden &&
+            paintBattleView()
               ? hitFlash.groups.flatMap((group) => {
                   const keys = expandHitFlashHexKeys(
                     group.keys,
-                    (attackDisplayBattle ?? battle)!.stacks,
+                    paintBattleView()!.stacks,
                     catalog,
                   )
                   return [...new Set(keys)].map((key) => {
@@ -7385,6 +9282,7 @@ export function CombatScreen({
                   })
                 })
               : null}
+            </CombatBattlefieldShakeWrap>
             {field && hoverTarget && !log && !summary && heroCast?.abilityId !== null
               ? (() => {
                   const pos = anchorAt(field.anchors, hoverTarget.q, hoverTarget.r)
@@ -7596,6 +9494,10 @@ export function CombatScreen({
                   )
                 })()
               : null}
+            <CombatBattleSpellBoltLayer
+              paintNowMs={battlePaintNowMsRef.current}
+              bolts={battleSpellBolts}
+            />
           </div>
         </div>
       </div>
@@ -7807,17 +9709,26 @@ export function CombatScreen({
                     return
                   }
                   if (!abilityNeedsHexTarget(catalog, ability)) {
-                    finishHeroCast(ability, hero, stack.side, stack.id, {
-                      targetId: null,
-                      hex: { q: stack.q, r: stack.r },
-                    })
+                    finishHeroCast(
+                      ability,
+                      hero,
+                      stack.side,
+                      stack.id,
+                      {
+                        targetId: null,
+                        hex: { q: stack.q, r: stack.r },
+                      },
+                      false,
+                      'popup',
+                    )
                     return
                   }
                   setHoverTarget(null)
                   setHeroCast({
                     stackId: stack.id,
                     abilityId: ability.id,
-                    ...(abilityUsesLinePlacementPreview(ability)
+                    ...(abilityUsesLinePlacementPreview(ability) &&
+                    !abilityIsBarrierPlacement(ability)
                       ? { lineDirIndex: 0 }
                       : {}),
                   })

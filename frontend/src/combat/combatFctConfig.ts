@@ -35,6 +35,7 @@ const TYPE_KEYS: Record<FctLineKind, string> = {
   debuff: 'fct_debuff',
   buff: 'fct_buff',
   resisted: 'fct_resisted',
+  immune: 'fct_immune',
 }
 
 function parseTypeValue(
@@ -97,6 +98,10 @@ export function combatFctConfig(
   const types = {} as Record<FctLineKind, FctTypeConfig>
   for (const kind of Object.keys(TYPE_KEYS) as FctLineKind[]) {
     const parsed = parseTypeValue(catalog, TYPE_KEYS[kind]!)
+    if (kind === 'immune') {
+      types[kind] = parsed ?? { enabled: true, color: '#9ca3af' }
+      continue
+    }
     if (!parsed) {
       types[kind] = { enabled: false, color: '#ffffff' }
     } else {

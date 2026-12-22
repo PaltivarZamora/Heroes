@@ -1,22 +1,12 @@
 import type { CSSProperties, ReactNode } from 'react'
 import type { Hero } from '../session/types'
 import type { ReferenceCatalog } from '../town/catalog'
-import {
-  heroEffectiveStatsForHero,
-  heroTypeName,
-} from '../town/catalog'
-import { statNameForHeroColumn } from '../town/statCatalog'
-import { heroPassiveDisplay } from '../town/heroPassiveDisplay'
-import { classDisciplines } from '../town/libraryRules'
-import {
-  disciplineResourceId,
-  poolCurrent,
-  poolMax,
-  resourceLabel,
-} from './heroCast'
+import { countHeroHoverTipLines, HeroHoverTipBody } from '../town/heroHoverTip'
 import {
   unitBattleHoverContent,
+  type UnitHoverTipContent,
 } from './inspect'
+import { capitalizeTooltipEffectText } from './tooltipEffectText'
 import { stackEffectToneGood } from './iconLineEffects'
 import type { CombatBattle, CombatSide, CombatStack } from './battle'
 import type { CombatHeroes } from './attack'
@@ -51,51 +41,6 @@ function effectDetailRight(value: string): string {
   return trimmed
 }
 
-function titleCaseWords(text: string): string {
-  return text
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-    .join(' ')
-}
-
-function heroResourceIds(
-  catalog: ReferenceCatalog,
-  hero: Hero,
-): number[] {
-  const ids = new Set<number>()
-  for (const row of classDisciplines(catalog, hero.class_id ?? -1)) {
-    ids.add(disciplineResourceId(catalog, row.id))
-  }
-  return [...ids].sort((a, b) => a - b)
-}
-
-function heroPoolSegments(
-  catalog: ReferenceCatalog,
-  hero: Hero,
-): string {
-  const ids = heroResourceIds(catalog, hero)
-  return ids
-    .map((resourceId) => {
-      const label = resourceLabel(catalog, resourceId)
-      const current = poolCurrent(hero, resourceId)
-      const max = poolMax(catalog, hero, resourceId)
-      return `${label} ${current} / ${max}`
-    })
-    .join('   ')
-}
-
-function statPairRow(
-  catalog: ReferenceCatalog,
-  labelA: Parameters<typeof statNameForHeroColumn>[1],
-  labelB: Parameters<typeof statNameForHeroColumn>[1],
-  valueA: number,
-  valueB: number,
-): ReactNode {
-  const label = `${statNameForHeroColumn(catalog, labelA)} / ${statNameForHeroColumn(catalog, labelB)}`
-  return statRow(label, `${valueA} / ${valueB}`)
-}
-
 function battleHoverEffectRows(
   stack: CombatStack,
   catalog: ReferenceCatalog,
@@ -121,10 +66,12 @@ function battleHoverEffectRows(
             style={style}
           >
             <span className="combat-battle-hover-effect-label">
-              {titleCaseWords(row.label)}
+              {capitalizeTooltipEffectText(row.label)}
             </span>
             {detail ? (
-              <span className="combat-battle-hover-value">{detail}</span>
+              <span className="combat-battle-hover-value">
+                {capitalizeTooltipEffectText(detail)}
+              </span>
             ) : null}
           </div>
         )
@@ -167,6 +114,54 @@ export function estimateHeroBattleHoverPassiveWrapLines(
   return Math.max(1, Math.ceil(total / charsPerLine))
 }
 
+export function UnitHoverTipBody({
+  content,
+  stack,
+  catalog,
+  effectColors,
+}: {
+  content: UnitHoverTipContent
+  stack?: CombatStack
+  catalog?: ReferenceCatalog
+  effectColors?: BattleTipEffectColors
+}): ReactNode {
+  const effects =
+    stack != null && catalog != null && effectColors != null
+      ? battleHoverEffectRows(
+          stack,
+          catalog,
+          content.effects,
+          effectColors,
+        )
+      : null
+
+  if (content.scoutLimited) {
+    return (
+      <div className="combat-battle-hover-tip-inner">
+        <div className="combat-battle-hover-title">{content.title}</div>
+        {statRow('Qty', content.qty)}
+        <div className="combat-battle-hover-scout">
+          Cast Expose to reveal stats
+        </div>
+        {effects}
+      </div>
+    )
+  }
+
+  return (
+    <div className="combat-battle-hover-tip-inner">
+      <div className="combat-battle-hover-title">{content.title}</div>
+      {statRow('Qty', content.qty)}
+      {statRow('Top HP', content.topHp)}
+      {statRow('Speed', content.speed)}
+      {statRow('Dmg', content.dmg)}
+      {statRow('Defense / Resistance', content.defRes)}
+      {content.move ? statRow('Move', content.move) : null}
+      {effects}
+    </div>
+  )
+}
+
 export function UnitBattleHoverTipBody({
   stack,
   catalog,
@@ -189,40 +184,13 @@ export function UnitBattleHoverTipBody({
     battle,
     heroes,
   )
-
-  if (content.scoutLimited) {
-    return (
-      <div className="combat-battle-hover-tip-inner">
-        <div className="combat-battle-hover-title">{content.title}</div>
-        {statRow('Qty', content.qty)}
-        <div className="combat-battle-hover-scout">
-          Cast Expose to reveal stats
-        </div>
-        {battleHoverEffectRows(
-          stack,
-          catalog,
-          content.effects,
-          effectColors,
-        )}
-      </div>
-    )
-  }
-
   return (
-    <div className="combat-battle-hover-tip-inner">
-      <div className="combat-battle-hover-title">{content.title}</div>
-      {statRow('Qty', content.qty)}
-      {statRow('Top HP', content.topHp)}
-      {statRow('Speed', content.speed)}
-      {statRow('Dmg', content.dmg)}
-      {statRow('Defense / Resistance', content.defRes)}
-      {battleHoverEffectRows(
-        stack,
-        catalog,
-        content.effects,
-        effectColors,
-      )}
-    </div>
+    <UnitHoverTipBody
+      content={content}
+      stack={stack}
+      catalog={catalog}
+      effectColors={effectColors}
+    />
   )
 }
 
@@ -246,8 +214,9 @@ export function countUnitBattleHoverTipLines(
       hasDivider: content.effects.length > 0,
     }
   }
+  const statLines = 6 + (content.move ? 1 : 0)
   return {
-    lines: 6 + content.effects.length,
+    lines: statLines + content.effects.length,
     hasDivider: content.effects.length > 0,
   }
 }
@@ -262,54 +231,12 @@ export function HeroBattleHoverTipBody({
   effectColors: BattleTipEffectColors
 }): ReactNode {
   void _effectColors
-  const className = heroTypeName(catalog, hero.class_id) || '—'
-  const level = hero.current_level ?? 1
-  const stats = heroEffectiveStatsForHero(catalog, hero)
-  const pools = heroPoolSegments(catalog, hero)
-  const passive = heroPassiveDisplay(catalog, hero)
-
-  return (
-    <div className="combat-battle-hover-tip-inner">
-      <div className="combat-battle-hover-title">
-        {`${hero.name}   ${className}   Level ${level}`}
-      </div>
-      {pools ? (
-        <div className="combat-stack-hover-row combat-battle-hover-stat-row combat-battle-hover-pools">
-          <span className="combat-battle-hover-pools-text">{pools}</span>
-        </div>
-      ) : null}
-      {statPairRow(catalog, 'speed', 'stamina', stats.speed, stats.stamina)}
-      {statPairRow(catalog, 'strength', 'intel', stats.strength, stats.intel)}
-      {statPairRow(catalog, 'defense', 'resist', stats.defense, stats.resist)}
-      {statPairRow(
-        catalog,
-        'crit_pct',
-        'crit_amt',
-        stats.crit_pct,
-        stats.crit_amt,
-      )}
-      {passive ? (
-        <>
-          <hr className="combat-battle-hover-divider" aria-hidden="true" />
-          <div className="combat-battle-hover-passive">
-            {`Passive: ${passive}`}
-          </div>
-        </>
-      ) : null}
-    </div>
-  )
+  return <HeroHoverTipBody catalog={catalog} hero={hero} />
 }
 
 export function countHeroBattleHoverTipLines(
   catalog: ReferenceCatalog,
   hero: Hero,
 ): { lines: number; hasDivider: boolean; passive: string } {
-  const pools = heroPoolSegments(catalog, hero)
-  const passive = heroPassiveDisplay(catalog, hero)
-  const lines = 1 + (pools ? 1 : 0) + 4
-  return {
-    lines,
-    hasDivider: Boolean(passive),
-    passive,
-  }
+  return countHeroHoverTipLines(catalog, hero)
 }

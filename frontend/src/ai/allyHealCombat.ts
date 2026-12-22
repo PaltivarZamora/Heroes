@@ -17,7 +17,9 @@ import type { CombatHeroes } from '../combat/attack'
 
 let warnedMissingHealMinUsePct = false
 
-function healMinUsePct(catalog: ReferenceCatalog): number | null {
+export function healMinUsePctFromCatalog(
+  catalog: ReferenceCatalog,
+): number | null {
   const raw = aiCfgRaw(catalog, 'heal_min_use_pct')
   const n = typeof raw === 'number' ? raw : Number(raw)
   if (!Number.isFinite(n)) {
@@ -35,7 +37,7 @@ export function allyHealMissingConfigLogLine(
   if (!spec.healOnAllyTarget) {
     return null
   }
-  if (healMinUsePct(catalog) != null) {
+  if (healMinUsePctFromCatalog(catalog) != null) {
     return null
   }
   if (warnedMissingHealMinUsePct) {
@@ -77,7 +79,7 @@ export function pickAllyHealCombatIntent(
   if (!spec.healOnAllyTarget) {
     return null
   }
-  const minPct = healMinUsePct(catalog)
+  const minPct = healMinUsePctFromCatalog(catalog)
   if (minPct == null) {
     return null
   }

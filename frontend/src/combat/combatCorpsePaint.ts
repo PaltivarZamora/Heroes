@@ -7,8 +7,10 @@ import type { CombatSide, CombatTombstone } from './battle'
 import type { FootprintCode } from './footprint'
 import {
   battleUnitOwnDieSheetDrawable,
+  battleUnitStandScaleReference,
   type BattleUnitSheetSet,
 } from './battleUnitSheet'
+import { resolveStandPictureLayout } from './standPictureFoot'
 import {
   combatUnitDrawFootPosition,
   isDieCorpseVisual,
@@ -16,8 +18,11 @@ import {
   type StackBattleVisual,
 } from './combatUnitAnimVisual'
 import type { ReferenceCatalog } from '../town/catalog'
-import { CORPSE_BODY_REST_HEIGHT_PX } from '../town/unitCorpsePicture'
 import { tombCorpseArtFootprintCode } from './tombstone'
+import {
+  combatBattleUnitTargetRestHeight,
+  stackArtBox,
+} from './combatStackArtBox'
 
 export {
   tombBlockingFootprintCode,
@@ -76,11 +81,54 @@ export function corpseBattleSpriteScale(
   )
 }
 
-/** Units without anim sheets: height from corpse art, width cap from loaded image. */
+/** Same rest_height / stand width reference as living Stand (sheet or layout cache). */
+export function corpseStandScaleReference(
+  unitId: number,
+  set: BattleUnitSheetSet | null | undefined,
+): { restHeight: number; frameWidth: number } | null {
+  if (set) {
+    const fromSheet = battleUnitStandScaleReference(set)
+    if (fromSheet) {
+      return fromSheet
+    }
+  }
+  const layout = resolveStandPictureLayout(unitId, set)
+  if (layout) {
+    return {
+      restHeight: layout.restHeight,
+      frameWidth: layout.standWidth,
+    }
+  }
+  return null
+}
+
+/** Footprint rest target when no Stand layout is loaded (matches static living still). */
+export function corpseFootprintStandReference(
+  hexPx: number,
+  footprint: FootprintCode,
+  side: CombatSide,
+  settings: BattleAnimSettings,
+  unitDrawScalePct: number,
+): { restHeight: number; frameWidth: number } {
+  const box = stackArtBox({ x: 0, y: hexPx }, hexPx, footprint, side)
+  const height =
+    combatBattleUnitTargetRestHeight(
+      box.height,
+      hexPx,
+      settings.spriteScalePct,
+    ) *
+    (unitDrawScalePct / 100)
+  const maxPct = settings.spriteMaxWidthPct
+  const width =
+    maxPct != null ? box.width * (maxPct / 100) : box.width
+  return { restHeight: height, frameWidth: width }
+}
+
 export function corpseStaticImageScale(
   hexPx: number,
   footprint: FootprintCode,
   side: CombatSide,
+  standRestHeight: number,
   standFrameWidth: number,
   settings: BattleAnimSettings,
   unitDrawScalePct = 100,
@@ -89,7 +137,7 @@ export function corpseStaticImageScale(
     hexPx,
     footprint,
     side,
-    CORPSE_BODY_REST_HEIGHT_PX,
+    standRestHeight,
     standFrameWidth,
     settings,
     unitDrawScalePct,

@@ -1,11 +1,13 @@
 import type { ReferenceCatalog } from '../town/catalog'
+import { getCachedCatalog } from '../town/catalog'
 
 /** Raw text value from `anim_config` (numbers and colours stored as text). */
 export function animConfigRaw(
   catalog: ReferenceCatalog | null | undefined,
   key: string,
 ): string | undefined {
-  const row = catalog?.anim_config.find((entry) => entry.key === key)
+  const live = getCachedCatalog() ?? catalog
+  const row = live?.anim_config.find((entry) => entry.key === key)
   if (!row) {
     return undefined
   }

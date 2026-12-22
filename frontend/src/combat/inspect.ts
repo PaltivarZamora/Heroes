@@ -1,18 +1,18 @@
 import type { CombatBattle, CombatSide, CombatStack } from './battle'
 import {
-  formatInspectDamageRangeWithShred,
-  formatInspectStatWithShred,
-} from './statShred'
+  formatInspectDamageRangeForTooltip,
+  formatInspectStatForTooltip,
+  formatMitStatForTooltip,
+} from './inspectCombatStatTooltip'
 import { siegePhysBonusPctForHero } from './siegeBonus'
 import {
+  combatStackDisplayName,
   scaleBySignedPct,
   stackCombatSpeed,
-  stackDefense,
   stackMaxDmg,
   stackMaxHealth,
   stackMaxRange,
   stackMinDmg,
-  stackResistance,
 } from './battle'
 import type { CombatHeroes } from './attack'
 import {
@@ -30,30 +30,7 @@ import {
   unitById,
   unitRetaliation,
 } from '../town/catalog'
-
-function formatModified(base: number, pct: number): string {
-  if (!pct) {
-    return String(base)
-  }
-  if (base <= 0) {
-    return `${pct > 0 ? '+' : ''}${pct}%`
-  }
-  return String(scaleBySignedPct(base, pct))
-}
-
-function formatMitStatWithShred(
-  base: number,
-  mitPct: number,
-  stack: CombatStack,
-  catalog: ReferenceCatalog,
-  field: 'defense' | 'resistance',
-): string {
-  if (mitPct && base <= 0) {
-    return formatModified(base, mitPct)
-  }
-  const effective = mitPct ? scaleBySignedPct(base, mitPct) : base
-  return formatInspectStatWithShred(effective, stack, catalog, field)
-}
+import { isTerrainLosBlockerStack } from './terrainLosBlocker'
 
 function formatRetaliation(row: UnitRetaliation): string {
   const dmg = row.dmgPct === 'max' ? 'max dmg' : `${row.dmgPct}%`
@@ -90,7 +67,7 @@ function effect(name: string, detail?: string | null): InspectRow {
 }
 
 /** Per-creature min/max after output mods + Shadow passives. */
-function inspectDamageRange(
+export function inspectDamageRange(
   stack: CombatStack,
   catalog: ReferenceCatalog,
   battle?: CombatBattle,
@@ -258,6 +235,31 @@ export function inspectActiveEffects(
     if (siegePct > 0) {
       rows.push(effect('Siege bonus', `${signedPct(Math.round(siegePct))} physical`))
     }
+    if (battle.rallyEndAfterStackId === stack.id) {
+      rows.push(effect('Rally', "Round ends after this unit's turn"))
+    }
+    for (const entry of battle.recurringHeals ?? []) {
+      const abilityId = entry.sourceAbilityId
+      if (
+        abilityId == null ||
+        entry.side !== stack.side ||
+        isTerrainLosBlockerStack(stack, catalog)
+      ) {
+        continue
+      }
+      const abilityRow = catalog.ability.find((row) => row.id === abilityId)
+      const label = abilityRow?.name?.trim()
+      if (!label) {
+        continue
+      }
+      if (stack.effectSourceAbilityId?.[label] !== abilityId) {
+        continue
+      }
+      if (rows.some((row) => row.label.trim() === label)) {
+        continue
+      }
+      rows.push(effect(label, 'each round'))
+    }
   }
 
   for (const cond of inspectConditions(stack, catalog)) {
@@ -394,7 +396,9 @@ export function inspectActiveEffects(
       parts.push(`HP ${signedFlat(flat.health)}`)
     }
     if (parts.length > 0) {
-      rows.push(effect('Mutation', parts.join(', ')))
+      rows.push(
+        effect(stack.statFlatSource?.trim() || 'Mutation', parts.join(', ')),
+      )
     }
   }
 
@@ -697,6 +701,9 @@ export function inspectActiveEffectsForIconLine(
   battle?: CombatBattle,
   heroes?: CombatHeroes,
 ): InspectRow[] {
+  if (isTerrainLosBlockerStack(stack, catalog)) {
+    return []
+  }
   const rows = inspectActiveEffects(
     stack,
     catalog,
@@ -725,14 +732,7 @@ export function inspectActiveEffectsForIconLine(
   })
 }
 
-/** Battle hover unit block (full stats + non-zone effects). */
-export function unitBattleHoverContent(
-  stack: CombatStack,
-  catalog: ReferenceCatalog,
-  viewerSide?: CombatSide | null,
-  battle?: CombatBattle,
-  heroes?: CombatHeroes,
-): {
+export type UnitHoverTipContent = {
   title: string
   scoutLimited: boolean
   qty: string
@@ -740,10 +740,68 @@ export function unitBattleHoverContent(
   speed: string
   dmg: string
   defRes: string
+  /** Move type name only (army sidebar); battle hover omits. */
+  move?: string
   effects: InspectRow[]
-} {
+}
+
+/** Minimal stack for out-of-combat unit tooltips (catalog stats, full HP). */
+export function catalogUnitTooltipStack(
+  catalog: ReferenceCatalog,
+  unitId: number,
+  qty: number,
+): CombatStack {
+  const unit = unitById(catalog, unitId)
+  const hp = Math.max(1, unit?.health ?? 1)
+  const count = Math.max(1, qty)
+  return {
+    id: 'unit-tip',
+    side: 'atk',
+    slot: 0,
+    unitId,
+    qty: count,
+    startingQty: count,
+    topHealth: hp,
+    q: 0,
+    r: 0,
+    hasActedThisRound: false,
+    retaliationsLeft: 0,
+  }
+}
+
+/** Town / world army slot tooltip (same stat lines as battle; Move at end). */
+export function sessionUnitHoverContent(
+  catalog: ReferenceCatalog,
+  unitId: number,
+  qty: number,
+): UnitHoverTipContent {
+  const stack = catalogUnitTooltipStack(catalog, unitId, qty)
+  const unit = unitById(catalog, unitId)
+  const move = moveTypeDisplay(catalog, unit?.move_type_id)
+  const content = unitBattleHoverContent(
+    stack,
+    catalog,
+    'atk',
+    undefined,
+    undefined,
+  )
+  return {
+    ...content,
+    move: move?.name,
+    effects: [],
+  }
+}
+
+/** Battle hover unit block (full stats + non-zone effects). */
+export function unitBattleHoverContent(
+  stack: CombatStack,
+  catalog: ReferenceCatalog,
+  viewerSide?: CombatSide | null,
+  battle?: CombatBattle,
+  heroes?: CombatHeroes,
+): UnitHoverTipContent {
   const unit = unitById(catalog, stack.unitId)
-  const title = unit?.name ?? `unit ${stack.unitId}`
+  const title = combatStackDisplayName(catalog, stack)
   if (!canInspectFullStats(stack, catalog, viewerSide)) {
     return {
       title,
@@ -763,31 +821,23 @@ export function unitBattleHoverContent(
     }
   }
   const mit = stack.mitigationPct
-  const { minDmg, maxDmg } = inspectDamageRange(
-    stack,
-    catalog,
-    battle,
-    heroes,
-  )
   const maxHp = stackMaxHealth(stack, catalog)
-  const defVal = formatMitStatWithShred(
-    stackDefense(stack, catalog),
-    mit?.defense ?? 0,
+  const defVal = formatMitStatForTooltip(
     stack,
     catalog,
     'defense',
+    mit?.defense ?? 0,
   )
-  const resVal = formatMitStatWithShred(
-    stackResistance(stack, catalog),
-    mit?.resistance ?? 0,
+  const resVal = formatMitStatForTooltip(
     stack,
     catalog,
     'resistance',
+    mit?.resistance ?? 0,
   )
   const speedVal =
     unit?.speed == null
       ? '—'
-      : formatInspectStatWithShred(
+      : formatInspectStatForTooltip(
           stackCombatSpeed(stack, catalog) ?? unit.speed,
           stack,
           catalog,
@@ -799,7 +849,7 @@ export function unitBattleHoverContent(
     qty: `${stack.qty} / ${stack.startingQty}`,
     topHp: `${stack.topHealth} / ${maxHp}`,
     speed: speedVal,
-    dmg: formatInspectDamageRangeWithShred(minDmg, maxDmg, stack, catalog),
+    dmg: formatInspectDamageRangeForTooltip(stack, catalog, battle, heroes),
     defRes: `${defVal} / ${resVal}`,
     effects: inspectActiveEffectsForHover(
       stack,
@@ -823,20 +873,15 @@ export function inspectHoverRows(
   if (!unit) {
     return [{ label: 'name', value: `unit ${stack.unitId}` }]
   }
+  const displayName = combatStackDisplayName(catalog, stack)
   if (!canInspectFullStats(stack, catalog, viewerSide)) {
     return [
-      { label: 'name', value: unit.name },
+      { label: 'name', value: displayName },
       { label: 'qty', value: String(stack.qty) },
       { label: 'scout', value: 'unknown — cast Expose to reveal' },
     ]
   }
   const mit = stack.mitigationPct
-  const { minDmg, maxDmg } = inspectDamageRange(
-    stack,
-    catalog,
-    battle,
-    heroes,
-  )
   const maxHp = stackMaxHealth(stack, catalog)
   const effects = inspectActiveEffects(
     stack,
@@ -847,31 +892,29 @@ export function inspectHoverRows(
   )
   const move = moveTypeDisplay(catalog, unit.move_type_id)
   return [
-    { label: 'name', value: unit.name },
+    { label: 'name', value: displayName },
     { label: 'qty', value: `${stack.qty} / ${stack.startingQty}` },
     { label: 'top HP', value: `${stack.topHealth} / ${maxHp}` },
     {
       label: 'dmg',
-      value: formatInspectDamageRangeWithShred(minDmg, maxDmg, stack, catalog),
+      value: formatInspectDamageRangeForTooltip(stack, catalog, battle, heroes),
     },
     {
       label: 'defense',
-      value: formatMitStatWithShred(
-        stackDefense(stack, catalog),
-        mit?.defense ?? 0,
+      value: formatMitStatForTooltip(
         stack,
         catalog,
         'defense',
+        mit?.defense ?? 0,
       ),
     },
     {
       label: 'resistance',
-      value: formatMitStatWithShred(
-        stackResistance(stack, catalog),
-        mit?.resistance ?? 0,
+      value: formatMitStatForTooltip(
         stack,
         catalog,
         'resistance',
+        mit?.resistance ?? 0,
       ),
     },
     {
@@ -879,7 +922,7 @@ export function inspectHoverRows(
       value:
         unit.speed == null
           ? '—'
-          : formatInspectStatWithShred(
+          : formatInspectStatForTooltip(
               stackCombatSpeed(stack, catalog) ?? unit.speed,
               stack,
               catalog,
@@ -912,9 +955,10 @@ export function inspectRows(
   if (!unit) {
     return [{ label: 'name', value: `unit ${stack.unitId}` }]
   }
+  const displayName = combatStackDisplayName(catalog, stack)
   if (!canInspectFullStats(stack, catalog, viewerSide)) {
     return [
-      { label: 'name', value: unit.name },
+      { label: 'name', value: displayName },
       { label: 'qty', value: String(stack.qty) },
       { label: 'scout', value: 'unknown — cast Expose to reveal' },
     ]
@@ -929,42 +973,40 @@ export function inspectRows(
   const maxHp = stackMaxHealth(stack, catalog)
   const move = moveTypeDisplay(catalog, unit.move_type_id)
   return [
-    { label: 'name', value: unit.name },
+    { label: 'name', value: displayName },
     { label: 'qty', value: `${stack.qty} / ${stack.startingQty}` },
     {
       label: 'health (max per creature)',
-      value: formatInspectStatWithShred(maxHp, stack, catalog, 'maxHp'),
+      value: formatInspectStatForTooltip(maxHp, stack, catalog, 'maxHp'),
     },
     { label: 'top HP', value: `${stack.topHealth} / ${maxHp}` },
     { label: 'dmg_type', value: unit.dmg_type ?? '—' },
     {
       label: 'min_dmg',
-      value: formatInspectStatWithShred(minDmg, stack, catalog, 'minDmg'),
+      value: formatInspectStatForTooltip(minDmg, stack, catalog, 'minDmg'),
     },
     {
       label: 'max_dmg',
-      value: formatInspectStatWithShred(maxDmg, stack, catalog, 'maxDmg'),
+      value: formatInspectStatForTooltip(maxDmg, stack, catalog, 'maxDmg'),
     },
     { label: 'min_range', value: String(unit.min_range) },
     { label: 'max_range', value: String(stackMaxRange(stack, catalog)) },
     {
       label: 'defense',
-      value: formatMitStatWithShred(
-        stackDefense(stack, catalog),
-        mit?.defense ?? 0,
+      value: formatMitStatForTooltip(
         stack,
         catalog,
         'defense',
+        mit?.defense ?? 0,
       ),
     },
     {
       label: 'resistance',
-      value: formatMitStatWithShred(
-        stackResistance(stack, catalog),
-        mit?.resistance ?? 0,
+      value: formatMitStatForTooltip(
         stack,
         catalog,
         'resistance',
+        mit?.resistance ?? 0,
       ),
     },
     {
@@ -972,7 +1014,7 @@ export function inspectRows(
       value:
         unit.speed == null
           ? '—'
-          : formatInspectStatWithShred(
+          : formatInspectStatForTooltip(
               stackCombatSpeed(stack, catalog) ?? unit.speed,
               stack,
               catalog,

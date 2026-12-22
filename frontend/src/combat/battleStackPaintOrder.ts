@@ -188,9 +188,12 @@ export type AboveUnitsGroundEffectPaint = {
   hidden: boolean
 }
 
+export type BlockerGroundEffectPaint = AboveUnitsGroundEffectPaint
+
 export type LivingBattlePaintEntry =
   | { kind: 'stack'; stackId: string }
   | { kind: 'above_ge'; placementId: string }
+  | { kind: 'blocker_ge'; placementId: string }
 
 const livingMixedPaintCache: {
   key: string
@@ -200,21 +203,30 @@ const livingMixedPaintCache: {
 function livingMixedPaintOrderKey(
   stackOrderKey: string,
   aboveGe: AboveUnitsGroundEffectPaint[],
+  blockerGe: BlockerGroundEffectPaint[],
 ): string {
-  if (aboveGe.length === 0) {
+  if (aboveGe.length === 0 && blockerGe.length === 0) {
     return stackOrderKey
   }
-  const gePart = [...aboveGe]
-    .map((row) => row.placementId)
-    .sort()
-    .join(',')
-  return `${stackOrderKey}|ge:${gePart}`
+  const parts: string[] = [stackOrderKey]
+  if (aboveGe.length > 0) {
+    parts.push(
+      `above:${[...aboveGe].map((row) => row.placementId).sort().join(',')}`,
+    )
+  }
+  if (blockerGe.length > 0) {
+    parts.push(
+      `block:${[...blockerGe].map((row) => row.placementId).sort().join(',')}`,
+    )
+  }
+  return parts.join('|')
 }
 
 function sortLivingBattlePaintEntries(
   stacks: CombatStack[],
   stackOrder: CombatStack[],
   aboveGe: AboveUnitsGroundEffectPaint[],
+  blockerGe: BlockerGroundEffectPaint[],
   anchors: HexAnchor[],
   catalog: ReferenceCatalog,
   stackVisuals: Record<string, StackBattleVisual>,
@@ -262,6 +274,14 @@ function sortLivingBattlePaintEntries(
       entry: { kind: 'above_ge', placementId: ge.placementId },
     })
   }
+  for (const ge of blockerGe) {
+    items.push({
+      footY: ge.footY,
+      rank: 0,
+      id: ge.placementId,
+      entry: { kind: 'blocker_ge', placementId: ge.placementId },
+    })
+  }
   items.sort((a, b) => {
     if (b.footY !== a.footY) {
       return a.footY - b.footY
@@ -274,10 +294,11 @@ function sortLivingBattlePaintEntries(
   return items.map((row) => row.entry)
 }
 
-/** Living sprites + above_units ground effects (foot-y depth, stacks before GE on same y). */
+/** Living sprites + above_units (rank 1) + blocker ground effects interleaved by foot-y. */
 export function resolveLivingBattlePaintOrder(
   stacks: CombatStack[],
   aboveGe: AboveUnitsGroundEffectPaint[],
+  blockerGe: BlockerGroundEffectPaint[],
   anchors: HexAnchor[],
   catalog: ReferenceCatalog,
   stackVisuals: Record<string, StackBattleVisual>,
@@ -294,7 +315,7 @@ export function resolveLivingBattlePaintOrder(
     footOffsetPct,
     paintNowMs,
   )
-  const key = livingMixedPaintOrderKey(stackOrderKey, aboveGe)
+  const key = livingMixedPaintOrderKey(stackOrderKey, aboveGe, blockerGe)
   if (key !== livingMixedPaintCache.key) {
     livingMixedPaintCache.key = key
     const stackOrder = resolveLivingStacksPaintOrder(
@@ -307,7 +328,7 @@ export function resolveLivingBattlePaintOrder(
       paintNowMs,
     )
     livingMixedPaintCache.entries =
-      aboveGe.length === 0
+      aboveGe.length === 0 && blockerGe.length === 0
         ? stackOrder.map((stack) => ({
             kind: 'stack' as const,
             stackId: stack.id,
@@ -316,6 +337,7 @@ export function resolveLivingBattlePaintOrder(
             stacks,
             stackOrder,
             aboveGe,
+            blockerGe,
             anchors,
             catalog,
             stackVisuals,

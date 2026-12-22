@@ -3,7 +3,7 @@ import { footprintExtent, type FootprintCode } from './footprint'
 import type { BattleAnimSettings } from './battleAnimConfig'
 import { CORPSE_BODY_REST_HEIGHT_PX } from '../town/unitCorpsePicture'
 import {
-  battleUnitStandScaleReference,
+  battleUnitStandPictureScaleReference,
   type BattleUnitSheetSet,
 } from './battleUnitSheet'
 
@@ -93,7 +93,7 @@ export function combatBattleUnitScaleForSheetSet(
   settings: BattleAnimSettings,
   unitDrawScalePct = 100,
 ): number {
-  const ref = battleUnitStandScaleReference(set)
+  const ref = battleUnitStandPictureScaleReference(set)
   if (!ref) {
     return 1
   }

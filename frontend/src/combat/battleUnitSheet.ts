@@ -47,6 +47,13 @@ export type BattleUnitAnimSheet = {
   animFps?: number
   /** Basic partner sheet borrowed for an advanced unit (gold glow). */
   borrowedGlow?: boolean
+  /** Move (etc.) meta.foot when no per-frame Stand anchor applies. */
+  metaFoot?: StandPictureFootFraction
+}
+
+export type StandPictureFootFraction = {
+  anchorX: number
+  anchorY: number
 }
 
 /**
@@ -96,6 +103,8 @@ export type BattleUnitSheetSet = {
   hasDie: boolean
   /** Basic partner stem for per-anim sound fallback. */
   partnerSoundStem?: string | null
+  /** `{stem}_Stand.png` with Move foot anchor when Idle sheet is missing. */
+  standPictureFrame?: BattleUnitFrame | null
 }
 
 const sheetCache = new Map<string, BattleUnitSheetSet | null>()
@@ -187,6 +196,28 @@ function readAnchor(raw: RawFrame): { x: number; y: number } {
   }
 }
 
+function readMetaFoot(meta: Record<string, unknown>): StandPictureFootFraction | undefined {
+  const foot = meta.foot as { x?: number; y?: number } | undefined
+  const ax = Number(foot?.x)
+  const ay = Number(foot?.y)
+  if (!Number.isFinite(ax) || !Number.isFinite(ay)) {
+    return undefined
+  }
+  return { anchorX: ax, anchorY: ay }
+}
+
+export function moveSheetStandFootAnchor(
+  sheet: BattleUnitAnimSheet,
+): StandPictureFootFraction {
+  if (sheet.stand) {
+    return { anchorX: sheet.stand.anchorX, anchorY: sheet.stand.anchorY }
+  }
+  if (sheet.metaFoot) {
+    return sheet.metaFoot
+  }
+  return { anchorX: 0.5, anchorY: 1 }
+}
+
 function buildAnimSheet(
   stem: string,
   kind: BattleUnitAnimKind | BattleUnitOptionalSheetKind,
@@ -271,6 +302,7 @@ function buildAnimSheet(
   const fpsRaw = Number(meta.fps)
   const animFps =
     Number.isFinite(fpsRaw) && fpsRaw > 0 ? fpsRaw : undefined
+  const metaFoot = readMetaFoot(meta)
   return {
     kind,
     loop,
@@ -280,6 +312,41 @@ function buildAnimSheet(
     frames,
     atlasUrl,
     ...(animFps != null ? { animFps } : {}),
+    ...(metaFoot ? { metaFoot } : {}),
+  }
+}
+
+async function loadStandPictureBattleFrame(
+  dir: string,
+  stem: string,
+  moveSheet: BattleUnitAnimSheet | undefined,
+): Promise<BattleUnitFrame | null> {
+  if (!moveSheet) {
+    return null
+  }
+  const foot = moveSheetStandFootAnchor(moveSheet)
+  const url = `${dir}/${stem}_Stand.png`
+  try {
+    if (!(await optionalImageUrlReachable(url))) {
+      return null
+    }
+    const tex = await Assets.load<Texture>(url)
+    if (tex.width < 1 || tex.height < 1) {
+      return null
+    }
+    return {
+      texture: tex,
+      w: tex.width,
+      h: tex.height,
+      anchorX: foot.anchorX,
+      anchorY: foot.anchorY,
+      atlasUrl: url,
+      atlasW: tex.width,
+      atlasH: tex.height,
+      rect: { x: 0, y: 0, w: tex.width, h: tex.height },
+    }
+  } catch {
+    return null
   }
 }
 
@@ -497,6 +564,11 @@ export async function loadBattleUnitSheetSet(
       disappearSheet = disappearResult.sheet
     }
 
+    let standPictureFrame: BattleUnitFrame | null = null
+    if (!sheets.Idle && sheets.Move) {
+      standPictureFrame = await loadStandPictureBattleFrame(dir, stem, sheets.Move)
+    }
+
     const set: BattleUnitSheetSet = {
       stem,
       townFolder,
@@ -506,6 +578,7 @@ export async function loadBattleUnitSheetSet(
       animated: true,
       hasDie: sheets.Die != null,
       partnerSoundStem: partnerStem,
+      standPictureFrame,
     }
     sheetCache.set(key, set)
     flushAdvancedBorrowDevLog(catalog, unit)
@@ -594,6 +667,18 @@ const STAND_SCALE_SHEET_ORDER: BattleUnitAnimKind[] = [
 ]
 
 /** Stand pose used for battle sprite scale (height + width cap), not per-frame. */
+/** Scale reference for Stand.png (width) + Move rest height when Idle sheet is absent. */
+export function battleUnitStandPictureScaleReference(
+  set: BattleUnitSheetSet,
+): { restHeight: number; frameWidth: number } | null {
+  const frame = set.standPictureFrame
+  const move = set.sheets.Move
+  if (frame && move && move.restHeight > 0) {
+    return { restHeight: move.restHeight, frameWidth: frame.w }
+  }
+  return battleUnitStandScaleReference(set)
+}
+
 export function battleUnitStandScaleReference(
   set: BattleUnitSheetSet,
 ): { restHeight: number; frameWidth: number } | null {
@@ -772,6 +857,7 @@ function polymorphSheetCacheKey(stem: string, townFolder: string): string {
 async function loadStandOnlyIdleSheet(
   dir: string,
   stem: string,
+  foot?: StandPictureFootFraction,
 ): Promise<BattleUnitAnimSheet | null> {
   const standFile = `${stem}_Stand.png`
   const url = `${dir}/${standFile.replace(/^\/+/, '')}`
@@ -783,12 +869,14 @@ async function loadStandOnlyIdleSheet(
     if (tex.width < 1 || tex.height < 1) {
       return null
     }
+    const anchorX = foot?.anchorX ?? 0.5
+    const anchorY = foot?.anchorY ?? 1
     const stand: BattleUnitFrame = {
       texture: tex,
       w: tex.width,
       h: tex.height,
-      anchorX: 0.5,
-      anchorY: 1,
+      anchorX,
+      anchorY,
       atlasUrl: url,
       atlasW: tex.width,
       atlasH: tex.height,

@@ -10,8 +10,10 @@ import type { BattleAnimSettings } from './battleAnimConfig'
 import {
   battleHitSettings,
   battleIdleSettings,
+  flightAoeImpactDisplayHeightPx,
   flightImpactDisplayHeightPx,
 } from './battleAnimConfig'
+import { combatAimHexCenterPx, combatAoeHexSpan } from './battlefield'
 import { stackArtBox, stackArtBoxFoot } from './combatStackArtBox'
 import { combatStackFootprint } from './movement'
 import { occupancyKey, stackFootprint } from './occupancy'
@@ -1606,23 +1608,45 @@ export async function runAttackBeatPresentation(opts: {
             [striker.id]: idleVisual(strikerResolved, opts.sheets, opts.catalog),
           }))
         }
-        const runChargeSlideWithHits = async (pathStartedMs: number) => {
+        type ChargeSlideHitDelivery = {
+          reactionsOut: Promise<void>[]
+          onLastHitFired?: (foot: { x: number; y: number }) => void
+        }
+        const runChargeSlideWithHits = async (
+          pathStartedMs: number,
+          hitDelivery?: ChargeSlideHitDelivery,
+        ) => {
           const hitIds = [...(exchange.chargeHitStackIds ?? [])]
           const pauseLegs = [...(exchange.chargeHitPauseLegs ?? [])]
           let hitIndex = 0
-          const fireChargeHit = async () => {
+          const endPathFoot = pathFeet[pathFeet.length - 1] ?? firstFoot
+          const fireChargeHit = async (legIndex: number) => {
             if (hitIndex >= hitIds.length) {
               return
             }
             const targetId = hitIds[hitIndex]!
             hitIndex += 1
-            await runTargetReaction({
+            const reaction = runTargetReaction({
               targetId,
               delayMs: 0,
               plan: null,
               playImpact: true,
               chainHop: true,
             })
+            if (hitDelivery) {
+              hitDelivery.reactionsOut.push(reaction)
+              if (
+                hitIndex >= hitIds.length &&
+                hitDelivery.onLastHitFired != null
+              ) {
+                const foot =
+                  pathFeet[Math.min(legIndex, pathFeet.length - 1)] ??
+                  endPathFoot
+                hitDelivery.onLastHitFired(foot)
+              }
+              return
+            }
+            await reaction
           }
           for (let i = 0; i < walkSteps.length; i += 1) {
             await awaitBattleMovePathWaypoint(
@@ -1638,11 +1662,11 @@ export async function runAttackBeatPresentation(opts: {
               hitIndex < hitIds.length &&
               (pauseLegs[hitIndex] ?? hitIndex + 1) === i + 1
             ) {
-              await fireChargeHit()
+              await fireChargeHit(i + 1)
             }
           }
           while (hitIndex < hitIds.length) {
-            await fireChargeHit()
+            await fireChargeHit(pathFeet.length - 1)
           }
         }
         if (chargePhased && chargeLoop && attackSheet) {
@@ -1695,37 +1719,57 @@ export async function runAttackBeatPresentation(opts: {
               },
             },
           }))
-          await runChargeSlideWithHits(pathStartedMs)
-          if (opts.isCancelled?.()) {
-            return
-          }
+          const chargeTargetReactions: Promise<void>[] = []
+          let recoverStarted = false
+          let recoverStartedMs = 0
+          const endFoot = pathFeet[pathFeet.length - 1] ?? firstFoot
           const recoverMs = chargePhaseDurationMs(
             'recover',
             chargeLoop,
             attackFrameCount,
             moveSettings.moveFps,
           )
-          const endFoot = pathFeet[pathFeet.length - 1] ?? firstFoot
-          const recoverStartedMs = performance.now()
-          opts.setStackVisuals((prev) => ({
-            ...prev,
-            [striker.id]: {
-              kind: 'Attack',
-              startedMs: actionStartedMs,
-              frameOffset: 0,
-              flipX: attackFlipX ?? travelFlipX,
-              footOverride: { x: endFoot.x, y: endFoot.y },
-              chargeAttack: {
-                loopStart: chargeLoop[0],
-                loopEnd: chargeLoop[1],
-                phase: 'recover',
-                phaseStartedMs: recoverStartedMs,
+          const beginChargeRecover = (foot: { x: number; y: number }) => {
+            if (recoverStarted) {
+              return
+            }
+            recoverStarted = true
+            recoverStartedMs = performance.now()
+            opts.setStackVisuals((prev) => ({
+              ...prev,
+              [striker.id]: {
+                kind: 'Attack',
+                startedMs: actionStartedMs,
+                frameOffset: 0,
+                flipX: attackFlipX ?? travelFlipX,
+                footOverride: { x: foot.x, y: foot.y },
+                chargeAttack: {
+                  loopStart: chargeLoop[0],
+                  loopEnd: chargeLoop[1],
+                  phase: 'recover',
+                  phaseStartedMs: recoverStartedMs,
+                },
               },
-            },
-          }))
-          if (recoverMs > 0) {
-            await waitClip(recoverMs)
+            }))
           }
+          await runChargeSlideWithHits(pathStartedMs, {
+            reactionsOut: chargeTargetReactions,
+            onLastHitFired: beginChargeRecover,
+          })
+          if (opts.isCancelled?.()) {
+            return
+          }
+          if (!recoverStarted) {
+            beginChargeRecover(endFoot)
+          }
+          const recoverClipWait = (async () => {
+            if (recoverMs <= 0) {
+              return
+            }
+            const elapsed = performance.now() - recoverStartedMs
+            await waitClip(Math.max(0, recoverMs - elapsed))
+          })()
+          await Promise.all([recoverClipWait, ...chargeTargetReactions])
           await finishChargeBeat()
           return
         }
@@ -1844,25 +1888,44 @@ export async function runAttackBeatPresentation(opts: {
         const aimAnchor = opts.anchors.find(
           (row) => row.q === aimHex.q && row.r === aimHex.r,
         )
-        const impactX = aimAnchor?.x ?? rangedAoePlan.toX
-        const impactY = aimAnchor?.y ?? rangedAoePlan.toY
-        const box = shapeVisualBoxPx(
-          opts.catalog,
-          strikerUnit,
-          'aoe',
-          opts.hexPx,
+        const aimCenter = aimAnchor
+          ? combatAimHexCenterPx(aimAnchor, opts.hexPx)
+          : { x: rangedAoePlan.toX, y: rangedAoePlan.toY }
+        const aoeSpan = combatAoeHexSpan(
+          unitAttackShape(strikerUnit).radius ?? 1,
         )
-        if (rangedAoePlan.impactEffect) {
-          await spawnBattleImpactVisual({
-            id: `imp:${rangedAoePlan.projId}`,
-            x: impactX,
-            y: impactY,
-            effectName: rangedAoePlan.impactEffect,
-            displayHeightPx: box.height,
-            animFps: opts.settings.moveFps,
-            setImpacts: opts.setImpacts,
-            isCancelled: opts.isCancelled,
-          })
+        if (rangedAoePlan.impactEffect && flightRow) {
+          const impactArt = await loadBattleImpactEffectArt(
+            rangedAoePlan.impactEffect,
+          )
+          const frame = impactArt?.frames[0]
+          const impactH =
+            frame != null
+              ? flightAoeImpactDisplayHeightPx(
+                  flightRow,
+                  opts.catalog,
+                  opts.hexPx,
+                  aoeSpan,
+                  frame.w,
+                  frame.h,
+                )
+              : null
+          if (impactH != null && frame != null) {
+            const displayWidthPx = impactH * (frame.w / Math.max(1, frame.h))
+            appendBattleAnimCombatLog(
+              `[Dev] [G22-42] ranged aoe flight impact: spanHex=${aoeSpan} rowImpactScalePct=${flightRow.impact_scale_pct} anchor=hexCentre (${aimCenter.x.toFixed(1)},${aimCenter.y.toFixed(1)}) displayW=${displayWidthPx.toFixed(1)} displayH=${impactH.toFixed(1)}`,
+            )
+            await spawnBattleImpactVisual({
+              id: `imp:${rangedAoePlan.projId}`,
+              x: aimCenter.x,
+              y: aimCenter.y,
+              effectName: rangedAoePlan.impactEffect,
+              displayHeightPx: impactH,
+              animFps: opts.settings.moveFps,
+              setImpacts: opts.setImpacts,
+              isCancelled: opts.isCancelled,
+            })
+          }
         }
         await pushStrikeDisplayOnce()
         for (const targetId of exchange.targetIds) {
@@ -2246,6 +2309,8 @@ async function runTargetBeatBody(opts: {
       unitName,
       strikeKill: opts.before != null,
       proceduralHit,
+      coverStack: opts.before,
+      mirrorImageCopy: opts.before?.mirrorImageCopy,
       onDieStart: () => {
         if (opts.selfRezDisplayStackIds?.includes(opts.stackId)) {
           return

@@ -43,10 +43,9 @@ import { useGameStage } from '../layout/GameStage'
 import { PANEL_SQUARE } from '../layout/stageConstants'
 import { stackView, UnitStackFace } from './unitStack'
 import {
-  formatToolkitRows,
-  sessionUnitToolkitRows,
+  sessionUnitHoverTipBody,
 } from './UnitToolkitTip'
-import { heroTooltipText } from './HeroTooltip'
+import { sessionHeroHoverTipBody } from './HeroTooltip'
 import { AbilityTip } from './AbilityTip'
 
 export type ArmyRowSpec = {
@@ -54,7 +53,7 @@ export type ArmyRowSpec = {
   heroId?: string | null
   portraitLabel: string
   portraitFilename: string | null
-  portraitTip?: string | null
+  portraitTip?: import('react').ReactNode
   onPortraitClick?: () => void
   orientation?: 'horizontal' | 'vertical'
   showPortrait?: boolean
@@ -620,7 +619,9 @@ export function ArmyTransfer({
               (catalog && spec.heroId
                 ? (() => {
                     const h = session.heroes.find((row) => row.id === spec.heroId)
-                    return h ? heroTooltipText(catalog, h, session) : null
+                    return h
+                      ? sessionHeroHoverTipBody(catalog, h, session)
+                      : null
                   })()
                 : null)
             }
@@ -640,8 +641,10 @@ export function ArmyTransfer({
               if (!unit) {
                 return null
               }
-              return formatToolkitRows(
-                sessionUnitToolkitRows(catalog, unit.unit_id, unit.qty),
+              return sessionUnitHoverTipBody(
+                catalog,
+                unit.unit_id,
+                unit.qty,
               )
             }}
             slotActions={(slot, stack) => {

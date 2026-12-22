@@ -87,6 +87,12 @@ export type StackBattleVisual = {
     fadeSec: number
     flipX: boolean
   }
+  /** no_corpse wipe: same disappear styles as mid-battle leave-field. */
+  wipeDisappear?: {
+    startedMs: number
+    kind: import('./battleDisappear').UnitDisappearStyleKind
+    durationMs: number
+  }
 }
 
 /** Alpha for blink fade; 1 when not in a blink fade phase. */
@@ -121,12 +127,17 @@ export type CombatProjectileVisual = {
   durationMs: number
   /** Render height in px from scale_pct × hex height. */
   displayHeightPx: number
+  /** When set (spell flight), render width in px (length along travel). */
+  displayWidthPx?: number
   flipY: boolean
   /** null = drawn streak fallback */
   staticUrl: string | null
   sheetFrames: import('./battleUnitSheet').BattleUnitFrame[] | null
   sheetLoop: boolean
   animFps: number
+  blend?: SpellFxBlendMode
+  tint?: string
+  spellFx?: boolean
 }
 
 export type CombatShapeVisual = {
@@ -149,6 +160,8 @@ export type CombatShapeVisual = {
   pinAnchorY?: number
 }
 
+export type SpellFxBlendMode = 'normal' | 'additive' | 'multiply'
+
 export type CombatImpactVisual = {
   id: string
   x: number
@@ -158,6 +171,79 @@ export type CombatImpactVisual = {
   displayHeightPx: number
   frames: import('./battleUnitSheet').BattleUnitFrame[]
   animFps: number
+  blend?: SpellFxBlendMode
+  tint?: string
+  /** Follow this stack each paint frame (glow). */
+  attachStackId?: string
+  /** Hero spell impact: world pin only (not tied to stack sprite). */
+  spellFx?: boolean
+  spellFxStill?: boolean
+  staticUrl?: string | null
+  sheetLoop?: boolean
+}
+
+export type CombatSpellBoltVisual = {
+  id: string
+  fromX: number
+  fromY: number
+  toX: number
+  toY: number
+  startedMs: number
+  holdMs: number
+  fadeMs: number
+  thicknessPx: number
+  staticUrl: string
+  frame: import('./battleUnitSheet').BattleUnitFrame
+  tint?: string
+  blend?: SpellFxBlendMode
+}
+
+export type CombatSpellUnitGlowVisual = {
+  id: string
+  stackId: string
+  startedMs: number
+  durationMs: number
+  displayHeightPx: number
+  frames: import('./battleUnitSheet').BattleUnitFrame[]
+  animFps: number
+  blend?: SpellFxBlendMode
+  tint?: string
+  sheetLoop?: boolean
+  pinX: number
+  pinY: number
+  spellFxStill?: boolean
+}
+
+/** Spell ground ring — below units, on the battlefield floor. */
+export type CombatSpellGroundVisual = {
+  id: string
+  x: number
+  y: number
+  startedMs: number
+  durationMs: number
+  displayHeightPx: number
+  frames: import('./battleUnitSheet').BattleUnitFrame[]
+  animFps: number
+  blend?: SpellFxBlendMode
+  tint?: string
+  spellFxStill?: boolean
+}
+
+/** G22-14: unit-attached effect drawn under the living sprite (behind). */
+export type CombatSpellBehindVisual = {
+  id: string
+  stackId: string
+  startedMs: number
+  durationMs: number
+  displayHeightPx: number
+  frames: import('./battleUnitSheet').BattleUnitFrame[]
+  animFps: number
+  blend?: SpellFxBlendMode
+  tint?: string
+  sheetLoop?: boolean
+  pinX: number
+  pinY: number
+  spellFxStill?: boolean
 }
 
 export function randomIdleFrameOffset(frameCount: number): number {
@@ -218,6 +304,23 @@ export function restoreIdleStackVisual(
   prev: Record<string, StackBattleVisual>,
 ): StackBattleVisual {
   return defaultStackVisual(idleFrameCount, prev[stackId]?.proceduralIdle)
+}
+
+/** Path-walk slide state to keep through an in-place Hit (ground-effect entry damage). */
+export function snapshotWalkVisualForInPlaceHit(
+  visual: StackBattleVisual | undefined,
+): StackBattleVisual | null {
+  if (!visual?.slide) {
+    return null
+  }
+  return {
+    kind: visual.kind,
+    startedMs: visual.startedMs,
+    frameOffset: visual.frameOffset,
+    flipX: visual.flipX,
+    slide: visual.slide,
+    movePhased: visual.movePhased,
+  }
 }
 
 /** Seed Idle without clobbering Move / Attack / Hit / Die in progress. */
@@ -397,7 +500,7 @@ export function pickVisualFrame(
 ): { frame: ReturnType<typeof frameAtProgress>; sheetKind: BattleUnitAnimKind } | null {
   const kind: BattleUnitAnimKind =
     visual.kind === 'idle' ? 'Idle' : (visual.kind as BattleUnitAnimKind)
-  if (visual.kind === 'idle' && !visual.slide && !battleUnitHasIdleSheet(set)) {
+  if (visual.kind === 'idle' && !battleUnitHasIdleSheet(set)) {
     const stand = battleProceduralIdleStand(set)
     if (!stand) {
       return null

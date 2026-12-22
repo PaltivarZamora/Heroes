@@ -39,6 +39,8 @@ export type BattleImpactEffectArt = {
   frames: BattleUnitFrame[]
   atlasUrl: string
   durationMs: (fps: number) => number
+  /** PNG-only spell/battle art (no sheet json) — hold + fade, not frame advance. */
+  spellFxStill?: boolean
 }
 
 const projectileArtById = new Map<number, BattleProjectileArt | null>()
@@ -594,22 +596,40 @@ export function computeProjectileFlightEndpoints(
     return null
   }
   const start = flightStartFromGeometry(geom, opts.row, opts.hexPx)
-  const toX = geom.targetCenter.x
-  const toY =
+  const toY = combatTargetMidBodyY(
+    opts.target,
+    opts.catalog,
+    opts.anchors,
+    opts.hexPx,
+    opts.footOffsetPct,
+    opts.settings,
+    opts.unitSheets,
+    opts.polymorphBattleSheet,
+    opts.stackVisuals?.[opts.target.id],
+    opts.paintNowMs,
+  )
+  const targetAnchor = opts.anchors.find(
+    (row) => row.q === opts.target.q && row.r === opts.target.r,
+  )
+  const drawn =
+    targetAnchor != null
+      ? unitDrawnBox({
+          stack: opts.target,
+          anchor: targetAnchor,
+          catalog: opts.catalog,
+          hexPx: opts.hexPx,
+          footOffsetPct: opts.footOffsetPct,
+          settings: opts.settings,
+          unitSheets: opts.unitSheets,
+          polymorphBattleSheet: opts.polymorphBattleSheet,
+          visual: opts.stackVisuals?.[opts.target.id],
+          nowMs: opts.paintNowMs,
+        })
+      : null
+  const toX =
     opts.aimHex != null
-      ? geom.targetCenter.y
-      : combatTargetMidBodyY(
-          opts.target,
-          opts.catalog,
-          opts.anchors,
-          opts.hexPx,
-          opts.footOffsetPct,
-          opts.settings,
-          opts.unitSheets,
-          opts.polymorphBattleSheet,
-          opts.stackVisuals?.[opts.target.id],
-          opts.paintNowMs,
-        )
+      ? geom.targetCenter.x
+      : (drawn?.footX ?? geom.targetCenter.x)
   return {
     fromX: start.x,
     fromY: start.y,
@@ -673,7 +693,22 @@ export function computeProjectileFlightToHex(opts: {
   const fromX = originCenter.x + ux * startAlong
   const fromY = fromFootY + uy * startAlong - lift
   if (row != null && isFlightProjectileKind(row)) {
-    return { fromX, fromY, toX: endCenter.x, toY: endCenter.y }
+    const endAnchor = opts.anchors.find(
+      (anchor) => anchor.q === opts.endHex.q && anchor.r === opts.endHex.r,
+    )
+    const toY =
+      endAnchor != null
+        ? (() => {
+            const box = stackArtBox(
+              endAnchor,
+              opts.hexPx,
+              '1x1',
+              'atk',
+            )
+            return box.top + box.height * 0.45
+          })()
+        : endCenter.y
+    return { fromX, fromY, toX: endCenter.x, toY }
   }
   const endAlong =
     row != null ? half - (row.end_offset_pct / 100) * opts.hexPx : 0

@@ -10,11 +10,14 @@ import { hexKey, moveKindForUnit } from './movement'
 import { occupancyKey, stackFootprint } from './occupancy'
 import { isSiegeEngineUnit, isWallSegmentUnit, openBridgeMoatKeys } from './siege'
 import { damageKillStackBundle } from './combatDisplayBuilders'
+import { noteGuardianAngelSaveFromDamage } from './guardianAngelSave'
+import type { SpellFxMoment } from './spellFxMoments'
 export type MoatTick = {
   battle: CombatBattle
   lines: string[]
   hitKeys: string[]
   displayBundles?: import('./combatDisplayEvent').HitDisplayBundle[]
+  spellFxMoments?: SpellFxMoment[]
 }
 
 function noop(battle: CombatBattle): MoatTick {
@@ -91,6 +94,8 @@ export function applyMoatEntryDamage(
     broken.stack ??
     applied.stack ??
     ({ ...stack, qty: 0, topHealth: 0 } as import('./battle').CombatStack)
+  const spellFxMoments: SpellFxMoment[] = []
+  noteGuardianAngelSaveFromDamage(spellFxMoments, catalog, applied)
   return {
     battle: nextBattle,
     lines: [`${line}.`, ...broken.lines],
@@ -98,5 +103,6 @@ export function applyMoatEntryDamage(
     displayBundles: [
       damageKillStackBundle(after, damage, applied.killed),
     ],
+    ...(spellFxMoments.length > 0 ? { spellFxMoments } : {}),
   }
 }

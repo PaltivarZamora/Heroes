@@ -207,6 +207,19 @@ export function createCombatHexGrid(width: number, height: number, hexSize: numb
   return { grid, layout: measureCombatGrid(grid), width, height }
 }
 
+/** Battle anchor (hex floor) → centre of a single hex cell (pointy-top / combat layout). */
+export function combatAimHexCenterPx(
+  floorAnchor: { x: number; y: number },
+  hexPx: number,
+): { x: number; y: number } {
+  return { x: floorAnchor.x, y: floorAnchor.y - hexPx / 2 }
+}
+
+/** Area disk diameter in hexes for radius r (shared unit AoE + spell aim rings). */
+export function combatAoeHexSpan(radius: number): number {
+  return Math.max(1, Math.floor(radius)) * 2 + 1
+}
+
 /** Horizontal center and bottom edge of a hex, in layout pixels. */
 export function hexFloorAnchor(hex: Hex, offsetX: number, offsetY: number) {
   const corners = hex.corners

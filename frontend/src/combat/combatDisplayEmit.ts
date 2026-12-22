@@ -1,4 +1,4 @@
-import type { CombatStack } from './battle'
+import type { CombatStack, CombatTombstone } from './battle'
 import type { HitDisplayBundle } from './combatDisplayEvent'
 import type { CombatFctSink } from './CombatFctLayer'
 import { bundlesWithLines } from './combatDisplayBuilders'
@@ -8,6 +8,8 @@ export function emitCombatDisplay(
   sink: CombatFctSink | null | undefined,
   stacks: CombatStack[],
   bundles: HitDisplayBundle | HitDisplayBundle[] | null | undefined,
+  tombstones: CombatTombstone[] = [],
+  beforeStacks?: Map<string, CombatStack>,
 ): void {
   if (!sink || bundles == null) {
     return
@@ -16,6 +18,6 @@ export function emitCombatDisplay(
     Array.isArray(bundles) ? bundles : [bundles],
   )
   for (const bundle of list) {
-    sink.emitBundle(bundle, stacks)
+    sink.emitBundle(bundle, stacks, tombstones, beforeStacks)
   }
 }

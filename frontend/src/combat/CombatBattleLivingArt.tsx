@@ -9,18 +9,24 @@ import type { CombatSide } from './battle'
 import type { FootprintCode } from './footprint'
 import { stackArtBox } from './combatStackArtBox'
 import { heroBattlePortraitArtBox } from './combatHeroMountArt'
+import {
+  standStaticImageBox,
+  type StandPictureLayoutInfo,
+} from './standPictureFoot'
 
 export function CombatBattleStackStaticArt({
   view,
   catalog,
   drawnWidth,
   drawnHeight,
+  standLayout,
 }: {
   view: UnitStackView
   catalog: ReferenceCatalog
   /** Battle-scaled layout box (rest height + width cap, incl. unit sprite %). */
   drawnWidth?: number
   drawnHeight?: number
+  standLayout?: StandPictureLayoutInfo | null
 }) {
   const battleScaled =
     drawnWidth != null &&
@@ -28,6 +34,10 @@ export function CombatBattleStackStaticArt({
     drawnWidth > 0 &&
     drawnHeight > 0
   if (battleScaled) {
+    const footPlaced = standLayout != null
+    const imgBox = footPlaced
+      ? standStaticImageBox(drawnWidth, drawnHeight, standLayout)
+      : null
     return (
       <div
         className="combat-stack-static-art combat-stack-static-art--drawn-box"
@@ -37,8 +47,9 @@ export function CombatBattleStackStaticArt({
           maxWidth: 'none',
           maxHeight: 'none',
           display: 'flex',
-          alignItems: 'flex-end',
-          justifyContent: 'center',
+          alignItems: footPlaced ? 'stretch' : 'flex-end',
+          justifyContent: footPlaced ? 'stretch' : 'center',
+          position: footPlaced ? 'relative' : undefined,
         }}
       >
         <UnitStaticArtImg
@@ -48,6 +59,19 @@ export function CombatBattleStackStaticArt({
           unitId={view.unitId}
           preferFilename={view.preferFilename}
           className="combat-stack-static-art-img-contained"
+          style={
+            imgBox
+              ? {
+                  position: 'absolute',
+                  width: imgBox.width,
+                  height: imgBox.height,
+                  left: imgBox.left,
+                  top: imgBox.top,
+                  maxWidth: 'none',
+                  maxHeight: 'none',
+                }
+              : undefined
+          }
         />
       </div>
     )
@@ -88,6 +112,7 @@ export function CombatBattleFootboxedLivingArt({
   catalog,
   drawnWidth,
   drawnHeight,
+  standLayout,
   motionStyle,
   paintOpacity = 1,
 }: {
@@ -99,6 +124,7 @@ export function CombatBattleFootboxedLivingArt({
   catalog: ReferenceCatalog
   drawnWidth?: number
   drawnHeight?: number
+  standLayout?: StandPictureLayoutInfo | null
   motionStyle?: CSSProperties
   paintOpacity?: number
 }) {
@@ -125,6 +151,7 @@ export function CombatBattleFootboxedLivingArt({
         catalog={catalog}
         drawnWidth={drawnWidth}
         drawnHeight={drawnHeight}
+        standLayout={standLayout}
       />
     </div>
   )

@@ -1,4 +1,4 @@
-import type { CoverSwapRuntime } from './battleCoverSwap'
+import type { CoverSwapRuntime, CoverSwapStep } from './battleCoverSwap'
 import { flushCoverSwapDeferredFct } from './coverSwapFctBridge'
 import {
   clearCoverRuntimeKeys,
@@ -9,6 +9,24 @@ import { sleepMs } from './combatUnitAnimVisual'
 /** Running covers, keyed by stack id. Visual replacements do not touch this. */
 
 const covers = new Map<string, CoverSwapRuntime>()
+
+type CoverRuntimeStartedHook = (stackId: string, step: CoverSwapStep) => void
+type CoverRuntimeSwappedHook = (stackId: string) => void
+
+let coverRuntimeStartedHook: CoverRuntimeStartedHook | null = null
+let coverRuntimeSwappedHook: CoverRuntimeSwappedHook | null = null
+
+export function setCoverRuntimeHandoffHooks(opts: {
+  onStarted?: CoverRuntimeStartedHook | null
+  onSwapped?: CoverRuntimeSwappedHook | null
+}): void {
+  if ('onStarted' in opts) {
+    coverRuntimeStartedHook = opts.onStarted ?? null
+  }
+  if ('onSwapped' in opts) {
+    coverRuntimeSwappedHook = opts.onSwapped ?? null
+  }
+}
 
 /** BR S13-93 temporary. */
 export function coverRuntimeCount(): number {
@@ -26,7 +44,14 @@ export function putCoverRuntime(
   stackId: string,
   runtime: CoverSwapRuntime,
 ): void {
+  const first = !covers.has(stackId)
   covers.set(stackId, runtime)
+  if (first) {
+    coverRuntimeStartedHook?.(stackId, runtime.step)
+    if (runtime.swapped) {
+      coverRuntimeSwappedHook?.(stackId)
+    }
+  }
 }
 
 export function getCoverRuntime(
@@ -83,6 +108,7 @@ export function tickCoverRuntime(
   if (!cover.swapped && nowMs >= cover.swapAtMs) {
     cover.swapped = true
     flushCoverSwapDeferredFct(stackId)
+    coverRuntimeSwappedHook?.(stackId)
   }
   if (coverSequenceDone(cover, nowMs)) {
     covers.delete(stackId)

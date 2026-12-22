@@ -14,6 +14,7 @@ export type FctLineKind =
   | 'buff'
   | 'debuff'
   | 'resisted'
+  | 'immune'
 
 export type FctLine =
   | { kind: 'kill' | 'revive'; count: number }
@@ -28,6 +29,7 @@ export type FctLine =
       tagOnly?: boolean
     }
   | { kind: 'resisted'; label: string }
+  | { kind: 'immune' }
 
 export type CombatDisplayEvent = {
   stackId: string
@@ -96,6 +98,10 @@ export function fctResistedConditionLine(
 
 export function fctResistedStatLine(statLabel: string): FctLine {
   return { kind: 'resisted', label: statLabel }
+}
+
+export function fctImmuneLine(): FctLine {
+  return { kind: 'immune' }
 }
 
 export function fctStatDeltaLine(

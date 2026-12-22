@@ -30,6 +30,7 @@ import {
 import { isHeroStack, type CombatBattle, type CombatStack, type CombatTile } from './battle'
 import { isMoatMechanic } from './groundEffect'
 import { stackFootprint } from './occupancy'
+import { isTerrainLosBlockerStack } from './terrainLosBlocker'
 
 const RAMPARTS_SLOT_INDEX = 1
 
@@ -356,6 +357,9 @@ export function isUntargetableStack(
     return true
   }
   if (stack.indestructible || isHeroStack(stack)) {
+    return true
+  }
+  if (isTerrainLosBlockerStack(stack, catalog)) {
     return true
   }
   return isUntargetableUnit(unitById(catalog, stack.unitId))

@@ -13,6 +13,9 @@ export function battleWithoutTemporaryStacks(
     if (stack.qty <= 0 || isHeroStack(stack)) {
       return true
     }
+    if (stack.mirrorImageCopy) {
+      return false
+    }
     const unit = unitById(catalog, stack.unitId)
     return !isTemporaryUnit(catalog, unit)
   })
@@ -28,6 +31,9 @@ export function isTemporaryStack(
 ): boolean {
   if (stack.qty <= 0 || isHeroStack(stack)) {
     return false
+  }
+  if (stack.mirrorImageCopy) {
+    return true
   }
   return isTemporaryUnit(catalog, unitById(catalog, stack.unitId))
 }

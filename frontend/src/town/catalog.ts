@@ -9,6 +9,8 @@ import {
 import type { DataStatus } from '../hex/debug'
 import { slotFromPlayerId } from '../session/types'
 import { appendBattleAnimCombatLog } from '../combat/battleAnimLogBridge'
+import { parseAbilityFx } from '../combat/spellFxParse'
+import type { AbilityFx } from '../combat/spellFxTypes'
 import { logConfigOnce } from '../session/configLog'
 import { parseFootprint as parseFootprintCode } from '../combat/footprint'
 import {
@@ -223,8 +225,6 @@ export type UnitCombatAbilities = {
   breaksOnDamage: boolean
   /** Same as hero ability break_chance_pct_stat (× target Res per round). */
   breakChancePctStat: number | null
-  /** Mud Golem: split qty before acting (after first turn). */
-  autoSplitOnTurn: boolean
   /** Finger of Death / Assassin: overflow kills an extra creature. */
   killOnOverflow: boolean
   /** Assassin: % chance of a free second attack on own turns. */
@@ -247,6 +247,8 @@ export type UnitCombatAbilities = {
   immuneToFire: boolean
   /** Storm ground effect (id 7): zero entry/turn-start damage. */
   immuneToLightning: boolean
+  /** Nature-tagged spell damage (stats.element nature): no damage. */
+  immuneToNature: boolean
   /**
    * When true with leaves_ground_effect_on_move: paint every entered hex
    * (Worms / Skeleton Riders). When false: only the single vacated origin
@@ -482,7 +484,6 @@ export const DEFAULT_UNIT_ABILITIES: UnitCombatAbilities = {
   conditionDuration: 1,
   breaksOnDamage: false,
   breakChancePctStat: null,
-  autoSplitOnTurn: false,
   killOnOverflow: false,
   chancePct: null,
   extraAttackOnAttackOnly: false,
@@ -493,6 +494,7 @@ export const DEFAULT_UNIT_ABILITIES: UnitCombatAbilities = {
   groundEffectId: null,
   immuneToFire: false,
   immuneToLightning: false,
+  immuneToNature: false,
   fullPath: false,
   canTargetAllyIfTag: null,
   healOnAllyTarget: false,
@@ -819,6 +821,8 @@ export type AbilityRow = {
   ability_type_id: number | null
   /** Effect payload. Null = not designed yet; skip, not an error. */
   stats: Record<string, unknown> | null
+  /** Spell battlefield FX (G22-14). Null = use legacy hit flash only. */
+  fx: AbilityFx | null
 }
 
 export type AbilityResourceRow = {
@@ -839,7 +843,7 @@ export type AbilityTargetRow = {
 
 export type ConditionRow = AbilityTargetRow & {
   is_buff?: boolean
-  /** Icon-line basename (Icon_{icon}.png); null = no icon-line slot. */
+  /** Icon-line basename (Icon_{icon}.png); absent = Up/Down; "none" = no slot. */
   icon?: string | null
 }
 
@@ -2514,6 +2518,7 @@ function asAbilities(rows: unknown): AbilityRow[] {
         target_id: asOptionalId(rec.target_id),
         ability_type_id: asOptionalId(rec.ability_type_id),
         stats: normalizeAbilityStatFlags(asJsonObject(rec.stats)),
+        fx: parseAbilityFx(rec.fx),
       }
     })
     .filter((row) => row.id > 0 && row.name.length > 0)
@@ -3795,7 +3800,6 @@ function fillDesignedAbilities(
           int_dmg: 3,
           drops_fire_on_hit: true,
           ground_effect_id: 6,
-          move_type: 'random',
           ...(row.stats ?? {}),
           fizzle_terrain_ids: (() => {
             const fromDb = asIdList(
@@ -4205,32 +4209,58 @@ function asConditions(rows: unknown): ConditionRow[] {
     .sort((a, b) => a.id - b.id)
 }
 
+/**
+ * Icon line icon field: absent → null (Up/Down fallback), "none" → no slot,
+ * else Icon_* basename.
+ */
+export function catalogIconLineIconKey(
+  raw: unknown,
+): string | null | 'none' {
+  if (raw == null || typeof raw !== 'string' || !raw.trim()) {
+    return null
+  }
+  const trimmed = raw.trim()
+  if (trimmed.toLowerCase() === 'none') {
+    return 'none'
+  }
+  return trimmed
+}
+
+export function conditionIconLineKey(
+  catalog: ReferenceCatalog | null | undefined,
+  conditionId: number,
+): string | null | 'none' {
+  const row = catalog?.condition.find((entry) => entry.id === conditionId)
+  return catalogIconLineIconKey(row?.icon)
+}
+
 export function conditionIcon(
   catalog: ReferenceCatalog | null | undefined,
   conditionId: number,
 ): string | null {
-  const row = catalog?.condition.find((entry) => entry.id === conditionId)
-  const icon = row?.icon
-  if (icon == null || !String(icon).trim()) {
-    return null
-  }
-  return String(icon).trim()
+  const key = conditionIconLineKey(catalog, conditionId)
+  return key === 'none' || key == null ? null : key
 }
 
-export function abilityStatsIcon(
+export function abilityStatsIconLineKey(
   catalog: ReferenceCatalog | null | undefined,
   abilityId: number,
-): string | null {
+): string | null | 'none' {
   const row = catalog?.ability.find((entry) => entry.id === abilityId)
   const stats = row?.stats
   if (!stats || typeof stats !== 'object') {
     return null
   }
-  const raw = stats.icon
-  if (typeof raw !== 'string' || !raw.trim()) {
-    return null
-  }
-  return raw.trim()
+  return catalogIconLineIconKey(stats.icon)
+}
+
+/** Basename for a custom icon; absent/none → null. */
+export function abilityStatsIcon(
+  catalog: ReferenceCatalog | null | undefined,
+  abilityId: number,
+): string | null {
+  const key = abilityStatsIconLineKey(catalog, abilityId)
+  return key === 'none' || key == null ? null : key
 }
 
 function asNamedValues(rows: unknown): { id: number; value: string }[] {
@@ -4622,8 +4652,27 @@ function asExtraShots(value: unknown): ExtraShotsConfig | null {
   }
 }
 
-function asUnitCombatAbilities(value: unknown): UnitCombatAbilities {
+/** Retired `unit.abilities` JSON keys — stripped at load, no dev warning. */
+const UNIT_COMBAT_ABILITIES_RETIRED_KEYS = new Set(['auto_split_on_turn'])
+
+function stripRetiredUnitCombatAbilities(value: unknown): unknown {
   const rec = asJsonObject(value)
+  if (!rec) {
+    return value
+  }
+  let touched = false
+  const next = { ...rec }
+  for (const key of UNIT_COMBAT_ABILITIES_RETIRED_KEYS) {
+    if (key in next) {
+      delete next[key]
+      touched = true
+    }
+  }
+  return touched ? next : value
+}
+
+function asUnitCombatAbilities(value: unknown): UnitCombatAbilities {
+  const rec = asJsonObject(stripRetiredUnitCombatAbilities(value))
   const shapeRaw =
     typeof rec?.shape === 'string' ? rec.shape.trim().toLowerCase() : ''
   const falloffRaw = rec?.falloff
@@ -4654,7 +4703,6 @@ function asUnitCombatAbilities(value: unknown): UnitCombatAbilities {
       const n = Number(rec?.break_chance_pct_stat)
       return Number.isFinite(n) && n > 0 ? n : null
     })(),
-    autoSplitOnTurn: rec?.auto_split_on_turn === true,
     killOnOverflow: rec?.kill_on_overflow === true,
     chancePct:
       Number.isFinite(chanceRaw) && chanceRaw > 0
@@ -4672,6 +4720,7 @@ function asUnitCombatAbilities(value: unknown): UnitCombatAbilities {
     groundEffectId: asOptionalId(rec?.ground_effect_id),
     immuneToFire: rec?.immune_to_fire === true,
     immuneToLightning: rec?.immune_to_lightning === true,
+    immuneToNature: rec?.immune_to_nature === true,
     fullPath: rec?.full_path === true,
     canTargetAllyIfTag: asOptionalId(rec?.can_target_ally_if_tag),
     healOnAllyTarget: rec?.heal_on_ally_target === true,
@@ -6270,8 +6319,8 @@ function retaliationDefaultDmgPct(
 }
 
 /**
- * Starting stockpile from `difficulty.payload.start_resources` for the chosen
- * difficulty. Keys may be resource ids or names; missing resource → 0.
+ * Starting stockpile from difficulty payload (`start_resources` or
+ * `player_start_resources`, plus `ai_start_resources`). Missing resource → 0.
  */
 export function startingStockpileFor(
   catalog: ReferenceCatalog | null | undefined,
@@ -6291,13 +6340,16 @@ export function startingStockpileFor(
     null
   const payload = row?.payload
   const startKey = forAi ? 'ai_start_resources' : 'start_resources'
-  const start =
-    payload != null &&
-    typeof payload === 'object' &&
-    !Array.isArray(payload)
-      ? (payload as Record<string, unknown>)[startKey] ??
-        (forAi ? undefined : (payload as Record<string, unknown>).start_resources)
-      : undefined
+  const payloadObj =
+    payload != null && typeof payload === 'object' && !Array.isArray(payload)
+      ? (payload as Record<string, unknown>)
+      : null
+  const start = payloadObj
+    ? payloadObj[startKey] ??
+      (forAi
+        ? undefined
+        : payloadObj.start_resources ?? payloadObj.player_start_resources)
+    : undefined
   if (start == null || typeof start !== 'object' || Array.isArray(start)) {
     return 0
   }

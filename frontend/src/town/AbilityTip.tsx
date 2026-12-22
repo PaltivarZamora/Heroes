@@ -140,12 +140,15 @@ export function AbilityTip({
   className,
   style,
   placement = 'default',
+  rich = false,
 }: {
-  description: string
+  description: string | ReactNode
   children: ReactNode
   className?: string
   style?: CSSProperties
   placement?: 'default' | 'beside-right' | 'beside-left' | 'portal-right' | 'portal-left'
+  /** React layout tooltips (unit hover): normal wrapping, not pre-line text. */
+  rich?: boolean
 }) {
   const rootRef = useRef<HTMLSpanElement>(null)
   const bodyRef = useRef<HTMLSpanElement>(null)
@@ -153,9 +156,12 @@ export function AbilityTip({
   const portal =
     placement === 'portal-right' || placement === 'portal-left'
   const portalSide = placement === 'portal-left' ? 'left' : 'right'
-  if (!description) {
+  if (description == null || description === '') {
     return children
   }
+  const bodyClass = rich
+    ? 'ability-tip-body ability-tip-body-rich'
+    : 'ability-tip-body'
   return (
     <span
       ref={rootRef}
@@ -205,7 +211,7 @@ export function AbilityTip({
                     )
                   }
                 }}
-                className="ability-tip-body ability-tip-body-floating"
+                className={`${bodyClass} ability-tip-body-floating`}
                 role="tooltip"
               >
                 {description}
@@ -214,7 +220,7 @@ export function AbilityTip({
             )
           : null
         : (
-            <span ref={bodyRef} className="ability-tip-body" role="tooltip">
+            <span ref={bodyRef} className={bodyClass} role="tooltip">
               {description}
             </span>
           )}

@@ -18,10 +18,12 @@ export type HeroCast = {
   /** Shadow Step: unit chosen to teleport; next click is the landing hex. */
   teleportUnitId?: string
   /**
-   * Barrier / line placement: index into the 6 axial neighbor dirs (0–5).
+   * Wildfire line preview: index into the 6 axial neighbor dirs (0–5).
    * ±dir is the same wall axis; player cycles to pick orientation.
    */
   lineDirIndex?: number
+  /** Barrier: middle hex chosen on click 1; click 2 sets direction and places. */
+  lineAnchorHex?: { q: number; r: number }
 }
 
 export function disciplineResourceId(

@@ -11,6 +11,7 @@ import {
 } from '../config/animConfig'
 import type { ReferenceCatalog } from '../town/catalog'
 import { unitById } from '../town/catalog'
+import { logStackCorpseChoice } from '../town/unitCorpsePicture'
 import { unitHasNoCorpseOnWipe } from '../town/unitTags'
 import type { DieFxAnchor } from './combatUnitAnimVisual'
 import { appendBattleAnimWorldLog } from './battleAnimConfig'
@@ -479,6 +480,7 @@ function finishDieFallbackVisual(
   stackId: string,
   catalog: ReferenceCatalog,
   unitId: number,
+  unitDisplayName?: string,
 ): void {
   const unit = unitById(catalog, unitId)
   if (unitHasNoCorpseOnWipe(catalog, unit)) {
@@ -511,6 +513,11 @@ function finishDieFallbackVisual(
       },
     }
   })
+  const name =
+    unitDisplayName?.trim() ||
+    unitById(catalog, unitId)?.name?.trim() ||
+    `unit ${unitId}`
+  logStackCorpseChoice(stackId, unitId, catalog, name)
 }
 
 export async function awaitDieFallbackTimelineTail(opts: {
@@ -599,6 +606,7 @@ export async function runBattleDieFallbackTimeline(opts: {
     opts.stackId,
     opts.catalog,
     opts.unitId,
+    unitById(opts.catalog, opts.unitId)?.name,
   )
   return true
 }
@@ -630,6 +638,7 @@ export async function runBattleDieFallbackAfterHit(opts: {
     opts.stackId,
     opts.catalog,
     opts.unitId,
+    unitById(opts.catalog, opts.unitId)?.name,
   )
 }
 

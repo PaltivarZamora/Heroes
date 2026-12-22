@@ -13,6 +13,7 @@ const FCT_LINE_ORDER: FctLineKind[] = [
   'buff',
   'debuff',
   'resisted',
+  'immune',
 ]
 
 function fctLineSortKey(kind: FctLineKind): number {
@@ -54,6 +55,8 @@ export function formatFctLineText(line: FctLine): string {
     }
     case 'resisted':
       return `X ${line.label}`
+    case 'immune':
+      return 'Immune'
     default:
       return ''
   }

@@ -23,6 +23,10 @@ import {
   combatUnitDrawFootPosition,
   type CombatImpactVisual,
 } from './combatUnitAnimVisual'
+import { appendBattleAnimCombatLog } from './battleAnimLogBridge'
+
+/** Keep stacks hidden in appear paint until real schedule replaces placeholders. */
+const APPEAR_PRELOAD_HIDE_MS = 24 * 60 * 60 * 1000
 
 function sleepMs(ms: number): Promise<void> {
   return new Promise((resolve) => {
@@ -33,6 +37,36 @@ function sleepMs(ms: number): Promise<void> {
 export type MidBattleAppearPaint = {
   scheduled: ScheduledMidBattleAppear[]
   startedMs: number
+}
+
+export function appearPaintPlaceholderSchedule(
+  slots: MidBattleAppearSlot[],
+  originMs: number,
+): ScheduledMidBattleAppear[] {
+  const hideUntil = originMs + APPEAR_PRELOAD_HIDE_MS
+  return slots.map((slot) => ({
+    stackId: slot.stackId,
+    unitId: slot.unitId,
+    startMs: hideUntil,
+    kind: 'rise' as const,
+    durationMs: 1,
+    effectName: null,
+  }))
+}
+
+/** Sync: hide appear stacks before async preload (hero hold / attack commit). */
+export function setAppearPaintPlaceholders(
+  slots: MidBattleAppearSlot[],
+  originMs: number,
+  setPaint: (paint: MidBattleAppearPaint | null) => void,
+): void {
+  if (slots.length === 0) {
+    return
+  }
+  setPaint({
+    scheduled: appearPaintPlaceholderSchedule(slots, originMs),
+    startedMs: originMs,
+  })
 }
 
 export function stacksHiddenForAppearPaint(
@@ -110,6 +144,10 @@ export async function runMidBattleAppearPresentation(opts: {
   anchors: Array<{ q: number; r: number; x: number; y: number }>
   setImpacts?: Dispatch<SetStateAction<CombatImpactVisual[]>>
   isCancelled: () => boolean
+  /** After appear paint is armed (post-preload); e.g. release display-hold stacks. */
+  onPaintArmed?: () => void
+  /** When false, skip placeholder paint (caller already armed). */
+  armPlaceholders?: boolean
 }): Promise<void> {
   const {
     catalog,
@@ -126,23 +164,36 @@ export async function runMidBattleAppearPresentation(opts: {
   if (slots.length === 0) {
     return
   }
+  if (opts.armPlaceholders !== false) {
+    setAppearPaintPlaceholders(slots, originMs, setPaint)
+  }
   const unitIds = [...new Set(slots.map((row) => row.unitId))]
   let sheets = opts.sheets
-  const missing = unitIds.filter((id) => !sheets.has(id))
-  if (missing.length > 0) {
-    const loaded = await preloadBattleUnitSheetsForBattle(
-      catalog,
-      missing,
-      (id) => unitById(catalog, id),
-    )
-    sheets = new Map(sheets)
-    for (const [id, set] of loaded) {
-      sheets.set(id, set)
+  let preloadFailed = false
+  try {
+    const missing = unitIds.filter((id) => !sheets.has(id))
+    if (missing.length > 0) {
+      const loaded = await preloadBattleUnitSheetsForBattle(
+        catalog,
+        missing,
+        (id) => unitById(catalog, id),
+      )
+      sheets = new Map(sheets)
+      for (const [id, set] of loaded) {
+        sheets.set(id, set)
+      }
     }
+    await preloadUnitRainStills(catalog, unitIds)
+  } catch (err) {
+    preloadFailed = true
+    appendBattleAnimCombatLog(
+      `[Dev] appear preload failed (${slots.length} stack(s)): ${
+        err instanceof Error ? err.message : String(err)
+      } — instant appear`,
+    )
   }
-  await preloadUnitRainStills(catalog, unitIds)
   const settings: BattleAnimSettings = battleAnimSettings(catalog)
-  const scheduled = scheduleMidBattleAppears(
+  let scheduled = scheduleMidBattleAppears(
     catalog,
     settings,
     slots,
@@ -152,6 +203,13 @@ export async function runMidBattleAppearPresentation(opts: {
     sheets,
     hexPx,
   )
+  if (preloadFailed) {
+    scheduled = scheduled.map((row) => ({
+      ...row,
+      kind: 'instant' as const,
+      durationMs: 0,
+    }))
+  }
   let sessionEndMs = latestAppearEndMs(scheduled)
   const impactDurByEffect = new Map<string, number>()
   for (const row of scheduled) {
@@ -173,6 +231,7 @@ export async function runMidBattleAppearPresentation(opts: {
 
   const startedMs = originMs
   setPaint({ scheduled, startedMs })
+  opts.onPaintArmed?.()
   const revealed = new Set<string>()
   const effectsPlayed = new Set<string>()
   const impactWaits: Promise<void>[] = []

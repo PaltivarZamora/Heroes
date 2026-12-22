@@ -1,5 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react'
 import type { BattleAnimSettings } from './battleAnimConfig'
+import { battleAnimSettings } from './battleAnimConfig'
 import { moveEdgeFps, unitMoveEdgeInPlace } from './battleAnimConfig'
 import { blinkFadeSec } from './battleAnimConfig'
 import { battleHitSettings } from './battleAnimConfig'
@@ -26,11 +27,20 @@ import type { CombatTombstone } from './battle'
 import {
   defaultStackVisual,
   restoreIdleStackVisual,
+  snapshotWalkVisualForInPlaceHit,
   sleepMs,
   type DieFxAnchor,
   type StackBattleVisual,
 } from './combatUnitAnimVisual'
-import { unitHasNoCorpseOnWipe } from '../town/unitTags'
+import {
+  stackUsesNoCorpseWipeDeathVisual,
+  unitHasNoCorpseOnWipe,
+} from '../town/unitTags'
+import {
+  disappearDurationMs,
+  resolveUnitDisappearStyleKind,
+  type UnitDisappearStyleKind,
+} from './battleDisappear'
 import { updateSession } from '../session/store'
 import { combatStackFootprint } from './movement'
 import {
@@ -899,6 +909,7 @@ export async function runBattleHitReactionPhase(opts: {
   settings: BattleAnimSettings
   sideFlipX: boolean
   proceduralHit: ProceduralHitMotion | null
+  walkCarryover?: StackBattleVisual | null
   setStackVisuals: Dispatch<SetStateAction<Record<string, StackBattleVisual>>>
   isCancelled?: () => boolean
   unitName?: string
@@ -920,13 +931,16 @@ export async function runBattleHitReactionPhase(opts: {
   opts.setStackVisuals((prev) => {
     const prior = prev[opts.stackId]
     const dieFallbackFx = prior?.dieFallbackFx
+    const walk = opts.walkCarryover
     return {
       ...prev,
       [opts.stackId]: {
         kind: 'Hit',
         startedMs,
         frameOffset: 0,
-        flipX: opts.sideFlipX,
+        flipX: walk?.flipX ?? opts.sideFlipX,
+        ...(walk?.slide ? { slide: walk.slide } : {}),
+        ...(walk?.movePhased ? { movePhased: walk.movePhased } : {}),
         ...(opts.proceduralHit ? { proceduralHit: opts.proceduralHit } : {}),
         ...(dieFallbackFx ? { dieFallbackFx } : {}),
       },
@@ -1080,6 +1094,54 @@ function dieFxAnchorForWipe(
   return undefined
 }
 
+async function runNoCorpseWipeDisappearAnim(opts: {
+  stackId: string
+  set: BattleUnitSheetSet | null
+  catalog: ReferenceCatalog
+  settings: BattleAnimSettings
+  sideFlipX: boolean
+  setStackVisuals: Dispatch<SetStateAction<Record<string, StackBattleVisual>>>
+  isCancelled?: () => boolean
+}): Promise<void> {
+  const style = resolveUnitDisappearStyleKind(opts.set)
+  let kind: UnitDisappearStyleKind = style
+  let durationMs = disappearDurationMs(
+    opts.catalog,
+    opts.settings,
+    opts.set,
+    style,
+  )
+  if (durationMs <= 0) {
+    kind = 'instant'
+  }
+  if (kind === 'instant') {
+    opts.setStackVisuals((prev) => {
+      const { [opts.stackId]: _drop, ...rest } = prev
+      return rest
+    })
+    return
+  }
+  const startedMs = performance.now()
+  opts.setStackVisuals((prev) => {
+    const prior = prev[opts.stackId]
+    return {
+      ...prev,
+      [opts.stackId]: {
+        kind: 'idle',
+        startedMs,
+        frameOffset: prior?.frameOffset ?? 0,
+        flipX: opts.sideFlipX,
+        wipeDisappear: { startedMs, kind, durationMs },
+      },
+    }
+  })
+  await sleepMs(durationMs, opts.isCancelled)
+  opts.setStackVisuals((prev) => {
+    const { [opts.stackId]: _drop, ...rest } = prev
+    return rest
+  })
+}
+
 async function runBattleWipedDeathAnim(opts: {
   stackId: string
   unitId: number
@@ -1096,9 +1158,53 @@ async function runBattleWipedDeathAnim(opts: {
   proceduralHit: ProceduralHitMotion | null
   onDieStart?: () => void
   dieFxAnchor?: DieFxAnchor
+  mirrorImageCopy?: boolean
+  /** Stack row for die-cover paint (chain hops must pass the victim). */
+  coverStack?: CombatStack | null
 }): Promise<void> {
   const hasDieSheet = battleUnitHasOwnDrawableDieSheet(opts.set)
   const hasHitSheet = opts.set ? battleUnitHasHitSheet(opts.set) : false
+  const unit = unitById(opts.catalog, opts.unitId)
+  const noCorpseWipe = stackUsesNoCorpseWipeDeathVisual(opts.catalog, unit, {
+    mirrorImageCopy: opts.mirrorImageCopy,
+  })
+
+  if (noCorpseWipe) {
+    if (
+      opts.strikeKill &&
+      opts.set &&
+      (hasHitSheet || opts.proceduralHit)
+    ) {
+      const hitStartMs = performance.now()
+      const hitPlayed = await runBattleHitReactionPhase({
+        stackId: opts.stackId,
+        set: opts.set,
+        settings: opts.settings,
+        sideFlipX: opts.sideFlipX,
+        proceduralHit: opts.proceduralHit,
+        setStackVisuals: opts.setStackVisuals,
+        isCancelled: opts.isCancelled,
+        unitName: opts.unitName,
+        actionStartedMs: hitStartMs,
+      })
+      if (hitPlayed) {
+        opts.onLogged?.('Hit: played before no_corpse disappear')
+      }
+    }
+    await runNoCorpseWipeDisappearAnim({
+      stackId: opts.stackId,
+      set: opts.set,
+      catalog: opts.catalog,
+      settings: opts.settings,
+      sideFlipX: opts.sideFlipX,
+      setStackVisuals: opts.setStackVisuals,
+      isCancelled: opts.isCancelled,
+    })
+    opts.onDieStart?.()
+    opts.onLogged?.('Wipe: no_corpse disappear (no Die/skull)')
+    return
+  }
+
   let hitStartMs: number | null = null
   let primedSchedule: ReturnType<typeof tryPrimeDieFallbackSchedule> = null
 
@@ -1122,13 +1228,14 @@ async function runBattleWipedDeathAnim(opts: {
           primedSchedule.schedule,
           undefined,
           opts.dieFxAnchor,
+          opts.catalog,
+          opts.coverStack ?? null,
         )
         const logLine = formatDieFallbackCombatLogLine(
           opts.unitName ?? opts.stackId,
           primedSchedule.effect.name,
           primedSchedule.effect,
         )
-        opts.onLogged?.(logLine)
         appendBattleAnimCombatLog(logLine)
       } else if (dieFallbackEffectNames(opts.catalog).length > 0) {
         const pickName =
@@ -1138,7 +1245,6 @@ async function runBattleWipedDeathAnim(opts: {
           pickName,
           opts.dieFallbackEffects.get(pickName),
         )
-        opts.onLogged?.(logLine)
         appendBattleAnimCombatLog(logLine)
       }
     }
@@ -1199,7 +1305,6 @@ async function runBattleWipedDeathAnim(opts: {
       effect.name,
       effect,
     )
-    opts.onLogged?.(logLine)
     appendBattleAnimCombatLog(logLine)
   }
   const played = await runBattleDieFallbackTimeline({
@@ -1240,6 +1345,9 @@ async function runTargetReactionAnims(opts: {
   attackerFootY?: number | null
   hexPx?: number
   anchors?: MoveAnchor[]
+  shouldSkipReaction?: (stackId: string) => boolean
+  inPlaceHitStackIds?: ReadonlySet<string>
+  peekStackVisual?: (stackId: string) => StackBattleVisual | undefined
 }): Promise<void> {
   const uniqueTargets = [...new Set(opts.targetIds)]
   await Promise.all(
@@ -1259,6 +1367,9 @@ async function runTargetReactionAnims(opts: {
         attackerFootY: opts.attackerFootY ?? null,
         hexPx: opts.hexPx ?? 0,
         anchors: opts.anchors ?? [],
+        shouldSkipReaction: opts.shouldSkipReaction,
+        inPlaceHitStackIds: opts.inPlaceHitStackIds,
+        peekStackVisual: opts.peekStackVisual,
       }),
     ),
   )
@@ -1279,7 +1390,13 @@ async function runOneTargetReactionAnim(opts: {
   attackerFootY: number | null
   hexPx: number
   anchors: MoveAnchor[]
+  shouldSkipReaction?: (stackId: string) => boolean
+  inPlaceHitStackIds?: ReadonlySet<string>
+  peekStackVisual?: (stackId: string) => StackBattleVisual | undefined
 }): Promise<void> {
+  if (opts.shouldSkipReaction?.(opts.stackId)) {
+    return
+  }
   const living = opts.afterStacks.find((row) => row.id === opts.stackId)
   const before = opts.beforeStacks.find((row) => row.id === opts.stackId)
   const tomb = opts.tombstones.find((row) => row.id === opts.stackId)
@@ -1324,6 +1441,7 @@ async function runOneTargetReactionAnim(opts: {
         strikeKill: before != null,
         proceduralHit: null,
         dieFxAnchor: dieFxAnchorForWipe(before, tomb),
+        mirrorImageCopy: before?.mirrorImageCopy,
       })
     } else {
       logReaction('reaction skipped: no sheet set loaded')
@@ -1337,8 +1455,13 @@ async function runOneTargetReactionAnim(opts: {
   const hasHitSheet = battleUnitHasHitSheet(set)
   const unit = unitById(opts.catalog, unitId)
   const hitSettings = battleHitSettings(opts.catalog)
+  const inPlaceHit = opts.inPlaceHitStackIds?.has(opts.stackId) ?? false
+  const walkRestore = inPlaceHit
+    ? snapshotWalkVisualForInPlaceHit(opts.peekStackVisual?.(opts.stackId))
+    : null
+  const footStack = inPlaceHit ? (living ?? before) : before
   const targetFoot = resolveTargetFoot(
-    before,
+    footStack,
     opts.catalog,
     opts.hexPx,
     opts.settings.footOffsetPct,
@@ -1349,15 +1472,15 @@ async function runOneTargetReactionAnim(opts: {
     y: opts.attackerFootY ?? targetFoot.y,
   }
   const proceduralHit =
-    !hasHitSheet && unit && set.animated
-      ? rollProceduralHitMotion(
+    inPlaceHit || hasHitSheet || !unit || !set.animated
+      ? null
+      : rollProceduralHitMotion(
           hitSettings,
           unit,
           opts.hexPx,
           originFoot,
           targetFoot,
         )
-      : null
   if (!wiped) {
     appendBattleAnimCombatLog(
       `${unitName} (${set.stem}) Die sound skipped: stack survived`,
@@ -1383,6 +1506,7 @@ async function runOneTargetReactionAnim(opts: {
       strikeKill,
       proceduralHit,
       dieFxAnchor: dieFxAnchorForWipe(before, tomb),
+      mirrorImageCopy: before?.mirrorImageCopy,
     })
     return
   }
@@ -1393,6 +1517,7 @@ async function runOneTargetReactionAnim(opts: {
     settings: opts.settings,
     sideFlipX,
     proceduralHit,
+    walkCarryover: walkRestore,
     setStackVisuals: opts.setStackVisuals,
     isCancelled: opts.isCancelled,
     unitName,
@@ -1404,11 +1529,13 @@ async function runOneTargetReactionAnim(opts: {
   logReaction('Hit: sheet found, sound played')
   opts.setStackVisuals((prev) => ({
     ...prev,
-    [opts.stackId]: restoreIdleStackVisual(
-      opts.stackId,
-      set.sheets.Idle?.frames.length ?? 1,
-      prev,
-    ),
+    [opts.stackId]:
+      walkRestore ??
+      restoreIdleStackVisual(
+        opts.stackId,
+        set.sheets.Idle?.frames.length ?? 1,
+        prev,
+      ),
   }))
 }
 
@@ -1421,14 +1548,16 @@ export async function runWipeDieAnimsForTombs(opts: {
   dieFallbackEffects: Map<string, DieFallbackEffectSheet | null>
   setStackVisuals: Dispatch<SetStateAction<Record<string, StackBattleVisual>>>
   isCancelled?: () => boolean
+  shouldSkipReaction?: (stackId: string) => boolean
 }): Promise<void> {
-  const ids = opts.tombs.map((t) => t.id)
+  const tombs = opts.tombs.filter((t) => !opts.shouldSkipReaction?.(t.id))
+  const ids = tombs.map((t) => t.id)
   const wipe = beginBattleTimeline('wipe-tombs', ids.join(',') || 'none')
   try {
   await runTargetReactionAnims({
     beforeStacks: [],
     afterStacks: [],
-    tombstones: opts.tombs,
+    tombstones: tombs,
     targetIds: ids,
     catalog: opts.catalog,
     settings: opts.settings,
@@ -1436,6 +1565,7 @@ export async function runWipeDieAnimsForTombs(opts: {
     dieFallbackEffects: opts.dieFallbackEffects,
     setStackVisuals: opts.setStackVisuals,
     isCancelled: opts.isCancelled,
+    shouldSkipReaction: opts.shouldSkipReaction,
   })
   } finally {
     endBattleTimeline(wipe)
@@ -1464,6 +1594,35 @@ export function anyTargetReactionAnimNeeded(
       set = unit ? battleUnitSheetForUnit(catalog, unit) : null
     }
     const wiped = Boolean(tomb) || (before != null && (living == null || living.qty <= 0))
+    const strikeKill = wiped && before != null
+    const unit = catalog ? unitById(catalog, unitId) : null
+    const stackHint = before ?? living ?? null
+    if (
+      wiped &&
+      catalog &&
+      stackUsesNoCorpseWipeDeathVisual(catalog, unit, stackHint)
+    ) {
+      if (
+        strikeKill &&
+        set &&
+        (battleUnitHasHitSheet(set) ||
+          (unit && set.animated && battleHitSettings(catalog).enabled))
+      ) {
+        return true
+      }
+      const animSettings = battleAnimSettings(catalog)
+      if (
+        disappearDurationMs(
+          catalog,
+          animSettings,
+          set,
+          resolveUnitDisappearStyleKind(set),
+        ) > 0
+      ) {
+        return true
+      }
+      continue
+    }
     if (!set && catalog && wiped) {
       if (dieFallbackEffectNames(catalog).length > 0) {
         return true
@@ -1473,8 +1632,6 @@ export function anyTargetReactionAnimNeeded(
     if (!set) {
       continue
     }
-    const strikeKill = wiped && before != null
-    const unit = catalog ? unitById(catalog, unitId) : null
     if (strikeKill) {
       if (
         battleUnitHasHitSheet(set) ||

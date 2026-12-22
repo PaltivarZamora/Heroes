@@ -2,7 +2,12 @@ import { useEffect, useState } from 'react'
 import { advBorrowGlowCssFilter } from '../town/unitArtFallback'
 import { type ReferenceCatalog, unitSpriteScalePct, unitById } from '../town/catalog'
 import type { BattleAnimSettings } from './battleAnimConfig'
-import { corpseStaticImageScale } from './combatCorpsePaint'
+import {
+  corpseFootprintStandReference,
+  corpseStandScaleReference,
+  corpseStaticImageScale,
+} from './combatCorpsePaint'
+import type { BattleUnitSheetSet } from './battleUnitSheet'
 import type { FootprintCode } from './footprint'
 import type { CombatSide } from './battle'
 import {
@@ -25,6 +30,7 @@ export function CombatBattleStaticCorpseBody({
   flipX,
   spriteScale: spriteScaleProp,
   unitDrawScalePct,
+  unitSheetSet = null,
 }: {
   unitId: number
   unitDisplayName: string
@@ -41,6 +47,7 @@ export function CombatBattleStaticCorpseBody({
   /** Stand-based unit scale; when omitted, derived from loaded image width. */
   spriteScale?: number
   unitDrawScalePct?: number
+  unitSheetSet?: BattleUnitSheetSet | null
 }) {
   const [resolved, setResolved] = useState<UnitCorpsePictureResolved | null>(
     urlOverride
@@ -89,13 +96,17 @@ export function CombatBattleStaticCorpseBody({
   const unitRow = unitById(catalog, unitId)
   const drawPct =
     unitDrawScalePct ?? unitSpriteScalePct(unitRow)
+  const standRef =
+    corpseStandScaleReference(unitId, unitSheetSet) ??
+    corpseFootprintStandReference(hexPx, footprint, side, settings, drawPct)
   const scale =
     spriteScaleProp ??
     corpseStaticImageScale(
       hexPx,
       footprint,
       side,
-      natW,
+      standRef.restHeight,
+      standRef.frameWidth,
       settings,
       drawPct,
     )

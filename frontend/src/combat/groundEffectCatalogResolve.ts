@@ -211,3 +211,16 @@ export function combatGroundEffectDisplayLayer(
     ?.layer
   return layer === 'above_units' ? 'above_units' : 'below_units'
 }
+
+/** Barricade-style zones paint in foot-y order with living units (not flat below_units). */
+export function groundEffectDepthSortsWithUnits(
+  catalog: ReferenceCatalog,
+  templateId: number,
+): boolean {
+  const row = resolveGroundEffectTemplate(catalog, templateId)
+  const mechanic = row.mechanic
+  if (mechanic?.blocks_movement === true && mechanic?.is_blocked === true) {
+    return true
+  }
+  return templateId === 4
+}

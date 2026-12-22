@@ -57,6 +57,15 @@ import {
 } from './types'
 import { appendAiTrace } from './trace'
 import {
+  abilityCastWouldHaveEffect,
+  logAiSkipsAbility,
+} from './abilityUsefulCast'
+import {
+  beginAiAbilityPreviewBudget,
+  endAiAbilityPreviewBudget,
+  aiAbilityPreviewTimedOut,
+} from './abilityPreviewBudget'
+import {
   aiAbilityMinValueRatio,
   aiAbilityRemainingRoundsMax,
   aiDecisionTemperature,
@@ -295,7 +304,7 @@ function classify(
   return 'buff'
 }
 
-function effectStats(
+export function effectStats(
   stats: Record<string, unknown>,
   kind: AbilityEffectKind,
 ): Record<string, unknown> {
@@ -349,7 +358,7 @@ function unitCanSufferMinRangePenalty(
  * True when this buff/debuff's actual effect can change this stack.
  * Stats keys, not ability names — Steady Aim is `disable_min_range_penalty`.
  */
-function buffAppliesToStack(
+export function buffAppliesToStack(
   stats: Record<string, unknown>,
   stack: CombatStack,
   catalog: ReferenceCatalog,
@@ -465,6 +474,14 @@ function statsLayers(
 }
 
 /** Idempotent stack flags — recasting after these are set adds nothing. */
+export function stackHasFullIdempotentBuff(
+  stats: Record<string, unknown>,
+  stack: CombatStack,
+): boolean {
+  const preds = idempotentBuffPredicates(stats)
+  return preds.length > 0 && preds.every((fn) => fn(stack))
+}
+
 function idempotentBuffPredicates(
   stats: Record<string, unknown>,
 ): Array<(stack: CombatStack) => boolean> {
@@ -1002,6 +1019,22 @@ function bestAim(
     caster,
   )
   if (kind === 'summon') {
+    const aim = options[0]?.aim ?? { targetId: null, hex: heroHex }
+    const useful = abilityCastWouldHaveEffect(
+      battle,
+      catalog,
+      tiles,
+      ability,
+      caster,
+      casterSide,
+      aim,
+      heroes,
+      [],
+      kind,
+    )
+    if (!useful.ok) {
+      return null
+    }
     const impact = impactOf(
       kind,
       stats,
@@ -1013,13 +1046,25 @@ function bestAim(
       heroes,
       roundsLeft,
     )
-    return {
-      aim: options[0]?.aim ?? { targetId: null, hex: heroHex },
-      impact,
-    }
+    return { aim, impact }
   }
   let best: { aim: AimOption['aim']; impact: number } | null = null
   for (const option of options) {
+    const useful = abilityCastWouldHaveEffect(
+      battle,
+      catalog,
+      tiles,
+      ability,
+      caster,
+      casterSide,
+      option.aim,
+      heroes,
+      option.stacks,
+      kind,
+    )
+    if (!useful.ok) {
+      continue
+    }
     const impact = impactOf(
       kind,
       stats,
@@ -1043,6 +1088,31 @@ function bestAim(
  * opportunity (below threshold, or nothing legal).
  */
 export function decideHeroAbility(
+  hero: Hero,
+  heroStack: CombatStack,
+  battle: CombatBattle,
+  tiles: CombatTile[],
+  catalog: ReferenceCatalog,
+  player: Player,
+  heroes: CombatHeroes,
+): HeroAbilityIntent | null {
+  beginAiAbilityPreviewBudget()
+  try {
+    return decideHeroAbilityInner(
+      hero,
+      heroStack,
+      battle,
+      tiles,
+      catalog,
+      player,
+      heroes,
+    )
+  } finally {
+    endAiAbilityPreviewBudget()
+  }
+}
+
+function decideHeroAbilityInner(
   hero: Hero,
   heroStack: CombatStack,
   battle: CombatBattle,
@@ -1105,7 +1175,16 @@ export function decideHeroAbility(
       { q: heroStack.q, r: heroStack.r },
       roundsLeft,
     )
+    if (aiAbilityPreviewTimedOut()) {
+      logAiSkipsAbility(ability.name, 'preview time budget')
+      break
+    }
     if (!picked || picked.impact <= 0) {
+      if (!picked) {
+        logAiSkipsAbility(ability.name, 'no legal aim with effect')
+      } else {
+        logAiSkipsAbility(ability.name, 'zero impact score')
+      }
       continue
     }
     const cost = Math.max(1, abilityCastCost(ability))

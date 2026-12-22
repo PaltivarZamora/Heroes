@@ -6,6 +6,11 @@ import {
   type BattleUnitSheetSet,
 } from './battleUnitSheet'
 import {
+  resolveStandPictureLayout,
+  standPictureDrawnSpriteBox,
+  type StandPictureLayoutInfo,
+} from './standPictureFoot'
+import {
   resolvePaintAppearance,
   type StackPaintAppearance,
 } from './coverStackPaint'
@@ -17,11 +22,13 @@ import {
   stackArtBoxFoot,
   type StackArtBox,
 } from './combatStackArtBox'
-import { corpseUsesOwnDieSheetHold } from './combatCorpsePaint'
+import {
+  corpseFootprintStandReference,
+  corpseStandScaleReference,
+  corpseUsesOwnDieSheetHold,
+} from './combatCorpsePaint'
 import type { FootprintCode } from './footprint'
 import type { StackBattleVisual } from './combatUnitAnimVisual'
-import { CORPSE_BODY_REST_HEIGHT_PX } from '../town/unitCorpsePicture'
-
 export type UnitDrawnBox = {
   footX: number
   footY: number
@@ -58,8 +65,15 @@ function sheetDrawnDimensions(
   set: BattleUnitSheetSet,
   settings: BattleAnimSettings,
   unitDrawScalePct: number,
+  standLayout: StandPictureLayoutInfo | null,
 ): { width: number; height: number } | null {
-  const ref = battleUnitStandScaleReference(set)
+  const ref =
+    standLayout != null
+      ? {
+          restHeight: standLayout.restHeight,
+          frameWidth: standLayout.standWidth,
+        }
+      : battleUnitStandScaleReference(set)
   if (!ref || ref.restHeight < 1) {
     return null
   }
@@ -81,6 +95,7 @@ function corpseDrawnDimensions(
   hexPx: number,
   footprint: FootprintCode,
   side: CombatSide,
+  unitId: number,
   unitSet: BattleUnitSheetSet | null | undefined,
   visual: StackBattleVisual | undefined,
   settings: BattleAnimSettings,
@@ -94,26 +109,33 @@ function corpseDrawnDimensions(
       unitSet,
       settings,
       unitDrawScalePct,
+      null,
     )
     if (dims) {
       return dims
     }
   }
-  const standW =
-    (unitSet ? battleUnitStandScaleReference(unitSet)?.frameWidth : null) ??
-    CORPSE_BODY_REST_HEIGHT_PX
+  const ref =
+    corpseStandScaleReference(unitId, unitSet) ??
+    corpseFootprintStandReference(
+      hexPx,
+      footprint,
+      side,
+      settings,
+      unitDrawScalePct,
+    )
   const scale = combatBattleUnitSpriteScale(
     hexPx,
     footprint,
     side,
-    CORPSE_BODY_REST_HEIGHT_PX,
-    standW,
+    ref.restHeight,
+    ref.frameWidth,
     settings,
     unitDrawScalePct,
   )
   return {
-    height: CORPSE_BODY_REST_HEIGHT_PX * scale,
-    width: standW * scale,
+    height: ref.restHeight * scale,
+    width: ref.frameWidth * scale,
   }
 }
 
@@ -131,13 +153,36 @@ function containUniform(
 }
 
 /** Drawn size of the unit's own art (not polymorph sheep). */
+function standPicturePoseActive(
+  unitSet: BattleUnitSheetSet | null | undefined,
+  layout: StandPictureLayoutInfo | null,
+  visual: StackBattleVisual | undefined,
+): boolean {
+  if (!layout || !unitSet || unitSet.sheets.Idle) {
+    return false
+  }
+  if (!visual || visual.kind === 'idle') {
+    return true
+  }
+  if (visual.kind === 'Hit' && visual.proceduralHit) {
+    return true
+  }
+  return false
+}
+
 function livingUnitDrawnDimensions(
   input: UnitDrawnBoxInput,
   appearance: StackPaintAppearance,
   box: StackArtBox,
   unitSet: BattleUnitSheetSet | null,
+  standLayout: StandPictureLayoutInfo | null,
 ): { width: number; height: number } {
   const drawPct = appearance.spriteDrawScalePct
+  const standPose = standPicturePoseActive(
+    unitSet,
+    standLayout,
+    input.visual,
+  )
   if (unitSet?.animated) {
     const dims = sheetDrawnDimensions(
       input.hexPx,
@@ -146,9 +191,24 @@ function livingUnitDrawnDimensions(
       unitSet,
       input.settings,
       drawPct,
+      standPose ? standLayout : null,
     )
     if (dims) {
       return dims
+    }
+  } else if (standLayout) {
+    const scale = combatBattleUnitSpriteScale(
+      input.hexPx,
+      appearance.footprint,
+      input.stack.side,
+      standLayout.restHeight,
+      standLayout.standWidth,
+      input.settings,
+      drawPct,
+    )
+    return {
+      width: standLayout.standWidth * scale,
+      height: standLayout.restHeight * scale,
     }
   }
   return staticStillDrawnDimensions(
@@ -174,6 +234,7 @@ function polymorphSheepNaturalDimensions(
       sheepSet,
       input.settings,
       drawPct,
+      null,
     )
     if (dims) {
       return dims
@@ -193,7 +254,17 @@ function polymorphSheepContainedDrawnDimensions(
   box: StackArtBox,
   unitSet: BattleUnitSheetSet | null,
 ): { width: number; height: number } {
-  const normal = livingUnitDrawnDimensions(input, appearance, box, unitSet)
+  const standLayout = resolveStandPictureLayout(
+    input.stack.unitId,
+    unitSet,
+  )
+  const normal = livingUnitDrawnDimensions(
+    input,
+    appearance,
+    box,
+    unitSet,
+    standLayout,
+  )
   const natural = polymorphSheepNaturalDimensions(input, appearance, box)
   return containUniform(
     natural.width,
@@ -278,6 +349,15 @@ export function unitDrawnBox(input: UnitDrawnBoxInput): UnitDrawnBox {
   )
   const foot = stackArtBoxFoot(box, input.hexPx, input.footOffsetPct)
   const unitSet = input.unitSheets.get(input.stack.unitId) ?? null
+  const standLayout = resolveStandPictureLayout(
+    input.stack.unitId,
+    unitSet,
+  )
+  const standPose = standPicturePoseActive(
+    unitSet,
+    standLayout,
+    input.visual,
+  )
 
   let width: number
   let height: number
@@ -287,6 +367,7 @@ export function unitDrawnBox(input: UnitDrawnBoxInput): UnitDrawnBox {
       input.hexPx,
       appearance.footprint,
       input.stack.side,
+      input.stack.unitId,
       unitSet,
       input.visual,
       input.settings,
@@ -303,37 +384,47 @@ export function unitDrawnBox(input: UnitDrawnBoxInput): UnitDrawnBox {
     )
     width = contained.width
     height = contained.height
-  } else if (unitSet?.animated) {
-    const dims = sheetDrawnDimensions(
+  } else {
+    const dims = livingUnitDrawnDimensions(
+      input,
+      appearance,
+      box,
+      unitSet,
+      standLayout,
+    )
+    width = dims.width
+    height = dims.height
+  }
+
+  if (
+    standPose &&
+    standLayout &&
+    !appearance.picture.showCorpse &&
+    !isPolymorphLivingPicture(appearance)
+  ) {
+    const spriteScale = combatBattleUnitSpriteScale(
       input.hexPx,
       appearance.footprint,
       input.stack.side,
-      unitSet,
+      standLayout.restHeight,
+      standLayout.standWidth,
       input.settings,
       appearance.spriteDrawScalePct,
     )
-    if (dims) {
-      width = dims.width
-      height = dims.height
-    } else {
-      const still = staticStillDrawnDimensions(
-        box,
-        input.hexPx,
-        input.settings,
-        appearance.spriteDrawScalePct,
-      )
-      width = still.width
-      height = still.height
+    const spriteBox = standPictureDrawnSpriteBox(
+      foot.footX,
+      foot.footY,
+      standLayout,
+      spriteScale,
+    )
+    return {
+      footX: foot.footX,
+      footY: foot.footY,
+      width: spriteBox.width,
+      height: spriteBox.height,
+      top: spriteBox.top,
+      midBodyY: spriteBox.top + spriteBox.height / 2,
     }
-  } else {
-    const still = staticStillDrawnDimensions(
-      box,
-      input.hexPx,
-      input.settings,
-      appearance.spriteDrawScalePct,
-    )
-    width = still.width
-    height = still.height
   }
 
   return {
